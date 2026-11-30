@@ -1,0 +1,35 @@
+# Contexto: app "Planos de red" (para continuar en un chat nuevo)
+
+## La app
+- App publicada en Claude: https://claude.ai/artifact/Q9Xh5JsoqmdSqtPkRTcmXo
+- Copia de respaldo (versión del 29 nov 2026): https://claude.ai/artifact/GxnSyD3oWCXyb8khwTUWEz
+- Un solo archivo `index.html`. Repositorio: https://github.com/Jfmj22/planos-de-red (privado). Se guarda en la base de datos del artifact: colección `proyectos/{id}`, con `json` (texto) o `state` (objeto).
+- Escrita en español. Lienzos SVG; vista 3D con three.js r128; PDF con jsPDF.
+
+## Dos tipos de proyecto
+1. **Plano de red**: editor 2D con espacios, equipos, cables, textos y pisos. Tiene vista 3D, ruta automática de cables, quiebres en los cables y bajantes entre pisos.
+2. **Conexionado de rack**: equipos con puertos y patch cords entre puertos.
+   - Organización: filas (agregar en una fila, crear fila entre filas, mover de fila), "Ordenar ahora" respetando las filas, acomodo automático por niveles.
+   - Cables: quiebres; los cables que cruzan un equipo se dibujan punteados y pasan entre sus puertos.
+   - Puertos: cada uno tiene etiqueta, sector (1 o 2 colores) y estado (funciona, mal ponchado, dañado, no encontrado, vacío). Etiquetas por lote, conexión en espejo, tabla de puertos por equipo, reparaciones pendientes, opción de 48 puertos en una sola fila.
+   - Instrucciones por voz o texto: dictado más interpretación con Claude (`sample`); si no hay IA, usa un intérprete por reglas. Siempre muestra una lista para revisar antes de aplicar.
+
+## Interfaz
+- Herramientas en una barra vertical sobre el lienzo, tipo SketchUp: a la izquierda en PC, delgada a la derecha en celular.
+- En celular, el panel de propiedades es una hoja inferior que se puede minimizar, y hay zoom con dos dedos.
+
+## Proyectos guardados
+- "Plano de red de datos JJFH" (INST. EDU. JOSE JOAQUIN FLOREZ HERNANDEZ)
+- "Cuarto de voz y datos · FPS": rack del colegio Francisco de Paula Santander, tomado del informe PDF de junio de 2024. Las decisiones sobre lo que el informe no dejaba claro están en las notas de cada equipo.
+- Además hay varios proyectos de prueba.
+
+## Pendientes / ideas
+- ~~Plano de fondo para calcar~~ **Hecho (30 nov 2026):** botón "Plano de fondo" en la barra del plano: subir imagen o PDF (página 1), mover, escalar por las esquinas, opacidad, mostrar/ocultar, quitar. La imagen se guarda aparte en la colección `fondos/{ref}` (o `localStorage` sin nube); el proyecto solo guarda `bg` (posición, tamaño, opacidad). No sale en el PDF/PNG.
+  - Falta probar la lectura de PDF en la app real (usa pdf.js 3.11 desde cdnjs).
+- Más adelante, solo si se necesita: que la IA lea el plano y proponga el proyecto, con una lista para revisar.
+- El PDF/PNG del rack todavía no incluye la tabla de puertos por equipo ni las reparaciones pendientes.
+- En los sectores no se puede quitar el 2.º color una vez puesto.
+
+## Preferencias
+- Respuestas en español, claras y sencillas.
+- Cuidar el gasto de tokens: cambios concretos, sin rehacer lo que ya funciona.
