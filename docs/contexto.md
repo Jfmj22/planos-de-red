@@ -3,7 +3,7 @@
 ## La app
 - App publicada en Claude: https://claude.ai/artifact/Q9Xh5JsoqmdSqtPkRTcmXo
 - Copia de respaldo (versión del 29 nov 2026): https://claude.ai/artifact/GxnSyD3oWCXyb8khwTUWEz
-- **Desde el 30 nov 2026 el código está separado:** `index.html` (HTML), `estilos.css` y 11 archivos en `js/` (lista y orden en el README). Comparten variables globales: el orden de los `<script>` importa. Al publicar en Claude hay que subir también `estilos.css` y `js/*.js` con `files` (la versión publicada todavía es la de un solo archivo).
+- **Desde el 30 nov 2026 el código está separado:** `index.html` (HTML), `estilos.css` y 11 archivos en `js/` (lista y orden en el README). Comparten variables globales: el orden de los `<script>` importa. Al publicar en Claude hay que subir también `estilos.css` y `js/*.js` con `files`. Publicada así el 30 nov 2026 (versión 30 del artifact).
 - Para probar en local: servidor `python -m http.server` (config "planos-de-red" en `GitHub/.claude/launch.json`, puerto 8765). Repositorio: https://github.com/Jfmj22/planos-de-red (privado). Se guarda en la base de datos del artifact: colección `proyectos/{id}`, con `json` (texto) o `state` (objeto).
 - Escrita en español. Lienzos SVG; vista 3D con three.js r128; PDF con jsPDF.
 
@@ -29,7 +29,7 @@
 - ~~Plano de fondo para calcar~~ **Hecho (30 nov 2026):** botón "Plano de fondo" en la barra del plano: subir imagen o PDF (página 1), mover, escalar por las esquinas, opacidad, mostrar/ocultar, quitar. La imagen se guarda aparte en la colección `fondos/{ref}` (o `localStorage` sin nube); el proyecto solo guarda `bg` (posición, tamaño, opacidad). No sale en el PDF/PNG.
   - Falta probar la lectura de PDF en la app real (usa pdf.js 3.11 desde cdnjs).
 - Más adelante, solo si se necesita: que la IA lea el plano y proponga el proyecto, con una lista para revisar.
-- ~~Tabla de puertos y reparaciones en el PDF/PNG del rack~~ **Hecho (30 nov 2026):** después de la hoja del diagrama salen hojas extra con "Reparaciones pendientes" y la tabla de puertos de cada equipo (# · etiqueta · sector · conectado a · estado), en dos columnas que continúan en la hoja siguiente. En PNG las hojas van una debajo de otra. El PDF ahora usa imágenes JPEG (antes PNG sin comprimir: ~57 MB; ahora < 1 MB). Falta probar la descarga real dentro de Claude (en local no hay `downloads`).
+- ~~Tabla de puertos y reparaciones en el PDF/PNG del rack~~ **Hecho (30 nov 2026):** después de la hoja del diagrama salen hojas extra con "Reparaciones pendientes" y la tabla de puertos de cada equipo (# · etiqueta · sector · conectado a · estado), en dos columnas que continúan en la hoja siguiente. En PNG las hojas van una debajo de otra. El PDF ahora usa imágenes JPEG (antes PNG sin comprimir: ~57 MB; ahora < 1 MB). Probado en la app publicada el 30 nov 2026: descarga bien.
 - ~~En los sectores no se puede quitar el 2.º color~~ **Hecho (30 nov 2026):** en "Datos del proyecto" aparece una ✕ pequeña en la esquina del 2.º color para quitarlo.
 
 ## Preferencias
