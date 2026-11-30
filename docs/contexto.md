@@ -3,7 +3,8 @@
 ## La app
 - App publicada en Claude: https://claude.ai/artifact/Q9Xh5JsoqmdSqtPkRTcmXo
 - Copia de respaldo (versión del 29 nov 2026): https://claude.ai/artifact/GxnSyD3oWCXyb8khwTUWEz
-- Un solo archivo `index.html`. Repositorio: https://github.com/Jfmj22/planos-de-red (privado). Se guarda en la base de datos del artifact: colección `proyectos/{id}`, con `json` (texto) o `state` (objeto).
+- **Desde el 30 nov 2026 el código está separado:** `index.html` (HTML), `estilos.css` y 11 archivos en `js/` (lista y orden en el README). Comparten variables globales: el orden de los `<script>` importa. Al publicar en Claude hay que subir también `estilos.css` y `js/*.js` con `files` (la versión publicada todavía es la de un solo archivo).
+- Para probar en local: servidor `python -m http.server` (config "planos-de-red" en `GitHub/.claude/launch.json`, puerto 8765). Repositorio: https://github.com/Jfmj22/planos-de-red (privado). Se guarda en la base de datos del artifact: colección `proyectos/{id}`, con `json` (texto) o `state` (objeto).
 - Escrita en español. Lienzos SVG; vista 3D con three.js r128; PDF con jsPDF.
 
 ## Dos tipos de proyecto
@@ -16,6 +17,7 @@
 
 ## Interfaz
 - Herramientas en una barra vertical sobre el lienzo, tipo SketchUp: a la izquierda en PC, delgada a la derecha en celular.
+- La vista 3D tiene la misma barra dentro del lienzo (30 nov 2026): botones 3D / Planta / Lateral y menús "Pisos" y "Mostrar" (etiquetas, muros, cobertura WiFi y su radio). Debajo del lienzo solo quedan las convenciones.
 - En celular, el panel de propiedades es una hoja inferior que se puede minimizar, y hay zoom con dos dedos.
 
 ## Proyectos guardados
@@ -28,7 +30,7 @@
   - Falta probar la lectura de PDF en la app real (usa pdf.js 3.11 desde cdnjs).
 - Más adelante, solo si se necesita: que la IA lea el plano y proponga el proyecto, con una lista para revisar.
 - El PDF/PNG del rack todavía no incluye la tabla de puertos por equipo ni las reparaciones pendientes.
-- En los sectores no se puede quitar el 2.º color una vez puesto.
+- ~~En los sectores no se puede quitar el 2.º color~~ **Hecho (30 nov 2026):** en "Datos del proyecto" aparece una ✕ pequeña en la esquina del 2.º color para quitarlo.
 
 ## Preferencias
 - Respuestas en español, claras y sencillas.

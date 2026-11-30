@@ -1,6 +1,6 @@
 # Planos de red
 
-App web (un solo archivo `index.html`) para diseñar y documentar redes de datos de instituciones educativas.
+App web (HTML, CSS y JavaScript sin compilación) para diseñar y documentar redes de datos de instituciones educativas.
 
 App publicada en Claude: https://claude.ai/artifact/Q9Xh5JsoqmdSqtPkRTcmXo
 
@@ -16,11 +16,25 @@ App publicada en Claude: https://claude.ai/artifact/Q9Xh5JsoqmdSqtPkRTcmXo
 
 ## Cómo funciona
 
-- Todo está en `index.html`: HTML, CSS y JavaScript sin compilación.
+- Sin compilación: `index.html` carga `estilos.css` y los archivos de `js/` en orden.
 - Dentro de Claude guarda los proyectos en la base de datos del artifact (`proyectos/{id}`; las imágenes de fondo en `fondos/{ref}`).
 - Fuera de Claude (abriendo el archivo en el navegador) guarda en `localStorage`.
 
 ## Archivos
 
-- `index.html`: la app.
+- `index.html`: la estructura de la página (HTML).
+- `estilos.css`: los estilos.
+- `js/`: el código, en el orden en que se carga:
+  - `utilidades.js`: funciones comunes, plano de ejemplo, estado, historial y guardado.
+  - `plano-2d.js`: geometría, dibujo e interacción del plano 2D, cableado automático.
+  - `plano-panel.js`: panel de propiedades del plano, hoja (rótulo, inventario) y exportar PDF/PNG.
+  - `vista-3d.js`: maqueta 3D.
+  - `rack.js`: conexionado de rack (puertos, cables, filas, acomodo, editor).
+  - `rack-panel.js`: panel del rack, vista frontal en U y hoja para PDF/PNG.
+  - `proyectos.js`: lista de proyectos, pantalla de inicio y rutas.
+  - `fondo.js`: plano de fondo para calcar.
+  - `interfaz.js`: barra de herramientas vertical y hoja inferior en celular.
+  - `voz.js`: instrucciones por voz o texto.
+  - `arranque.js`: arranque y conexión con Claude (base de datos, usuario, dictado, descargas).
+- Todos los archivos comparten las mismas variables globales, así que el orden de los `<script>` importa.
 - `docs/contexto.md`: notas del proyecto, decisiones y pendientes.
