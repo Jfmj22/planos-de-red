@@ -214,4 +214,39 @@ function rackSheetSVG(){
     <text x="1616" y="64" text-anchor="end" font-size="13" fill="#475569">PLANO <tspan font-weight="700" fill="#0f172a">${esc(M.code)}</tspan> · REV. <tspan font-weight="700" fill="#0f172a">${esc(M.rev)}</tspan></text>
     <rect x="40" y="120" width="${pw}" height="${ph}" rx="14" fill="#fff" stroke="#cbd5e1"/><g transform="translate(${ox} ${oy}) scale(${s})">${rkBody(st,true,null,null)}</g>${R}</svg>`};
 }
+/* hojas extra del PDF/PNG: reparaciones pendientes y tabla de puertos de cada equipo, en dos columnas que siguen en la hoja siguiente */
+function rackPortPages(st){
+  const W=1680,H=1060,TOP=140,BOT=H-36,CW=776,XS=[40,40+CW+48],RH=22,CX=[14,80,226,390,640],M=st.meta,F='Inter, Segoe UI, Arial, sans-serif';
+  const cut=(s,n)=>{s=String(s==null?'':s);return s.length>n?s.slice(0,n-1)+'…':s;};
+  const blocks=[],bad=[];
+  st.devs.forEach(d=>{if(d.pl)Object.keys(d.pl).map(Number).sort((a,b)=>a-b).forEach(p=>{const e=d.pl[p];if(PBAD.has(e.st))bad.push({d,p,e});});});
+  if(bad.length)blocks.push({title:'REPARACIONES PENDIENTES',sub:`${bad.length} puerto${bad.length===1?'':'s'} con falla`,red:true,head:['PUERTO','ETIQUETA','SECTOR','EQUIPO','ESTADO'],
+    rows:bad.map(x=>({c:[x.p,x.e.n||'—',secOf(st,x.e.s),x.d.name,PST[x.e.st]],bad:true}))});
+  st.devs.filter(d=>d.ports>1).sort((a,b)=>(a.k==='patch'?0:1)-(b.k==='patch'?0:1)).forEach(D=>{const rows=[];
+    for(let p=1;p<=D.ports;p++){const e=pInfo(D,p)||{},ls=linksAt(st,D,p);
+      rows.push({c:[p,e.n||'—',secOf(st,e.s),ls.length?ls.map(l=>{const far=l.a.d===D.id&&l.a.p===p?l.b:l.a;return devName(rkDev(st,far.d),far.p);}).join(', '):'Libre',e.st?PST[e.st]:''],bad:PBAD.has(e.st),free:!ls.length});}
+    blocks.push({title:D.name.toUpperCase(),sub:`${D.ports} puertos`,head:['#','ETIQUETA','SECTOR','CONECTADO A','ESTADO'],rows});});
+  if(!blocks.length)return [];
+  const pages=[];let pg='',col=0,y=TOP,seg=null;
+  const close=()=>{if(!seg)return;pg+=`<rect x="${seg.x}" y="${seg.y0}" width="${CW}" height="${y-seg.y0+10}" rx="12" fill="${seg.red?'#fef2f2':'#fff'}" stroke="${seg.red?'#fca5a5':'#cbd5e1'}"/>`+seg.s;seg=null;};
+  const next=()=>{close();col++;if(col>1){pages.push(pg);pg='';col=0;}y=TOP;};
+  const start=(b,cont)=>{const x=XS[col];seg={x,y0:y,s:'',red:b.red};y+=30;
+    seg.s+=`<text x="${x+CX[0]}" y="${y}" font-size="13" font-weight="700" letter-spacing="1" fill="${b.red?'#991b1b':'#0f172a'}">${esc(cut(b.title,46))}${cont?' (continuación)':''}</text><text x="${x+CW-14}" y="${y}" text-anchor="end" font-size="12" fill="#64748b">${esc(b.sub)}</text>`;
+    y+=26;b.head.forEach((h,i)=>{seg.s+=`<text x="${x+CX[i]}" y="${y}" font-size="11" font-weight="600" fill="#64748b">${h}</text>`;});y+=4;};
+  for(const b of blocks){if(y+60+RH>BOT)next();start(b,false);
+    for(const r of b.rows){if(y+RH>BOT){next();start(b,true);}
+      const x=XS[col],[p,lab,se,con,est]=r.c;y+=RH;let s='';
+      if(r.bad&&!b.red)s+=`<rect x="${x+6}" y="${y-16}" width="${CW-12}" height="${RH}" fill="#fee2e2"/>`;
+      s+=`<line x1="${x+10}" y1="${y-16}" x2="${x+CW-10}" y2="${y-16}" stroke="${b.red?'#fecaca':'#e2e8f0'}"/><text x="${x+CX[0]}" y="${y}" font-size="12" font-weight="700" fill="#0f172a">${p}</text><text x="${x+CX[1]}" y="${y}" font-size="12" fill="#0f172a">${esc(cut(lab,20))}</text>`;
+      if(se){const cx=x+CX[2];s+=se.c2?`<rect x="${cx}" y="${y-10}" width="8" height="11" fill="${se.c1}"/><rect x="${cx+8}" y="${y-10}" width="8" height="11" fill="${se.c2}"/>`:`<rect x="${cx}" y="${y-10}" width="16" height="11" fill="${se.c1}"/>`;
+        s+=`<rect x="${cx}" y="${y-10}" width="16" height="11" fill="none" stroke="#94a3b8"/><text x="${cx+22}" y="${y}" font-size="12" fill="#0f172a">${esc(cut(se.name,18))}</text>`;}
+      s+=`<text x="${x+CX[3]}" y="${y}" font-size="12" fill="${r.free?'#94a3b8':'#0f172a'}">${esc(cut(con,34))}</text><text x="${x+CX[4]}" y="${y}" font-size="12"${r.bad?' font-weight="700" fill="#b91c1c"':' fill="#0f172a"'}>${esc(est)}</text>`;
+      seg.s+=s;}
+    close();y+=28;}
+  if(pg)pages.push(pg);
+  const N=pages.length+1;
+  return pages.map((p,i)=>({w:W,h:H,s:`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="${F}"><rect width="${W}" height="${H}" fill="#f1f5f9"/>
+    <text x="64" y="70" font-size="30" font-weight="700" fill="#0f172a">${esc(M.title)}</text><text x="64" y="102" font-size="15" fill="#475569">${bad.length?'Reparaciones pendientes y puertos por equipo':'Puertos por equipo'} · Hoja ${i+2} de ${N}</text>
+    <text x="1616" y="64" text-anchor="end" font-size="13" fill="#475569">PLANO <tspan font-weight="700" fill="#0f172a">${esc(M.code)}</tspan> · REV. <tspan font-weight="700" fill="#0f172a">${esc(M.rev)}</tspan></text>${p}</svg>`}));
+}
 

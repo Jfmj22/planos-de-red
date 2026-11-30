@@ -252,7 +252,13 @@ function sheetSVG(){
     <rect x="40" y="120" width="${pw}" height="${ph}" rx="14" fill="#fff" stroke="#cbd5e1"/><g transform="translate(${ox} ${oy}) scale(${s})">${planBody(true)}</g>${R}</svg>`;
   return {w:W,h:H,s:out};
 }
-function sheetCanvas(sc){return new Promise((res,rej)=>{const e=S.kind==='rack'?rackSheetSVG():sheetSVG();const img=new Image();const url=URL.createObjectURL(new Blob([e.s],{type:'image/svg+xml'}));
+/* hojas que se exportan: el rack agrega hojas con los puertos por equipo y las reparaciones pendientes */
+function sheetPages(){return S.kind==='rack'?[rackSheetSVG(),...rackPortPages(S)]:[sheetSVG()];}
+/* PNG: si hay varias hojas van una debajo de otra en la misma imagen */
+async function sheetCanvas(sc){const pages=sheetPages();if(pages.length===1)return svgCanvas(pages[0],sc);
+  const W=pages[0].w,H=pages.reduce((a,e)=>a+e.h,0);sc=Math.min(sc,30000/H);const cs=await Promise.all(pages.map(e=>svgCanvas(e,sc)));
+  const c=document.createElement('canvas');c.width=Math.round(W*sc);c.height=Math.round(H*sc);const x=c.getContext('2d');let y=0;cs.forEach(r=>{x.drawImage(r.c,0,y);y+=r.c.height;});return {c,w:W,h:H};}
+function svgCanvas(e,sc){return new Promise((res,rej)=>{const img=new Image();const url=URL.createObjectURL(new Blob([e.s],{type:'image/svg+xml'}));
   img.onload=()=>{const c=document.createElement('canvas');c.width=e.w*sc;c.height=e.h*sc;const x=c.getContext('2d');x.scale(sc,sc);x.drawImage(img,0,0);URL.revokeObjectURL(url);res({c,w:e.w,h:e.h});};
   img.onerror=()=>{URL.revokeObjectURL(url);rej(new Error('img'));};img.src=url;});}
 const fileBase=()=>(S.meta.code||'plano').replace(/[^\w.-]+/g,'_')+'_'+(S.meta.title||'red').replace(/[^\wáéíóúñÁÉÍÓÚÑ.-]+/g,'_');
@@ -260,9 +266,9 @@ async function save(name,data,ok){try{await dl.save({filename:name,data});msg(ok
 $('#png').onclick=async()=>{if(!dl)return;try{const {c}=await sheetCanvas(2);c.toBlob(b=>save(fileBase()+'.png',b,'Plano descargado en PNG.'),'image/png');}catch(e){msg('No se pudo generar la imagen.');}};
 function loadJsPDF(){return new Promise((res,rej)=>{if(window.jspdf)return res(window.jspdf);const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';s.onload=()=>window.jspdf?res(window.jspdf):rej();s.onerror=rej;document.head.appendChild(s);});}
 $('#pdf').onclick=async()=>{if(!dl)return;msg('Generando PDF…');
-  try{const [{c,w,h},lib]=await Promise.all([sheetCanvas(2),loadJsPDF()]);const pw=w*.75,ph=h*.75;
-    const doc=new lib.jsPDF({orientation:'landscape',unit:'pt',format:[pw,ph]});doc.setProperties({title:S.meta.title});
-    doc.addImage(c.toDataURL('image/png'),'PNG',0,0,pw,ph);await save(fileBase()+'.pdf',doc.output('blob'),'Plano descargado en PDF.');}
+  try{const pages=sheetPages(),[cs,lib]=await Promise.all([Promise.all(pages.map(e=>svgCanvas(e,2))),loadJsPDF()]);
+    let doc=null;cs.forEach(({c,w,h})=>{const pw=w*.75,ph=h*.75;if(!doc){doc=new lib.jsPDF({orientation:'landscape',unit:'pt',format:[pw,ph]});doc.setProperties({title:S.meta.title});}else doc.addPage([pw,ph],'landscape');
+      doc.addImage(c.toDataURL('image/jpeg',.92),'JPEG',0,0,pw,ph);});await save(fileBase()+'.pdf',doc.output('blob'),'Plano descargado en PDF.');}
   catch(e){msg('No se pudo generar el PDF. Prueba con PNG.');}};
 $('#rpdf').onclick=()=>$('#pdf').onclick();$('#rpng').onclick=()=>$('#png').onclick();
 $('#bak').onclick=()=>{if(dl)save('plano-red-respaldo.json',JSON.stringify(S,null,1),'Respaldo descargado.');};
