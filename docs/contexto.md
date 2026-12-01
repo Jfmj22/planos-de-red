@@ -25,6 +25,11 @@
 - "Cuarto de voz y datos · FPS": rack del colegio Francisco de Paula Santander, tomado del informe PDF de junio de 2024. Las decisiones sobre lo que el informe no dejaba claro están en las notas de cada equipo.
 - Además hay varios proyectos de prueba.
 
+## Fuera de Claude (GitHub Pages o abriendo index.html)
+- Guarda los proyectos en el navegador (localStorage); no ve los de Claude. Para pasarlos: respaldo .json.
+- Dictado con el reconocimiento de voz del navegador (Chrome/Edge, es-CO); instrucciones solo con el intérprete por reglas (sin IA, a propósito).
+- PDF, PNG y respaldo se descargan con la descarga normal del navegador.
+
 ## Pendientes / ideas
 - ~~Plano de fondo para calcar~~ **Hecho (30 nov 2026):** botón "Plano de fondo" en la barra del plano: subir imagen o PDF (página 1), mover, escalar por las esquinas, opacidad, mostrar/ocultar, quitar. La imagen se guarda aparte en la colección `fondos/{ref}` (o `localStorage` sin nube); el proyecto solo guarda `bg` (posición, tamaño, opacidad). No sale en el PDF/PNG.
   - Falta probar la lectura de PDF en la app real (usa pdf.js 3.11 desde cdnjs).
