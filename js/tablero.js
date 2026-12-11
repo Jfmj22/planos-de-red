@@ -181,7 +181,9 @@ function tbEndDrag(e,cancel){if(!tbDrag)return;const dr=tbDrag;tbDrag=null;
   if(dr.on&&!cancel&&dr.mark){if(dr.mark.ok){tbMove(dr.id,dr.mark.ri,dr.mark.idx);commit();return;}toast('No cabe en ese riel: faltan módulos libres.');}
   tbRenderEd();}
 tbSvg.addEventListener('pointerup',e=>tbEndDrag(e,false));tbSvg.addEventListener('pointercancel',e=>tbEndDrag(e,true));
-function tbSelect(id){tbSel=id;tbRenderEd();tbRenderPanel();}
+/* en pantallas angostas el panel queda debajo del dibujo: bajar hasta él */
+function tbGo(){if(innerWidth<=1150&&tbSel)setTimeout(()=>tbPanel.scrollIntoView({behavior:'smooth',block:'start'}),60);}
+function tbSelect(id){tbSel=id;tbRenderEd();tbRenderPanel();tbGo();}
 document.addEventListener('keydown',e=>{if(S.kind!=='tablero'||tbView!=='ed'||!tbSel||tbSel==='proj')return;if(/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))return;
   if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();tbRemove(tbSel);}
   else if(e.key==='ArrowLeft'){e.preventDefault();tbNudge(tbSel,-1,0);}else if(e.key==='ArrowRight'){e.preventDefault();tbNudge(tbSel,1,0);}
@@ -192,7 +194,7 @@ function tbNudge(id,dx,dy){const ri=S.rows.findIndex(r=>r.ids.includes(id));if(r
   tbPanelFor=null;commit();}
 function tbAdd(k,tipo){
   if(k==='main'&&S.devs.some(d=>d.k==='main')){tbSelect(S.devs.find(d=>d.k==='main').id);toast('El tablero ya tiene interruptor general.');return;}
-  const d=tbNewDev(S,k,tipo);S.devs.push(d);tbPlace(S,d);tbSel=d.id;tbPanelFor=null;commit();}
+  const d=tbNewDev(S,k,tipo);S.devs.push(d);tbPlace(S,d);tbSel=d.id;tbPanelFor=null;commit();tbGo();}
 function tbRemove(id){const d=tbDev(S,id);if(!d)return;S.devs=S.devs.filter(x=>x.id!==id);S.rows.forEach(r=>{r.ids=r.ids.filter(x=>x!==id);});S.devs.forEach(x=>{if(x.up===id)x.up='';});tbSel=null;tbPanelFor=null;commit();}
 function tbDup(id){const d=tbDev(S,id);if(!d||d.k==='main')return;const c=clone(d);c.id=uid();c.name=d.name+' (copia)';c.loads.forEach(l=>{l.id=uid();});S.devs.push(c);const r=S.rows.find(r=>r.ids.includes(id));const used=r.ids.reduce((a,x)=>a+tbMods(tbDev(S,x)),0);
   if(used+tbMods(c)<=r.mods)r.ids.splice(r.ids.indexOf(id)+1,0,c.id);else tbPlace(S,c);tbSel=c.id;tbPanelFor=null;commit();}
@@ -200,7 +202,7 @@ $('#tbAddMain').onclick=()=>tbAdd('main');$('#tbAddRcd').onclick=()=>tbAdd('rcd'
 $('#tbAddMcb').onclick=()=>tbAdd('mcb',TB_TIPOS.find(t=>t.id===$('#tbTipo').value));
 $('#tbRow').onclick=()=>{S.rows.push({id:uid(),mods:S.rows[S.rows.length-1].mods,ids:[]});commit();};
 $('#tbUndo').onclick=undo;$('#tbRedo').onclick=redo;
-$('#tbProj').onclick=()=>{tbSel=tbSel==='proj'?null:'proj';tbPanelFor=null;tbRenderEd();tbRenderPanel();};
+$('#tbProj').onclick=()=>{tbSel=tbSel==='proj'?null:'proj';tbPanelFor=null;tbRenderEd();tbRenderPanel();tbGo();};
 $('#tbTipo').innerHTML=TB_TIPOS.map(t=>`<option value="${t.id}">${esc(t.n)}${t.in?' · '+t.p+'P '+t.in+' A':''}</option>`).join('');
 new ResizeObserver(()=>{if(S.kind==='tablero'&&tbView==='ed')tbFit();}).observe($('#tbScroll'));
 
@@ -252,7 +254,7 @@ function tbRenderPanel(){
     tbPanel.querySelectorAll('[data-r]').forEach(el=>el.onchange=()=>{const r=S.rows.find(x=>x.id===el.dataset.r),m=+el.value,used=r.ids.reduce((a,x)=>a+tbMods(tbDev(S,x)),0);if(m<used){toast('Hay aparatos que no caben en un riel tan corto.');tbPanelFor=null;tbRenderPanel();return;}r.mods=m;commit();});
     tbPanel.querySelectorAll('[data-rdel]').forEach(el=>el.onclick=()=>{S.rows=S.rows.filter(x=>x.id!==el.dataset.rdel);commit();});
     tbPanel.querySelector('#tbRowAdd').onclick=()=>{S.rows.push({id:uid(),mods:S.rows[S.rows.length-1].mods,ids:[]});commit();};
-    tbPanel.querySelector('#tbClose').onclick=()=>{tbSel=null;tbRenderEd();tbRenderPanel();};tbRenderLive();return;}
+    tbPanel.querySelector('#tbClose').onclick=()=>{tbSel=null;tbRenderEd();tbRenderPanel();scrollTo({top:0,behavior:'smooth'});};tbRenderLive();return;}
   const d=tbDev(S,sel),rcds=S.devs.filter(x=>x.k==='rcd');
   const mv=`<div class="row" style="gap:6px"><button class="btn" type="button" data-mv="-1,0" aria-label="Mover a la izquierda">◀</button><button class="btn" type="button" data-mv="1,0" aria-label="Mover a la derecha">▶</button><button class="btn" type="button" data-mv="0,-1" aria-label="Subir de riel">▲</button><button class="btn" type="button" data-mv="0,1" aria-label="Bajar de riel">▼</button>${d.k!=='main'?'<button class="btn" type="button" id="tbDup">Duplicar</button>':''}<button class="btn danger" type="button" id="tbDel">Quitar</button></div>`;
   o=`<h2>${esc(TB_COMP[d.k])} ${close}</h2><label class="f">Nombre<input type="text" data-f="name" maxlength="60" value="${esc(d.name)}"></label>`;
@@ -286,7 +288,7 @@ function tbRenderPanel(){
   tbPanel.querySelectorAll('[data-mv]').forEach(el=>el.onclick=()=>{const [a,b]=el.dataset.mv.split(',').map(Number);tbNudge(d.id,a,b);});
   const dp=tbPanel.querySelector('#tbDup');if(dp)dp.onclick=()=>tbDup(d.id);
   tbPanel.querySelector('#tbDel').onclick=()=>tbRemove(d.id);
-  tbPanel.querySelector('#tbClose').onclick=()=>{tbSel=null;tbRenderEd();tbRenderPanel();};
+  tbPanel.querySelector('#tbClose').onclick=()=>{tbSel=null;tbRenderEd();tbRenderPanel();scrollTo({top:0,behavior:'smooth'});};
   tbRenderLive();}
 function tbRenderAll(){if(S.kind!=='tablero')return;
   $('#edName').textContent=S.meta.proj||S.meta.title;{const t=tbStats(S);$('#edSt').innerHTML=`<span>${t.circ} circuitos</span><span>${t.kw} kW</span><span>General ${t.main}</span>${t.bad?`<span style="background:#fee2e2;border-color:#f87171;color:#991b1b">${t.bad} problema${t.bad>1?'s':''}</span>`:''}`;}
