@@ -22,7 +22,6 @@
 
 ## Proyectos guardados
 - Al abrir la app por primera vez se crea "Colegio de prueba" (plano de ejemplo genérico). Ya no se incluye el proyecto interno JJFH.
-- "Cuarto de voz y datos · FPS": rack del colegio Francisco de Paula Santander, tomado del informe PDF de junio de 2024. Las decisiones sobre lo que el informe no dejaba claro están en las notas de cada equipo.
 - Además hay varios proyectos de prueba.
 
 ## Fuera de Claude (GitHub Pages o abriendo index.html)
