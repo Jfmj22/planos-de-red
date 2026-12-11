@@ -287,3 +287,9 @@ input[type=color]{width:44px;height:44px;border:1px solid #cbd5e1;border-radius:
 @media(max-width:600px){#vTab .tools,#vTabSim .tools{gap:8px 10px}#vTab>.hint,#vTabSim>.hint{display:none}}
 /* simulador del tablero: chispazos en cables/aparatos con falla */
 .tbspark{animation:tbspk .45s steps(2,end) infinite}@keyframes tbspk{0%{opacity:1;transform:scale(1) rotate(0)}50%{opacity:.25;transform:scale(1.35) rotate(18deg)}100%{opacity:1;transform:scale(.9) rotate(-12deg)}}
+/* celular: el panel de propiedades del tablero es una hoja fija abajo */
+@media(max-width:700px){
+  #tbPanel.open{position:fixed;left:6px;right:6px;bottom:6px;max-height:50vh;overflow:auto;z-index:30;box-shadow:0 -6px 28px rgba(15,23,42,.35);border:1px solid var(--line);border-radius:16px}
+  #vTab.sheet{padding-bottom:52vh}
+}
+#mForm{max-height:calc(100vh - 24px);overflow-y:auto}#nfAsis input,#nfAsis select{width:100%}
