@@ -182,7 +182,7 @@ function tbEndDrag(e,cancel){if(!tbDrag)return;const dr=tbDrag;tbDrag=null;
   tbRenderEd();}
 tbSvg.addEventListener('pointerup',e=>tbEndDrag(e,false));tbSvg.addEventListener('pointercancel',e=>tbEndDrag(e,true));
 /* en pantallas angostas el panel queda debajo del dibujo: bajar hasta él */
-function tbGo(){if(innerWidth<=1150&&tbSel)setTimeout(()=>tbPanel.scrollIntoView({behavior:'smooth',block:'start'}),60);}
+function tbGo(){if(innerWidth<=1150&&innerWidth>700&&tbSel)setTimeout(()=>tbPanel.scrollIntoView({behavior:'smooth',block:'start'}),60);}
 function tbSelect(id){tbSel=id;tbRenderEd();tbRenderPanel();tbGo();}
 document.addEventListener('keydown',e=>{if(S.kind!=='tablero'||tbView!=='ed'||!tbSel||tbSel==='proj')return;if(/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))return;
   if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();tbRemove(tbSel);}
@@ -223,6 +223,7 @@ function tbRenderAlerts(R){const a=R.alerts.filter(x=>x.k!=='info');$('#tbAl').i
 function tbRenderPanel(){
   if(S.kind!=='tablero')return;
   const sel=tbSel==='proj'?'proj':tbDev(S,tbSel)?tbSel:null;if(sel!==tbSel)tbSel=sel;
+  tbPanel.classList.toggle('open',!!tbSel);$('#vTab').classList.toggle('sheet',!!tbSel);
   tbPanelFor=sel||'none';
   if(!sel){tbPanel.innerHTML=`<div class="ctitle">PROPIEDADES</div><p style="margin:0;color:#475569;font-size:14px">Toca un aparato del tablero para editarlo. Arrástralo para cambiarlo de lugar, o usa las flechas del teclado.</p><p style="margin:10px 0 0;color:#475569;font-size:14px">Arriba puedes agregar un interruptor general, un diferencial, un protector de sobretensión o un circuito tipo (iluminación, tomas, ducha…).</p>`;tbRenderLive();return;}
   const close='<button class="x" type="button" id="tbClose">Cerrar</button>';let o='';
@@ -254,7 +255,7 @@ function tbRenderPanel(){
     tbPanel.querySelectorAll('[data-r]').forEach(el=>el.onchange=()=>{const r=S.rows.find(x=>x.id===el.dataset.r),m=+el.value,used=r.ids.reduce((a,x)=>a+tbMods(tbDev(S,x)),0);if(m<used){toast('Hay aparatos que no caben en un riel tan corto.');tbPanelFor=null;tbRenderPanel();return;}r.mods=m;commit();});
     tbPanel.querySelectorAll('[data-rdel]').forEach(el=>el.onclick=()=>{S.rows=S.rows.filter(x=>x.id!==el.dataset.rdel);commit();});
     tbPanel.querySelector('#tbRowAdd').onclick=()=>{S.rows.push({id:uid(),mods:S.rows[S.rows.length-1].mods,ids:[]});commit();};
-    tbPanel.querySelector('#tbClose').onclick=()=>{tbSel=null;tbRenderEd();tbRenderPanel();scrollTo({top:0,behavior:'smooth'});};tbRenderLive();return;}
+    tbPanel.querySelector('#tbClose').onclick=()=>{tbSel=null;tbRenderEd();tbRenderPanel();};tbRenderLive();return;}
   const d=tbDev(S,sel),rcds=S.devs.filter(x=>x.k==='rcd');
   const mv=`<div class="row" style="gap:6px"><button class="btn" type="button" data-mv="-1,0" aria-label="Mover a la izquierda">◀</button><button class="btn" type="button" data-mv="1,0" aria-label="Mover a la derecha">▶</button><button class="btn" type="button" data-mv="0,-1" aria-label="Subir de riel">▲</button><button class="btn" type="button" data-mv="0,1" aria-label="Bajar de riel">▼</button>${d.k!=='main'?'<button class="btn" type="button" id="tbDup">Duplicar</button>':''}<button class="btn danger" type="button" id="tbDel">Quitar</button></div>`;
   o=`<h2>${esc(TB_COMP[d.k])} ${close}</h2><label class="f">Nombre<input type="text" data-f="name" maxlength="60" value="${esc(d.name)}"></label>`;
@@ -288,7 +289,7 @@ function tbRenderPanel(){
   tbPanel.querySelectorAll('[data-mv]').forEach(el=>el.onclick=()=>{const [a,b]=el.dataset.mv.split(',').map(Number);tbNudge(d.id,a,b);});
   const dp=tbPanel.querySelector('#tbDup');if(dp)dp.onclick=()=>tbDup(d.id);
   tbPanel.querySelector('#tbDel').onclick=()=>tbRemove(d.id);
-  tbPanel.querySelector('#tbClose').onclick=()=>{tbSel=null;tbRenderEd();tbRenderPanel();scrollTo({top:0,behavior:'smooth'});};
+  tbPanel.querySelector('#tbClose').onclick=()=>{tbSel=null;tbRenderEd();tbRenderPanel();};
   tbRenderLive();}
 function tbRenderAll(){if(S.kind!=='tablero')return;
   $('#edName').textContent=S.meta.proj||S.meta.title;{const t=tbStats(S);$('#edSt').innerHTML=`<span>${t.circ} circuitos</span><span>${t.kw} kW</span><span>General ${t.main}</span>${t.bad?`<span style="background:#fee2e2;border-color:#f87171;color:#991b1b">${t.bad} problema${t.bad>1?'s':''}</span>`:''}`;}
