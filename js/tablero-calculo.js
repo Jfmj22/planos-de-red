@@ -24,7 +24,7 @@ const TB_KG=[1,1,.8,.7,.65,.6,.57,.54,.52,.5,.48,.46,.45];
 const TB_CURVAS={B:3,C:5,D:10};  /* disparo magnético mínimo (× In) */
 const TB_CARGAS=[
   {n:'Bombillo LED 9 W',w:9,pf:.9},{n:'Ventilador de techo',w:75,pf:.9},{n:'Televisor',w:120,pf:.95},{n:'Computador',w:300,pf:.95},
-  {n:'Nevera',w:250,pf:.8},{n:'Microondas',w:1200,pf:1},{n:'Licuadora',w:500,pf:.85},{n:'Lavadora',w:2200,pf:.9},{n:'Plancha',w:1200,pf:1},
+  {n:'Nevera',w:250,pf:.8},{n:'Microondas',w:1200,pf:1},{n:'Licuadora',w:500,pf:.85},{n:'Lavadora',w:1000,pf:.9},{n:'Plancha',w:1200,pf:1},
   {n:'Hervidor eléctrico',w:1800,pf:1},{n:'Secador de pelo',w:1800,pf:1},{n:'Horno eléctrico',w:3500,pf:1},{n:'Estufa de inducción',w:3500,pf:1},
   {n:'Ducha eléctrica',w:5500,pf:1,ll:true},{n:'Calentador de agua',w:3000,pf:1,ll:true},{n:'Aire acondicionado 12000 BTU',w:1500,pf:.85},
   {n:'Bomba de agua',w:750,pf:.8},{n:'Cargador de carro eléctrico',w:3300,pf:1,ll:true},{n:'Toma de uso general (180 VA)',w:180,pf:1}];
@@ -39,7 +39,13 @@ const TB_TIPOS=[
   {id:'aac',n:'Aire acondicionado',p:1,in:16,c:'C',mm:2.5,len:12,loads:[['Aire acondicionado 12000 BTU',1]]},
   {id:'vac',n:'Circuito vacío',p:1,in:16,c:'C',mm:2.5,len:10,loads:[]}];
 const tbCarga=n=>TB_CARGAS.find(c=>c.n===n);
-const tbVll=v=>v<=130?v*2:v;
+/* tensión entre fases: la del sistema elegido, o el doble de la de fase si es de 120/127 V */
+const tbVll=(v,sup)=>sup&&sup.vll>0?sup.vll:(v<=130?v*2:v);
+/* sistemas de distribución: [fase–neutro, entre fases, nombre] */
+const TB_SIS={co240:[120,240,'120/240 V monofásico trifilar (residencial en Colombia)'],co208:[120,208,'120/208 V (2 fases de una red trifásica, edificios)'],co220:[127,220,'127/220 V (2 fases de una red trifásica, zonas antiguas)'],otro:[0,0,'Otro (elijo la tensión)']};
+/* al cambiar el sistema, los circuitos de 2 polos pasan a la tensión entre fases nueva */
+function tbSyncV(st){const ll=tbVll(st.sup.v,st.sup);st.devs.forEach(d=>{if(d.k==='mcb'&&d.v)d.v=d.p===2?ll:0;});}
+const tbAcom=sup=>`${sup.v>0&&sup.v<=130?sup.v+'/'+tbVll(sup.v,sup):sup.v} V · 60 Hz · ${sup.v<=130?'2F + N + T':'1F + N + T'}`;
 const r1=x=>String(Math.round(x*10)/10).replace('.',',');
 const fx=(x,n)=>Number(x).toFixed(n).replace('.',',');
 function tbKT(t){if(t<=TB_KT[0][0])return TB_KT[0][1];for(let i=1;i<TB_KT.length;i++)if(t<=TB_KT[i][0]){const [a,b]=[TB_KT[i-1],TB_KT[i]];return a[1]+(b[1]-a[1])*(t-a[0])/(b[0]-a[0]);}return TB_KT[TB_KT.length-1][1];}

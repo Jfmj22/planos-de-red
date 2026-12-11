@@ -44,7 +44,7 @@ function tbUnifilar(st,R){
   const xm=Math.max(X0+90,(span0+span1)/2),W=Math.max(span1+cw/2+(spd?120:30),xm+260,760);
   let s='';
   /* acometida, medidor y general */
-  s+=`<text x="${xm+22}" y="${Y.top+14}" font-size="12" font-weight="700" fill="#0f172a">ACOMETIDA ${st.sup.v} V · 60 Hz · 1F + N + T</text><text x="${xm+22}" y="${Y.top+29}" font-size="10" fill="#475569">Desde la red del operador</text>`;
+  s+=`<text x="${xm+22}" y="${Y.top+14}" font-size="12" font-weight="700" fill="#0f172a">ACOMETIDA ${tbAcom(st.sup)}</text><text x="${xm+22}" y="${Y.top+29}" font-size="10" fill="#475569">Desde la red del operador</text>`;
   s+=`<path d="M${xm} ${Y.top+4}v26" stroke="#0f172a" stroke-width="1.8"/><path d="M${xm-6} ${Y.top+22}l6 8 6-8" fill="#0f172a"/>`;
   s+=`<line x1="${xm}" y1="${Y.top+30}" x2="${xm}" y2="${Y.kwh-16}" stroke="#0f172a" stroke-width="1.8"/><circle cx="${xm}" cy="${Y.kwh}" r="16" fill="#fff" stroke="#0f172a" stroke-width="1.7"/><text x="${xm}" y="${Y.kwh+4}" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">kWh</text><text x="${xm+26}" y="${Y.kwh+4}" font-size="10" fill="#475569">Medidor (operador)</text>`;
   const m=R.gen.d;
