@@ -285,3 +285,5 @@ input[type=color]{width:44px;height:44px;border:1px solid #cbd5e1;border-radius:
 @media(prefers-reduced-motion:reduce){.flow,.tsc.bad{animation:none}}
 #vTab .tools select{width:auto;max-width:100%;flex:1 1 180px}
 @media(max-width:600px){#vTab .tools,#vTabSim .tools{gap:8px 10px}#vTab>.hint,#vTabSim>.hint{display:none}}
+/* simulador del tablero: chispazos en cables/aparatos con falla */
+.tbspark{animation:tbspk .45s steps(2,end) infinite}@keyframes tbspk{0%{opacity:1;transform:scale(1) rotate(0)}50%{opacity:.25;transform:scale(1.35) rotate(18deg)}100%{opacity:1;transform:scale(.9) rotate(-12deg)}}

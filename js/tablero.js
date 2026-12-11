@@ -84,6 +84,11 @@ function tbDevSVG(d,x,y,o){
   const c2=TBN==='co'&&d.k==='mcb'&&d.p===2?'#b91c1c':PAL.ne;
   if(!o.noTop)s+=wire(px1,PAL.ph,true)+(two?wire(px2,c2,true):'');
   s+=wire(px1,PAL.ph,false)+(two?wire(px2,c2,false):'');
+  if(o.fl){const col=o.fl==='bad'?'#ef4444':o.fl==='hot'?'#f59e0b':o.fl==='spark'?'#fde047':'#38bdf8',ys=[y-14,y+TBD];
+    [px1].concat(two?[px2]:[]).forEach((px,i)=>{ys.forEach((yy,j)=>{if(o.fl==='spark'&&j===0)return;
+      s+=`<rect x="${px-4.5}" y="${yy-1}" width="9" height="16" rx="4" fill="${col}" opacity=".28"/><line x1="${px}" y1="${yy}" x2="${px}" y2="${yy+14}" stroke="${col}" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="3 4" class="flow" style="animation-duration:${o.fl==='bad'?'.35s':o.fl==='hot'?'.6s':'1s'}"/>`;});});
+    if(o.fl==='spark'||o.fl==='bad'){const sx=px1,sy=y+TBD+(o.fl==='spark'?8:4);
+      s+=`<g class="tbspark" style="transform-origin:${sx}px ${sy}px"><path d="M${sx} ${sy-13}l3 8 8 -3 -6 6 7 5 -9 -1 -1 9 -4 -8 -8 4 5 -7 -8 -3 9 -1z" fill="#fde047" stroke="#f97316" stroke-width=".8"/><circle cx="${sx}" cy="${sy}" r="3" fill="#fff"/></g>`;}}
   s+=`<rect x="${x+1.5}" y="${y+2}" width="${w}" height="${TBD}" rx="5" fill="#000" opacity=".16"/><rect x="${x}" y="${y}" width="${w}" height="${TBD}" rx="4.5" fill="url(#tgB)" stroke="#7d8694" stroke-width="1.1"/>`;
   s+=`<rect x="${x+1}" y="${y+1}" width="${w-2}" height="19" rx="3.5" fill="url(#tgC)" stroke="#6e7886" stroke-width=".6"/><rect x="${x+1}" y="${y+TBD-20}" width="${w-2}" height="19" rx="3.5" fill="url(#tgC)" stroke="#6e7886" stroke-width=".6"/>`;
   s+=(two?screw(px1,y+10)+screw(px2,y+10)+screw(px1,y+TBD-10)+screw(px2,y+TBD-10):screw(cx,y+10)+screw(cx,y+TBD-10));

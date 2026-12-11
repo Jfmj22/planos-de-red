@@ -47,3 +47,8 @@
 - Criterios: IEC 60364 (cobre PVC, 2 conductores cargados, mm²), caída ≤ 3 %, demanda con factor configurable. Monofásico. En Colombia la norma es RETIE / NTC 2050 (AWG): es un prediseño, no reemplaza el cálculo de un ingeniero.
 - Simulador: los cambios (cargas extra, fugas, disparos) no se guardan en el proyecto, salvo "Dejar en el proyecto".
 - Pendiente: probar el PDF real con jsPDF en la app publicada (en las pruebas locales el CDN estaba bloqueado; las 5 hojas SVG se revisaron como imagen). Trifásico y balance de fases.
+
+### Tablero: selector de norma y simulador visual
+- `S.sup.norma`: `co` (Colombia: NTC 2050 / RETIE, cable AWG THHN 60 °C, colores negro/blanco/verde, carga continua 125 %, protección máx. #14→15 A, #12→20 A, #10→30 A) o `iec` (IEC 60364, mm²). Nuevos proyectos y el ejemplo usan `co`; los guardados sin campo quedan en `iec`. El cable se guarda siempre como área (`d.mm`); `tbLab` la muestra como AWG o mm².
+- Dispositivos: `ty` (tipo de diferencial AC/A/B), `ka` (poder de corte), `cont` (carga continua).
+- Simulador: corriente animada en los bornes (azul normal, ámbar cerca del límite, rojo sobrecarga) y chispazo en aparatos disparados o con falla. No calcula cortocircuito ni selectividad.

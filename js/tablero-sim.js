@@ -33,7 +33,13 @@ function tsState(R){return d=>{const sim=tbS;
   const pos=sim.tr[d.id]?'trip':sim.open[d.id]?'off':'on';let led='#94a3b8';
   if(pos==='trip')led='#dc2626';else if(pos==='on'){const c=R.cir.find(x=>x.d===d);const alive=d.k==='main'?R.mainOn:d.k==='rcd'?R.rcds.find(x=>x.d===d).alive:c.fed;
     led=alive?(c&&c.Iz&&c.I>c.Iz?'#f59e0b':'#22c55e'):'#94a3b8';}
-  return {pos,led};};}
+  let fl='';
+  if(pos==='trip')fl='spark';
+  else if(pos==='on'){const c=R.cir.find(x=>x.d===d);
+    if(c){if(c.live&&c.I>0)fl=(c.Iz&&c.I>c.Iz)||c.I>d.in*1.13?'bad':(c.Iz&&c.I>c.Iz*.8)||c.I>d.in?'hot':'flow';else if(c.live&&sim.leak[d.id])fl='spark';}
+    else if(d.k==='main'&&R.mainOn&&R.total>0)fl=R.total>d.in*1.13?'bad':R.total>d.in*.8?'hot':'flow';
+    else if(d.k==='rcd'){const r=R.rcds.find(x=>x.d===d);if(r&&r.alive&&r.Ie>0)fl=r.Ie>d.in?'bad':r.Ie>d.in*.8?'hot':'flow';}}
+  return {pos,led,fl};};}
 const tsFront=$('#tsSvg');
 function tsRender(){
   if(S.kind!=='tablero')return;const sim=tbS,R=tsEval(),{W,H}=tbDims(S);
