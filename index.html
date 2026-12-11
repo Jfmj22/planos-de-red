@@ -52,6 +52,24 @@
 <label>Institución o cliente<input type="text" id="nfInst" maxlength="140" placeholder="Ej.: INST. EDU. …"></label>
 <label>Tipo de proyecto<select id="nfKind"><option value="plano">Plano de red (planta 2D y 3D)</option><option value="rack">Conexionado de rack (puertos y patch cords)</option><option value="tablero">Tablero eléctrico (riel, simulador y cálculo)</option></select></label>
 <label>Empezar con<select id="nfTpl"></select></label>
+<div id="nfAsis" hidden style="display:none;flex-direction:column;gap:10px;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--card)">
+<b style="font-size:14px">Cuéntame qué va a tener el tablero y lo armo</b>
+<label>Norma<select id="asNorma"><option value="co">Colombia (NTC 2050 / RETIE)</option><option value="iec">Internacional (IEC 60364)</option></select></label>
+<label>Sistema eléctrico<select id="asSis"><option value="co240">120/240 V monofásico trifilar (residencial)</option><option value="co208">120/208 V (edificios)</option><option value="co220">127/220 V</option></select></label>
+<p style="margin:0;font-size:13px;color:#475569">¿Cuántas salidas (circuitos) necesitas de cada una?</p>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px">
+<label>Iluminación<input type="number" id="as_luz" min="0" max="20" value="2"></label>
+<label>Tomas generales<input type="number" id="as_tom" min="0" max="20" value="2"></label>
+<label>Cocina (tomas)<input type="number" id="as_coc" min="0" max="20" value="1"></label>
+<label>Baño / zona húmeda<input type="number" id="as_hum" min="0" max="20" value="1"></label>
+<label>Lavadora<input type="number" id="as_lav" min="0" max="20" value="1"></label>
+<label>Ducha eléctrica<input type="number" id="as_duc" min="0" max="20" value="1"></label>
+<label>Horno o estufa<input type="number" id="as_hor" min="0" max="20" value="0"></label>
+<label>Aire acondicionado<input type="number" id="as_aac" min="0" max="20" value="0"></label>
+<label>Carro eléctrico<input type="number" id="as_veh" min="0" max="20" value="0"></label>
+<label>Bomba de agua<input type="number" id="as_bom" min="0" max="20" value="0"></label>
+<label>Reservas (vacíos)<input type="number" id="as_res" min="0" max="20" value="1"></label>
+</div></div>
 <p class="hint" id="nfMsg" style="margin:0;color:#475569"></p>
 <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap"><button class="btn" type="button" id="nfCancel">Cancelar</button><button class="btn pri" type="submit">Crear proyecto</button></div>
 </form></div>

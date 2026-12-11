@@ -37,6 +37,9 @@ const TB_TIPOS=[
   {id:'hor',n:'Horno eléctrico',p:2,in:25,c:'C',mm:4,len:10,ll:1,loads:[['Horno eléctrico',1]]},
   {id:'duc',n:'Ducha eléctrica',p:2,in:32,c:'C',mm:6,len:8,ll:1,loads:[['Ducha eléctrica',1]]},
   {id:'aac',n:'Aire acondicionado',p:1,in:16,c:'C',mm:2.5,len:12,loads:[['Aire acondicionado 12000 BTU',1]]},
+  {id:'hum',n:'Baño y zona húmeda',p:1,in:20,c:'C',mm:2.5,len:12,loads:[['Toma de uso general (180 VA)',4]]},
+  {id:'veh',n:'Cargador de carro eléctrico',p:2,in:32,c:'C',mm:6,len:15,ll:1,loads:[['Cargador de carro eléctrico',1]]},
+  {id:'bom',n:'Bomba de agua',p:1,in:16,c:'C',mm:2.5,len:15,loads:[['Bomba de agua',1]]},
   {id:'vac',n:'Circuito vacío',p:1,in:16,c:'C',mm:2.5,len:10,loads:[]}];
 const tbCarga=n=>TB_CARGAS.find(c=>c.n===n);
 /* tensión entre fases: la del sistema elegido, o el doble de la de fase si es de 120/127 V */

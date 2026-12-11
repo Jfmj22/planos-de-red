@@ -38,6 +38,27 @@ function tbExample(){
   c(1,i2,'Ducha eléctrica',2,32,6,8,[lo('Ducha eléctrica',1,false)],'C');
   c(1,i2,'Aire acondicionado',1,20,2.5,12,[lo('Aire acondicionado 12000 BTU',1)],'C').cont=true;
   st.sup.norma='co';tbConvNorma(st);return st;}
+/* asistente: arma el tablero con las salidas que dice la persona; después ella revisa y ajusta */
+function tbAsistente(name,inst,o){
+  const st=blankTablero(name,inst);st.devs=[];st.rows=[{id:uid(),mods:12,ids:[]}];
+  const sp=TB_SIS[o.sis];st.sup.norma=o.norma==='iec'?'iec':'co';st.sup.sis=TB_SIS[o.sis]?o.sis:'co240';if(sp&&sp[0]){st.sup.v=sp[0];st.sup.vll=sp[1];}
+  const co=tbCo(st.sup.norma),used=r=>r.ids.reduce((a,id)=>a+tbMods(tbDev(st,id)),0);
+  const add=(k,fn)=>{const d=tbNewDev(st,k);d.up='';if(fn)fn(d);st.devs.push(d);let r=st.rows[st.rows.length-1];if(used(r)+tbMods(d)>r.mods){r={id:uid(),mods:r.mods,ids:[]};st.rows.push(r);}r.ids.push(d.id);return d;};
+  const main=add('main'),rcds=[];add('spd');
+  const plan=[['luz',o.luz],['tom',o.tom],['coc',o.coc],['hum',o.hum],['lav',o.lav],['duc',o.duc],['hor',o.hor],['aac',o.aac],['veh',o.veh],['bom',o.bom],['vac',o.res]];
+  let rcd=null,cnt=0,sumI=0;
+  plan.forEach(([id,n])=>{const t=TB_TIPOS.find(x=>x.id===id),q=Math.max(0,Math.min(20,Math.round(+n||0)));
+    for(let i=1;i<=q;i++){
+      if(!rcd||cnt>=5){rcd=add('rcd',d=>{d.name='Diferencial '+(rcds.length+1);d.ma=30;d.ty='A';});rcds.push(rcd);cnt=0;}
+      const v=t.ll?tbVll(st.sup.v,st.sup):st.sup.v;
+      const d=add('mcb',d=>{d.name=t.n+(q>1?' '+i:'');d.p=t.p;d.in=t.in;d.c=t.c;d.mm=t.mm;d.len=t.len;if(t.ll)d.v=v;d.up=rcd.id;d.loads=t.loads.map(([nm,k])=>tbNewLoad(nm,k));d.cont=co&&(id==='aac'||id==='veh');});
+      const I=tbCorriente(d.loads,v,null,true).I,Ie=d.cont?I*1.25:I,In=tbInMin(d.cont?Ie:I*1.26,st.sup.norma);
+      if(In){d.in=In;d.mm=tbCableMin(d,Ie,In,v,st.sup.temp,st.sup.norma)||tbAreas(st.sup.norma).slice(-1)[0];}
+      else d.mm=tbAreas(st.sup.norma).slice(-1)[0];
+      sumI+=I;cnt++;}});
+  const Id=sumI*st.sup.kd,lst=co?TB_INCO:TB_IN.concat([125]);main.in=lst.find(x=>x>=Math.max(Id,32))||125;
+  rcds.forEach(r=>{r.in=[25,40,63,80,100,125].find(x=>x>=main.in)||125;});
+  return normTablero(st);}
 function normTablero(d){
   const B=blankTablero('','');if(!d||typeof d!=='object'||d.kind!=='tablero')return B;
   const m=d.meta&&typeof d.meta==='object'?d.meta:{},o={kind:'tablero',v:1,meta:{}};
