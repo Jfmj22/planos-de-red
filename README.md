@@ -14,6 +14,12 @@ App publicada en Claude: https://claude.ai/artifact/Q9Xh5JsoqmdSqtPkRTcmXo
    - Filas, acomodo automático, etiquetas, sectores por colores y estado de cada puerto.
    - Instrucciones por voz o texto (con Claude o con un intérprete por reglas).
 
+3. **Tablero eléctrico**: frente del tablero con rieles DIN, interruptor general, diferenciales, termomagnéticos y protector de sobretensión.
+   - Editor: se agregan aparatos y circuitos tipo (iluminación, tomas, ducha…), se arrastran para cambiarlos de lugar, y cada circuito lleva cargas, cable (sección, largo, instalación) y diferencial.
+   - Revisión automática: Ib ≤ In ≤ Iz (IEC 60364), caída de tensión ≤ 3 %, diferencial y general vs. la demanda.
+   - Simulador: prende/apaga breakers, conecta más cargas, simula fuga a tierra o cortocircuito y muestra qué dispara o si el cable se sobrecalienta.
+   - Resumen: cuadro de cargas, memoria de cálculo, lista de materiales con precios y PDF/PNG de 5 hojas (portada, unifilar, memoria, materiales, inspección y acta).
+
 ## Cómo funciona
 
 - Sin compilación: `index.html` carga `estilos.css` y los archivos de `js/` en orden.
@@ -34,6 +40,10 @@ App publicada en Claude: https://claude.ai/artifact/Q9Xh5JsoqmdSqtPkRTcmXo
   - `proyectos.js`: lista de proyectos, pantalla de inicio y rutas.
   - `fondo.js`: plano de fondo para calcar.
   - `interfaz.js`: barra de herramientas vertical y hoja inferior en celular.
+  - `tablero-calculo.js`: catálogo y cálculo eléctrico (sin pantalla).
+  - `tablero.js`: datos, dibujo del frente y editor del tablero.
+  - `tablero-sim.js`: simulador y resumen.
+  - `tablero-hoja.js`: hojas del PDF/PNG.
   - `voz.js`: instrucciones por voz o texto.
   - `arranque.js`: arranque y conexión con Claude (base de datos, usuario, dictado, descargas).
 - Todos los archivos comparten las mismas variables globales, así que el orden de los `<script>` importa.

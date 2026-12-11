@@ -1,0 +1,108 @@
+/* ---------- tablero eléctrico: simulador y resumen ---------- */
+function tbReset(){tbS={acom:true,open:{},tr:{},leak:{},ld:{},extra:{},log:[]};tbSel=null;tbPanelFor=null;tbDrag=null;}
+tbReset();
+function tsLog(t,k){tbS.log.unshift({t,k:k||'bad'});tbS.log.length=Math.min(tbS.log.length,8);}
+/* qué está pasando ahora: quién tiene tensión, cuánto pasa por cada aparato y qué dispara */
+function tsEval(){
+  const sim=tbS,R=tbCalc(S,{ld:sim.ld,extra:sim.extra,all:false}),rs=new Map(R.rcds.map(r=>[r.d.id,r])),main=R.gen.d;
+  for(let it=0;it<10;it++){
+    R.mainOn=!!(sim.acom&&main&&!sim.open[main.id]&&!sim.tr[main.id]);
+    R.rcds.forEach(r=>{r.alive=R.mainOn&&!sim.open[r.d.id]&&!sim.tr[r.d.id];});
+    R.cir.forEach(c=>{const r=c.rc&&rs.get(c.rc.id);c.fed=R.mainOn&&(!r||r.alive);c.closed=!sim.open[c.d.id]&&!sim.tr[c.d.id];c.live=c.fed&&c.closed;c.Ie=c.live?c.I:0;});
+    let ch=false;
+    for(const c of R.cir)if(c.live&&c.I>c.d.in*1.13){sim.tr[c.d.id]='over';ch=true;
+      tsLog(`${c.tag} · ${c.d.name} disparó: pasaban ${r1(c.I)} A por un breaker de ${c.d.in} A (${tbTrip(c.ratio,c.d.c).txt}).${c.I>c.Iz?` El cable de ${c.d.mm} mm² solo soporta ${r1(c.Iz)} A y estuvo sobrecargado hasta ese momento.`:''}`);}
+    if(ch)continue;
+    for(const c of R.cir)if(c.live&&sim.leak[c.d.id]&&c.rc){const r=rs.get(c.rc.id);if(r&&r.alive){sim.tr[r.d.id]='fuga';ch=true;tsLog(`${r.tag} · ${r.d.name} disparó por la fuga a tierra en ${c.tag} (${c.d.name}). Cortó todos sus circuitos en milisegundos.`);break;}}
+    if(ch)continue;
+    const tot=R.cir.reduce((a,c)=>a+c.Ie,0);
+    if(R.mainOn&&tot>main.in*1.13){sim.tr[main.id]='over';ch=true;tsLog(`QG · ${main.name} disparó: sumando todo pasaban ${r1(tot)} A y el general es de ${main.in} A (${tbTrip(tot/main.in,'C').txt}). Se quedó todo el tablero sin luz.`);}
+    if(!ch)break;}
+  R.rcds.forEach(r=>{r.Ie=R.cir.filter(c=>c.rc===r.d).reduce((a,c)=>a+c.Ie,0);});
+  R.total=R.cir.reduce((a,c)=>a+c.Ie,0);return R;}
+function tsCls(c){const sim=tbS,d=c.d;
+  if(sim.tr[d.id])return {k:'trip',t:'DISPARÓ'};if(sim.open[d.id])return {k:'off',t:'Apagado'};if(!c.fed)return {k:'dead',t:'Sin tensión'};
+  if(sim.leak[d.id]&&!c.rc)return {k:'bad',t:'¡FUGA SIN DIFERENCIAL!'};
+  if(c.Iz&&c.I>c.Iz)return {k:'bad',t:'¡CABLE SOBRECALENTADO!'};
+  if(c.I>d.in)return {k:'warn',t:'Sobre el límite'};if(c.I>=d.in*.8)return {k:'warn',t:'Carga alta'};
+  return {k:'ok',t:c.I>0?'Funcionando':'Sin consumo'};}
+const tsGauge=(I,In,Iz)=>{const mx=Math.max(I,In,Iz||0,1)*1.12,pc=v=>Math.min(100,v/mx*100),col=Iz&&I>Iz?'#dc2626':I>In?'#f59e0b':I>=In*.8?'#eab308':'#16a34a';
+  return `<div class="gau" role="img" aria-label="${r1(I)} A de ${In} A"><i style="width:${pc(I)}%;background:${col}"></i><u style="left:${pc(In)}%" title="Breaker ${In} A"></u>${Iz?`<s style="left:${pc(Iz)}%" title="Cable ${r1(Iz)} A"></s>`:''}</div>`;};
+function tsState(R){return d=>{const sim=tbS;
+  if(d.k==='spd')return {led:R.mainOn?'#22c55e':'#94a3b8'};
+  const pos=sim.tr[d.id]?'trip':sim.open[d.id]?'off':'on';let led='#94a3b8';
+  if(pos==='trip')led='#dc2626';else if(pos==='on'){const c=R.cir.find(x=>x.d===d);const alive=d.k==='main'?R.mainOn:d.k==='rcd'?R.rcds.find(x=>x.d===d).alive:c.fed;
+    led=alive?(c&&c.Iz&&c.I>c.Iz?'#f59e0b':'#22c55e'):'#94a3b8';}
+  return {pos,led};};}
+const tsFront=$('#tsSvg');
+function tsRender(){
+  if(S.kind!=='tablero')return;const sim=tbS,R=tsEval(),{W,H}=tbDims(S);
+  const k=Math.min(1.1,Math.max(.62,Math.max(260,$('#tsScroll').clientWidth-4)/W));tsFront.setAttribute('viewBox',`0 0 ${W} ${H}`);tsFront.setAttribute('width',Math.round(W*k));tsFront.setAttribute('height',Math.round(H*k));
+  tsFront.innerHTML=tbFront(S,{state:tsState(R)});
+  const g=R.gen,m=g.d;
+  $('#tsAcom').setAttribute('aria-pressed',String(sim.acom));$('#tsAcom').textContent=sim.acom?'Red con tensión · tocar para cortar':'Red cortada · tocar para energizar';
+  let o='';
+  o+=`<div class="tsg ${!R.mainOn?'dead':''}"><div><b>QG · ${esc(m?m.name:'Sin general')}</b><span>${m?m.in+' A':''}</span></div>${m?tsGauge(R.total,m.in):''}<p>${R.mainOn?`Pasan <b>${r1(R.total)} A</b> (${Math.round(R.cir.reduce((a,c)=>a+(c.live?c.P:0),0))} W)`:sim.tr[m&&m.id]?'<b class="rd">DISPARÓ</b>':sim.acom?'Apagado':'Sin tensión de la red'}</p></div>`;
+  R.rcds.forEach(r=>{o+=`<div class="tsg ${!r.alive?'dead':''}"><div><b>${r.tag} · ${esc(r.d.name)}</b><span>${r.d.in} A · ${r.d.ma} mA</span></div>${tsGauge(r.Ie,r.d.in)}<p>${r.alive?`Pasan <b>${r1(r.Ie)} A</b>`:sim.tr[r.d.id]?'<b class="rd">DISPARÓ</b>':'Sin tensión'}</p></div>`;});
+  $('#tsGauges').innerHTML=o;
+  $('#tsLog').innerHTML=sim.log.length?sim.log.map(l=>`<div class="tbal bad"><span>${esc(l.t)}</span></div>`).join(''):'<p class="hint" style="margin:0;color:#475569">Aquí aparece lo que pase: disparos, fugas y sobrecargas.</p>';
+  let c='';
+  for(const x of R.cir){const d=x.d,cl=tsCls(x),ex=sim.extra[d.id]||[],ls=d.loads.concat(ex),flow=x.live&&x.I>0,mmw=1.5+Math.log2(d.mm+1)*.8;
+    const cabCol=!flow?'#94a3b8':x.Iz&&x.I>x.Iz?'#dc2626':x.Iz&&x.I>x.Iz*.7?'#f59e0b':'#16a34a',dur=Math.max(.35,1.6-x.I/Math.max(1,x.Iz||x.I)*1.2).toFixed(2);
+    const lv=sim.tr[d.id]?'M30 22L36 11':sim.open[d.id]?'M30 22L40 5':'M30 22L50 22';
+    const msgs=sim.tr[d.id]?[]:x.msgs.filter(m=>m.k==='bad'||m.k==='warn').slice(0,2);
+    c+=`<article class="tsc ${cl.k}" data-c="${d.id}"><header><b>${x.tag}</b><span class="tn">${esc(d.name)}</span><span class="tbchip ${cl.k}">${cl.t}</span></header>
+    <svg class="tsw" viewBox="0 0 320 44" role="img" aria-label="Breaker, cable y cargas de ${esc(d.name)}"><circle cx="30" cy="22" r="4" fill="#475569"/><path d="${lv}" stroke="${sim.tr[d.id]?'#dc2626':'#0f172a'}" stroke-width="3.5" stroke-linecap="round" fill="none"/><circle cx="56" cy="22" r="4" fill="#475569"/><text x="30" y="40" font-size="9" text-anchor="middle" fill="#475569">${d.c}${d.in}</text>
+    <line x1="60" y1="22" x2="262" y2="22" stroke="${cabCol}" stroke-width="${Math.round(mmw*10)/10}" stroke-linecap="round"/>${flow?`<line x1="60" y1="22" x2="262" y2="22" stroke="#fff" stroke-opacity=".75" stroke-width="2" stroke-dasharray="3 11" class="flow" style="animation-duration:${dur}s"/>`:''}
+    <text x="160" y="14" font-size="9.5" text-anchor="middle" fill="#334155">${d.mm} mm² · ${d.len} m · soporta ${r1(x.Iz)} A</text>
+    <rect x="266" y="8" width="48" height="28" rx="6" fill="${flow?'#fef3c7':'#e2e8f0'}" stroke="${flow?'#f59e0b':'#94a3b8'}"/><text x="290" y="26" font-size="10" font-weight="700" text-anchor="middle" fill="#0f172a">${Math.round(x.live?x.P:0)} W</text></svg>
+    ${tsGauge(x.Ie,d.in,x.Iz)}<p class="tsn">${r1(x.Ie)} A · breaker ${d.in} A · cable ${r1(x.Iz)} A</p>
+    <div class="tsl">${ls.map(l=>{const on=l.id in sim.ld?sim.ld[l.id]:l.on!==false,isx=ex.includes(l);return `<label class="tsld${isx?' xt':''}"><input type="checkbox" data-ld="${l.id}"${on?' checked':''}><span>${esc(l.n)}${l.q>1?' ×'+l.q:''}</span><em>${Math.round(l.w*l.q)} W</em>${isx?`<button class="x" type="button" data-xdel="${l.id}" aria-label="Quitar">✕</button>`:''}</label>`;}).join('')||'<p class="hint" style="margin:0;color:#475569">Sin cargas.</p>'}</div>
+    ${msgs.length?`<div class="tsm">${msgs.map(m=>`<div class="${m.k}">${esc(m.t)}</div>`).join('')}</div>`:''}
+    <div class="tsa"><button class="btn${sim.tr[d.id]?' pri':''}" type="button" data-act="tog">${sim.tr[d.id]?'Rearmar':sim.open[d.id]?'Prender':'Apagar'}</button>
+    <select data-xs aria-label="Conectar otra carga">${TB_CARGAS.map(q=>`<option>${esc(q.n)}</option>`).join('')}</select><button class="btn" type="button" data-act="xadd">+ Conectar</button>
+    <button class="btn${sim.leak[d.id]?' pri':''}" type="button" data-act="leak" aria-pressed="${!!sim.leak[d.id]}">Fuga a tierra</button><button class="btn" type="button" data-act="short">Cortocircuito</button>
+    ${ex.length?'<button class="btn" type="button" data-act="keep">Dejar en el proyecto</button>':''}</div></article>`;}
+  $('#tsCards').innerHTML=c||'<p class="empty">Agrega circuitos en la pestaña Tablero para simularlos.</p>';}
+tsFront.addEventListener('click',e=>{const g=e.target.closest('[data-d]');if(!g)return;const d=tbDev(S,g.dataset.d);if(!d||d.k==='spd')return;tsToggle(d.id);});
+function tsToggle(id){const sim=tbS;if(sim.tr[id]){delete sim.tr[id];tsLog(`Rearmaste ${tbDev(S,id).name}.`,'ok');}else sim.open[id]=!sim.open[id];if(!sim.open[id])delete sim.open[id];tsRender();}
+$('#tsCards').addEventListener('click',e=>{const art=e.target.closest('[data-c]');if(!art)return;const id=art.dataset.c,d=tbDev(S,id),sim=tbS;
+  const del=e.target.closest('[data-xdel]');if(del){for(const k in sim.extra)sim.extra[k]=sim.extra[k].filter(l=>l.id!==del.dataset.xdel);tsRender();return;}
+  const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
+  if(a==='tog')tsToggle(id);
+  else if(a==='xadd'){const n=art.querySelector('[data-xs]').value;(sim.extra[id]=sim.extra[id]||[]).push(tbNewLoad(n));tsRender();}
+  else if(a==='leak'){sim.leak[id]=!sim.leak[id];if(!sim.leak[id])delete sim.leak[id];tsRender();}
+  else if(a==='short'){if(!sim.tr[id]&&!sim.open[id]){sim.tr[id]='short';tsLog(`${tbCalc(S).cir.find(c=>c.d===d).tag} · ${d.name} disparó al instante por cortocircuito (magnético). Solo se quedó sin luz ese circuito.`);}tsRender();}
+  else if(a==='keep'){d.loads.push(...(sim.extra[id]||[]));delete sim.extra[id];commit();}});
+$('#tsCards').addEventListener('change',e=>{const el=e.target.closest('[data-ld]');if(!el)return;tbS.ld[el.dataset.ld]=el.checked;tsRender();});
+$('#tsAcom').onclick=()=>{tbS.acom=!tbS.acom;tsRender();};
+$('#tsRearm').onclick=()=>{tbS.tr={};tbS.log=[];tsRender();};
+$('#tsAllOff').onclick=()=>{S.devs.forEach(d=>d.loads.forEach(l=>{tbS.ld[l.id]=false;}));for(const k in tbS.extra)tbS.extra[k].forEach(l=>{tbS.ld[l.id]=false;});tsRender();};
+$('#tsAllOn').onclick=()=>{S.devs.forEach(d=>d.loads.forEach(l=>{tbS.ld[l.id]=true;}));for(const k in tbS.extra)tbS.extra[k].forEach(l=>{tbS.ld[l.id]=true;});tsRender();};
+$('#tsReset').onclick=()=>{tbReset();tsRender();};
+
+/* ---------- resumen: cuadro de cargas, memoria, materiales ---------- */
+const fm=(n,d)=>Number(n).toLocaleString('es-CO',{minimumFractionDigits:d||0,maximumFractionDigits:d===undefined?0:d});
+const tbSt={ok:['Cumple','#166534','#dcfce7'],warn:['Revisar','#92400e','#fef3c7'],bad:['No cumple','#991b1b','#fee2e2']};
+function tbMemoria(R){return R.cir.map(c=>{const d=c.d,ls=d.loads;return {tag:c.tag,name:d.name,
+  I:`${fm(c.P)} W ÷ (${c.V} V × fp) = ${r1(c.I)} A`,Iz:`${fm(TB_AMP[d.m==='C'?'C':'B1'][TB_MM.indexOf(d.mm)],1)} × ${fx(tbKT(S.sup.temp),2)} × ${fx(tbKG(d.g),2)} = ${r1(c.Iz)} A`,
+  chk:`${r1(c.I)} ≤ ${d.in} ≤ ${r1(c.Iz)}`,ok:c.I<=d.in&&d.in<=c.Iz,dv:`2 × ${d.len} × ${r1(c.I)} × ${TB_RHO} ÷ ${d.mm} = ${fx(c.dv.v,1)} V (${fx(c.dv.p,1)} %)`,st:c.st};});}
+function tbResTotals(R){const B=tbBom(S);let t=0;B.forEach(r=>{t+=(S.prices[r.k]||0)*r.q;});const e=$('#tbTot');if(e)e.textContent=S.sup.mon+' '+fm(t,2);
+  document.querySelectorAll('[data-sub]').forEach(el=>{const r=B.find(x=>x.k===el.dataset.sub);if(r)el.textContent=fm((S.prices[r.k]||0)*r.q,2);});}
+function tbResRender(){
+  if(S.kind!=='tablero')return;const ae=document.activeElement;
+  if(ae&&ae.tagName==='INPUT'&&$('#vTabRes').contains(ae)){tbResTotals();return;}
+  const R=tbCalc(S),G=R.gen,M=S.meta,B=tbBom(S),chip=s=>`<span class="tbchip ${s==='ok'?'ok':s==='warn'?'warn':'bad'}">${tbSt[s][0]}</span>`;
+  let o=`<div class="tbkp"><div><b>${R.cir.length}</b><span>Circuitos</span></div><div><b>${fm(G.P)} W</b><span>Potencia instalada</span></div><div><b>${fm(G.Pd)} W</b><span>Demanda (${Math.round(S.sup.kd*100)} %)</span></div><div><b>${r1(G.Id)} A</b><span>Corriente de demanda</span></div><div><b>${G.d?G.d.in+' A':'—'}</b><span>Interruptor general</span></div><div class="${R.bad?'bd':R.warn?'wn':'gd'}"><b>${R.bad?R.bad+' problema'+(R.bad>1?'s':''):R.warn?R.warn+' aviso'+(R.warn>1?'s':''):'Todo en orden'}</b><span>Revisión</span></div></div>`;
+  o+=`<div class="card"><div class="ctitle">REVISIÓN DEL DISEÑO</div>${R.alerts.filter(a=>a.k!=='info').map(x=>`<div class="tbal ${x.k}"><b>${esc(x.w)}</b><span>${esc(x.t)}</span></div>`).join('')||'<div class="pmsg ok">Sin alertas: el diseño cumple los criterios revisados.</div>'}${R.alerts.filter(a=>a.k==='info').map(x=>`<div class="tbal info"><b>${esc(x.w)}</b><span>${esc(x.t)}</span></div>`).join('')}</div>`;
+  o+=`<div class="card invc"><div class="ctitle">CUADRO DE CARGAS</div><div style="overflow-x:auto"><table><thead><tr><th>Circuito</th><th>Descripción</th><th>Protección</th><th>Cable</th><th>Largo</th><th>Potencia</th><th>Corriente</th><th>Soporta</th><th>Caída</th><th>Estado</th></tr></thead><tbody>${R.cir.map(c=>`<tr><td><b>${c.tag}</b></td><td>${esc(c.d.name)}</td><td>${c.d.p}P ${c.d.c}${c.d.in} A${c.rc?' · '+R.rcds.find(r=>r.d===c.rc).tag:''}</td><td>${c.d.mm} mm²</td><td>${c.d.len} m</td><td>${fm(c.P)} W</td><td>${r1(c.I)} A</td><td>${r1(c.Iz)} A</td><td>${fx(c.dv.p,1)} %</td><td>${chip(c.st)}</td></tr>`).join('')||'<tr><td colspan="10">Aún no hay circuitos.</td></tr>'}</tbody><tfoot><tr><td colspan="5"><b>Total instalado</b></td><td><b>${fm(G.P)} W</b></td><td><b>${r1(G.I)} A</b></td><td colspan="3"></td></tr></tfoot></table></div></div>`;
+  o+=`<div class="card invc"><div class="ctitle">MEMORIA DE CÁLCULO</div><div style="overflow-x:auto"><table><thead><tr><th>Circuito</th><th>Corriente (Ib)</th><th>Capacidad del cable (Iz)</th><th>Ib ≤ In ≤ Iz</th><th>Caída de tensión</th></tr></thead><tbody>${tbMemoria(R).map(m=>`<tr><td><b>${m.tag}</b> ${esc(m.name)}</td><td>${m.I}</td><td>${m.Iz}</td><td>${m.chk} ${m.ok?'✓':'✗'}</td><td>${m.dv}</td></tr>`).join('')}</tbody></table></div><p class="hint" style="margin:10px 10px 0;color:#475569">Iz = corriente de tabla (IEC 60364-5-52, cobre PVC, ${S.sup.temp} °C) × factor de temperatura × factor de agrupamiento. Cálculo de prediseño: valida el proyecto final con la norma de tu país (RETIE / NTC 2050) y un profesional habilitado.</p></div>`;
+  o+=`<div class="card invc"><div class="ctitle">LISTA DE MATERIALES</div><div style="overflow-x:auto"><table><thead><tr><th>Descripción</th><th>Cant.</th><th>Precio unit. (${esc(S.sup.mon)})</th><th>Total</th></tr></thead><tbody>${B.map(r=>`<tr><td>${esc(r.d)}</td><td>${r.q} ${r.u}</td><td><input type="number" min="0" step="any" data-pk="${esc(r.k)}" value="${S.prices[r.k]||''}" placeholder="0" aria-label="Precio de ${esc(r.d)}" style="width:110px;min-height:34px"></td><td data-sub="${esc(r.k)}">0</td></tr>`).join('')}</tbody><tfoot><tr><td colspan="3"><b>Total general (${esc(S.sup.mon)})</b></td><td id="tbTot"><b></b></td></tr></tfoot></table></div></div>`;
+  o+=`<details class="card"><summary style="font-weight:700">Guía rápida: breaker y cable típicos por aparato (a ${S.sup.v} V)</summary><div style="overflow-x:auto;margin-top:10px"><table><thead><tr><th>Aparato</th><th>Potencia</th><th>Corriente</th><th>Breaker</th><th>Cable</th></tr></thead><tbody>${TB_CARGAS.filter(c=>c.w>=500).map(c=>{const v=c.ll?tbVll(S.sup.v):S.sup.v,I=c.w/c.pf/v,In=tbInMin(I*1.25)||tbInMin(I),mm=In&&tbCableMin({len:10,m:'B1',g:1},I,In,v,S.sup.temp);return `<tr><td>${esc(c.n)}${c.ll?' ('+v+' V)':''}</td><td>${fm(c.w)} W</td><td>${r1(I)} A</td><td>${In?In+' A':'—'}</td><td>${mm?mm+' mm²':'—'}</td></tr>`;}).join('')}</tbody></table></div><p class="hint" style="margin:10px 0 0;color:#475569">Breaker con 25 % de margen y cable de 10 m instalado en tubo empotrado.</p></details>`;
+  $('#tbResBody').innerHTML=o;tbResTotals(R);
+  $('#tbResBody').querySelectorAll('[data-pk]').forEach(el=>{el.addEventListener('input',()=>{const v=num(el.value,0);if(v>0)S.prices[el.dataset.pk]=v;else delete S.prices[el.dataset.pk];tbResTotals();});el.addEventListener('change',()=>commit());});
+  $('#tbResHead').innerHTML=`<h1 style="margin:0;font-size:22px">${esc(M.title)}</h1><p style="margin:2px 0 0;color:#475569">${esc(M.sub)}${M.inst?' · '+esc(M.inst):''}</p>`;}
+
+/* resumen para la lista de proyectos */
+function tbStats(st){const R=tbCalc(st);return {circ:R.cir.length,kw:fm(R.gen.P/1000,1),main:R.gen.d?R.gen.d.in+' A':'—',alerts:R.bad+R.warn,bad:R.bad};}
+const tbThumbSafe=st=>{try{return tbThumb(st);}catch(e){return '';}};

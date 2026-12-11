@@ -40,3 +40,10 @@
 ## Preferencias
 - Respuestas en español, claras y sencillas.
 - Cuidar el gasto de tokens: cambios concretos, sin rehacer lo que ya funciona.
+
+## Tablero eléctrico (tercer tipo de proyecto, 11 dic 2026)
+- Archivos: `js/tablero-calculo.js` (cálculo puro), `js/tablero.js` (datos + editor), `js/tablero-sim.js` (simulador + resumen), `js/tablero-hoja.js` (PDF/PNG). Se cargan antes de `proyectos.js`.
+- Rutas: `#p-id` (Tablero), `#p-id-s` (Simulador), `#p-id-r` (Resumen y PDF). `S.kind==='tablero'`; el plano no tiene `kind` (las funciones del plano salen con `if(S.kind)return;`).
+- Criterios: IEC 60364 (cobre PVC, 2 conductores cargados, mm²), caída ≤ 3 %, demanda con factor configurable. Monofásico. En Colombia la norma es RETIE / NTC 2050 (AWG): es un prediseño, no reemplaza el cálculo de un ingeniero.
+- Simulador: los cambios (cargas extra, fugas, disparos) no se guardan en el proyecto, salvo "Dejar en el proyecto".
+- Pendiente: probar el PDF real con jsPDF en la app publicada (en las pruebas locales el CDN estaba bloqueado; las 5 hojas SVG se revisaron como imagen). Trifásico y balance de fases.

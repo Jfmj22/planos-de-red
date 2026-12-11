@@ -7,7 +7,7 @@ function bindFloor(id,fn){panel.querySelectorAll('#'+id+' button').forEach(b=>b.
 function bindIn(id,fn){const el=panel.querySelector('#'+id);if(!el)return;el.addEventListener('input',()=>{fn(el);render2D();renderSheet();});el.addEventListener('change',()=>commit());}
 let panelFor,panelMsg=null;
 function renderPanel(){
-  if(S.kind==='rack')return;
+  if(S.kind)return;
   if(panelMsg&&panelMsg.sel!==sel)panelMsg=null;
   const [it,k]=sel?find(sel):[null,null];
   panelFor=it?sel:(projOpen?'__proj':null);
@@ -171,7 +171,7 @@ function renderPanel(){
   panel.querySelector('#pClose').onclick=()=>{commit();sel=null;projOpen=false;renderPanel();render2D();};
 }
 function renderSelects(){
-  if(S.kind==='rack')return;
+  if(S.kind)return;
   const dv=$('#devType').value,cb=$('#cabType').value;
   $('#devType').innerHTML=S.types.map(t=>`<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('');
   $('#cabType').innerHTML=`<option value=""${tool==='link'?'':' hidden'}>Automático (según los equipos)</option>`+S.ctypes.map(t=>`<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('');
@@ -193,7 +193,7 @@ function convData(){
   return {eq,cab};
 }
 function renderSheet(){
-  if(S.kind==='rack')return;
+  if(S.kind)return;
   const M=S.meta;
   $('#sTitle').textContent=M.title;$('#edName').textContent=M.proj||M.title;
   {const t=statsOf(S);$('#edSt').innerHTML=`<span>${t.devs} equipos</span><span>${t.aps} AP</span><span>${t.racks} rack${t.racks==1?'':'s'}</span><span>${t.cables} tramos de cable</span><span>${t.floors} piso${t.floors==1?'':'s'}</span>`;}$('#sSub').textContent=M.sub;
@@ -209,6 +209,7 @@ function renderSheet(){
 }
 function renderAll(){
   if(S.kind==='rack'){rRenderAll();return;}
+  if(S.kind==='tablero'){tbRenderAll();return;}
   renderFloorUI();renderSelects();render2D();renderSheet();
   {const bx=$('#bgBox');if(bx&&!bx.contains(document.activeElement))bgPanel();}
   const want=sel&&find(sel)[0]?sel:(projOpen?'__proj':null);
@@ -217,7 +218,7 @@ function renderAll(){
 }
 
 /* ---------- exportar: la hoja completa como en el PDF ---------- */
-let dl=null;const msg=t=>{$('#expMsg').textContent=t;$('#rMsgX').textContent=t;};
+let dl=null;const msg=t=>{$('#expMsg').textContent=t;$('#rMsgX').textContent=t;$('#tMsgX').textContent=t;};
 function sheetSVG(){
   const M=S.meta,W=1680,F='Inter, Segoe UI, Arial, sans-serif';
   const {eq,cab}=convData(),rows=invRows();
@@ -253,7 +254,7 @@ function sheetSVG(){
   return {w:W,h:H,s:out};
 }
 /* hojas que se exportan: el rack agrega hojas con los puertos por equipo y las reparaciones pendientes */
-function sheetPages(){return S.kind==='rack'?[rackSheetSVG(),...rackPortPages(S)]:[sheetSVG()];}
+function sheetPages(){return S.kind==='tablero'?tbSheetPages():S.kind==='rack'?[rackSheetSVG(),...rackPortPages(S)]:[sheetSVG()];}
 /* PNG: si hay varias hojas van una debajo de otra en la misma imagen */
 async function sheetCanvas(sc){const pages=sheetPages();if(pages.length===1)return svgCanvas(pages[0],sc);
   const W=pages[0].w,H=pages.reduce((a,e)=>a+e.h,0);sc=Math.min(sc,30000/H);const cs=await Promise.all(pages.map(e=>svgCanvas(e,sc)));

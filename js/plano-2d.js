@@ -110,7 +110,7 @@ function planBody(exp){
 }
 function labelW(l){return (l.arrow?18:0)+l.text.length*(l.upper?8:6.6);}
 function render2D(){
-  if(S.kind==='rack')return;
+  if(S.kind)return;
   const r=cv.getBoundingClientRect(),W=Math.max(1,r.width),H=Math.max(1,r.height);
   const vb=`${view.x} ${view.y} ${W/view.k} ${H/view.k}`;svg.setAttribute('viewBox',vb);bgLayer(vb);
   let o=bgEdit&&S.bg?`<g pointer-events="none">${planBody(false)}</g>`:planBody(false);
@@ -168,7 +168,7 @@ function setTool(t){tool=t;if(t!=='cable')draft=null;if(t!=='sel'&&bgEdit){bgEdi
 document.querySelectorAll('#tools button').forEach(b=>b.addEventListener('click',()=>setTool(b.dataset.t)));
 function setSeg(q,attr,val){document.querySelectorAll(q+' button').forEach(b=>b.setAttribute('aria-pressed',b.dataset[attr]===String(val)));}
 function renderFloorUI(){
-  if(S.kind==='rack')return;
+  if(S.kind)return;
   if(aF>S.floors)aF=S.floors;if(vF!=='all'&&+vF>S.floors)vF='all';if(f3!=='all'&&+f3>S.floors)f3='all';
   const nums=Array.from({length:S.floors},(_,i)=>i+1);
   $('#aFloor').innerHTML=nums.map(n=>`<button type="button" data-f="${n}" aria-pressed="${aF===n}">${ord(n)}</button>`).join('');
@@ -315,7 +315,7 @@ cv.addEventListener('wheel',e=>{if(e.target.closest('.panel'))return;e.preventDe
   view.k=Math.min(6,Math.max(.15,view.k*(e.deltaY>0?.9:1.1)));view.x=w.x-(e.clientX-r.left)/view.k;view.y=w.y-(e.clientY-r.top)/view.k;render2D();},{passive:false});
 function delSel(){if(!sel)return;selPt=null;const [,k]=find(sel);if(!k)return;S[k]=S[k].filter(i=>i.id!==sel);sel=null;commit();}
 window.addEventListener('keydown',e=>{
-  if($('#v2d').hidden||!$('#modal').hidden)return;
+  if($('#v2d').hidden||!$('#modal').hidden||S.kind)return;
   const inField=/INPUT|TEXTAREA|SELECT/.test(e.target.tagName);
   if(e.key==='Escape'&&bgEdit){bgSetEdit(false);return;}
   if(e.key==='Escape'){if(tool==='link'&&linkA){linkA=null;$('#hint').textContent=hints.link;render2D();return;}if(draft){draft=null;render2D();}else if(tool!=='sel')setTool('sel');else if(!inField&&(sel||projOpen)){sel=null;projOpen=false;renderAll();}return;}
