@@ -13,7 +13,7 @@ function localSave(){try{localStorage.setItem(LSP,JSON.stringify(Object.fromEntr
 function localLoad(){
   try{store.items=new Map(Object.entries(JSON.parse(localStorage.getItem(LSP)||'{}')).filter(([,v])=>v&&typeof v.json==='string'));}catch(e){store.items=new Map();}
   if(!store.items.size){let st;try{const j=localStorage.getItem('plano-red-v2');st=j?norm(JSON.parse(j)):defaults();}catch(e){st=defaults();}
-    st.meta.proj=st.meta.proj||'Plano de red de datos JJFH';store.items.set('principal',{json:JSON.stringify(st),...summary(st),updated:Date.now(),by:null});localSave();}
+    st.meta.proj=st.meta.proj||'Colegio de prueba';store.items.set('principal',{json:JSON.stringify(st),...summary(st),updated:Date.now(),by:null});localSave();}
   store.ready=true;
 }
 async function storeSave(id,j,st){const data={json:j,...summary(st),updated:Date.now(),by:myId};store.items.set(id,data);
@@ -52,7 +52,7 @@ function onIndex(qs){
   route(true);
 }
 async function migrate(){try{const g=await store.db.doc('plano/main').get();if(!g.exists)return;const j=itemJson(g.data()||{});if(!j)return;
-  const st=norm(JSON.parse(j));st.meta.proj=st.meta.proj||'Plano de red de datos JJFH';
+  const st=norm(JSON.parse(j));st.meta.proj=st.meta.proj||'Colegio de prueba';
   const ex=await store.db.doc('proyectos/principal').get();if(ex.exists)return;await storeSave('principal',JSON.stringify(st),st);}catch(e){}}
 
 /* ---------- inicio ---------- */

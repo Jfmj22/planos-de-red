@@ -8,7 +8,7 @@ const hexOk=c=>/^#[0-9a-fA-F]{6}$/.test(c)?c:'#64748b';
 const str=(v,d,n)=>typeof v==='string'?v.slice(0,n):d;
 
 /* ---------- plano original (hoja RED-01) ---------- */
-const META0={proj:'',title:'Plano de red de datos',sub:'Distribución de equipos activos y cableado estructurado · Planta general',code:'RED-01',rev:'A',inst:'INST. EDU. JOSE JOAQUIN FLOREZ HERNANDEZ',elab:'',fecha:'Nov. 2026',escala:'Sin escala'};
+const META0={proj:'',title:'Plano de red de datos',sub:'Distribución de equipos activos y cableado estructurado · Planta general',code:'RED-01',rev:'A',inst:'COLEGIO DE PRUEBA',elab:'',fecha:'Nov. 2026',escala:'Sin escala'};
 function groundCopies(rooms){
   const out=[];
   for(const r of rooms){if(r.kind!=='room'||r.f<2)continue;
