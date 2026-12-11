@@ -1,6 +1,6 @@
 /* ---------- tablero eléctrico: datos, dibujo del frente y editor ---------- */
 const TB_COMP={main:'Interruptor general',rcd:'Diferencial',mcb:'Termomagnético',spd:'Protector de sobretensión'};
-const TBM=38,TBD=118,TBR=262,TBP=30;   /* ancho de módulo, alto del aparato, alto de cada fila, margen lateral */
+const TBM=38,TBD=128,TBR=312,TBP=34;   /* ancho de módulo, alto del aparato, alto de cada fila, margen lateral */
 let tbSel=null,tbPanelFor=null,tbView='ed',tbDrag=null,tbS=null;
 const tbDev=(st,id)=>st.devs.find(d=>d.id===id);
 function tbNewLoad(n,q){const c=tbCarga(n)||{n,w:100,pf:1};return {id:uid(),n:c.n,w:c.w,q:q||1,pf:c.pf||1,on:true};}
@@ -59,49 +59,91 @@ function normTablero(d){
   return o;}
 
 /* ---------- dibujo del frente (el mismo para el editor, el simulador, la miniatura y el PDF) ---------- */
-function tbDims(st){return {W:Math.max(...st.rows.map(r=>r.mods*TBM+TBP*2)),H:st.rows.length*TBR+16};}
+let tbUid=0;const TBOX=26,TBOY=38,TBTERM=104;   /* margen para cotas y alto de la zona de borneras */
+function tbMM(st){const m=Math.max(...st.rows.map(r=>r.mods));return {w:m*18+94,h:st.rows.length*125+143};}
+function tbDims(st){return {W:Math.max(...st.rows.map(r=>r.mods*TBM+TBP*2))+TBOX*2+16,H:st.rows.length*TBR+TBTERM+TBOY+30};}
+const TB_DEFS=`<defs>
+<linearGradient id="tgB" x1="0" x2="1"><stop offset="0" stop-color="#cfd4db"/><stop offset=".25" stop-color="#f6f7f9"/><stop offset=".75" stop-color="#eceef2"/><stop offset="1" stop-color="#b9c0ca"/></linearGradient>
+<linearGradient id="tgC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9aa3b0"/><stop offset=".5" stop-color="#c3c9d2"/><stop offset="1" stop-color="#8e97a5"/></linearGradient>
+<linearGradient id="tgR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef0f3"/><stop offset=".5" stop-color="#b7bec9"/><stop offset="1" stop-color="#8a93a1"/></linearGradient>
+<linearGradient id="tgD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9dde3"/><stop offset="1" stop-color="#b5bcc7"/></linearGradient>
+<linearGradient id="tgK" x1="0" x2="1"><stop offset="0" stop-color="#4b5563"/><stop offset=".5" stop-color="#1f2937"/><stop offset="1" stop-color="#0b1220"/></linearGradient>
+<linearGradient id="tgKr" x1="0" x2="1"><stop offset="0" stop-color="#e0464c"/><stop offset=".5" stop-color="#b3191f"/><stop offset="1" stop-color="#7f1015"/></linearGradient>
+<linearGradient id="tgKb" x1="0" x2="1"><stop offset="0" stop-color="#4f7cf0"/><stop offset=".5" stop-color="#1d4ed8"/><stop offset="1" stop-color="#1e3a8a"/></linearGradient>
+<linearGradient id="tgP" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#eeeae0"/><stop offset="1" stop-color="#ddd8ca"/></linearGradient>
+</defs>`;
+/* aparato modular con relieve; o: {pos:'on'|'off'|'trip', led, tag, sel, drag, noTop} */
 function tbDevSVG(d,x,y,o){
   o=o||{};const w=tbMods(d)*TBM-3,cx=x+w/2,pos=o.pos||'on',two=tbMods(d)>1;
-  const body=d.k==='rcd'?'#d6dde8':d.k==='main'?'#cfd5dd':d.k==='spd'?'#e4e0cf':'#e3e6ea';
-  let s=`<g data-d="${d.id}" class="tbd${o.cls?' '+o.cls:''}"${o.drag?' opacity=".35"':''}>`;
-  const stub=(px,c)=>`<rect x="${px-1.6}" y="${y-18}" width="3.2" height="18" fill="${c}"/><rect x="${px-1.6}" y="${y+TBD}" width="3.2" height="18" fill="${c}"/>`;
-  s+=two?stub(x+w*.28,'#7c2d12')+stub(x+w*.72,'#2563eb'):stub(cx,'#7c2d12');
-  s+=`<rect x="${x}" y="${y}" width="${w}" height="${TBD}" rx="4" fill="${body}" stroke="#8b95a3" stroke-width="1.2"/>`;
-  s+=`<rect x="${x+3}" y="${y+3}" width="${w-6}" height="9" rx="2" fill="#bcc4cf"/><rect x="${x+3}" y="${y+TBD-12}" width="${w-6}" height="9" rx="2" fill="#bcc4cf"/>`;
-  const sc=px=>`<circle cx="${px}" cy="${y+7.5}" r="2.4" fill="#6b7686"/><circle cx="${px}" cy="${y+TBD-7.5}" r="2.4" fill="#6b7686"/>`;
-  s+=two?sc(x+w*.28)+sc(x+w*.72):sc(cx);
+  const screw=(px,py)=>`<circle cx="${px}" cy="${py}" r="3.6" fill="#8d96a3" stroke="#5b6471" stroke-width=".7"/><path d="M${px-2.4} ${py}H${px+2.4}" stroke="#3b424d" stroke-width="1"/>`;
+  const wire=(px,c,top)=>{const yy=top?y-14:y+TBD;return `<rect x="${px-2.3}" y="${yy}" width="4.6" height="14" rx="1.4" fill="${c}"/><rect x="${px-2.9}" y="${top?y-4:y+TBD}" width="5.8" height="${top?4:5}" rx="1" fill="#9aa1ac"/>`;};
+  const px1=two?x+w*.27:cx,px2=two?x+w*.73:cx;
+  let s=`<g data-d="${d.id}" class="tbd${o.cls?' '+o.cls:''}"${o.drag?' opacity=".3"':''}>`;
+  if(!o.noTop)s+=wire(px1,'#6b3410',true)+(two?wire(px2,'#1d4ed8',true):'');
+  s+=wire(px1,'#6b3410',false)+(two?wire(px2,'#1d4ed8',false):'');
+  s+=`<rect x="${x+1.5}" y="${y+2}" width="${w}" height="${TBD}" rx="5" fill="#000" opacity=".16"/><rect x="${x}" y="${y}" width="${w}" height="${TBD}" rx="4.5" fill="url(#tgB)" stroke="#7d8694" stroke-width="1.1"/>`;
+  s+=`<rect x="${x+1}" y="${y+1}" width="${w-2}" height="19" rx="3.5" fill="url(#tgC)" stroke="#6e7886" stroke-width=".6"/><rect x="${x+1}" y="${y+TBD-20}" width="${w-2}" height="19" rx="3.5" fill="url(#tgC)" stroke="#6e7886" stroke-width=".6"/>`;
+  s+=(two?screw(px1,y+10)+screw(px2,y+10)+screw(px1,y+TBD-10)+screw(px2,y+TBD-10):screw(cx,y+10)+screw(cx,y+TBD-10));
+  const acc=d.k==='main'?'#c1272d':d.k==='rcd'?'#1d4ed8':d.k==='spd'?'#b8860b':'#4b5563';
+  s+=`<rect x="${x+4}" y="${y+23}" width="${w-8}" height="${d.k==='rcd'?30:22}" rx="2" fill="#fff" stroke="#c4cad3" stroke-width=".7"/><rect x="${x+4}" y="${y+23}" width="${w-8}" height="3" rx="1.5" fill="${acc}"/>`;
   const lab=d.k==='mcb'?d.c+d.in:d.k==='main'?d.in+' A':d.k==='rcd'?d.in+' A':'SPD';
-  s+=`<text x="${cx}" y="${y+27}" text-anchor="middle" font-size="${two?12:11}" font-weight="700" fill="#111827">${esc(lab)}</text>`;
-  if(d.k==='rcd')s+=`<text x="${cx}" y="${y+39}" text-anchor="middle" font-size="9.5" font-weight="600" fill="#1e3a8a">${d.ma} mA</text>`;
-  if(d.k==='spd'){s+=`<rect x="${x+8}" y="${y+42}" width="${w-16}" height="30" rx="3" fill="${o.led==='#dc2626'?'#dc2626':'#22c55e'}"/><text x="${cx}" y="${y+62}" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">${o.led==='#dc2626'?'FALLA':'OK'}</text>`;}
-  else{const ww=Math.min(w-14,two?w-18:w-14),wx=cx-ww/2,wy=y+46,wh=54,kh=24,ky=pos==='on'?wy+3:pos==='off'?wy+wh-kh-3:wy+(wh-kh)/2;
-    const kc=pos==='trip'?'#ef4444':d.k==='main'?'#b91c1c':d.k==='rcd'?'#1d4ed8':'#1f2937';
-    s+=`<rect x="${wx}" y="${wy}" width="${ww}" height="${wh}" rx="4" fill="#4b5563"/><rect x="${wx+3}" y="${ky}" width="${ww-6}" height="${kh}" rx="3" fill="${kc}" stroke="#0b1220" stroke-opacity=".5"/>`;
-    s+=`<text x="${cx}" y="${pos==='on'?wy+wh+11:wy-3}" text-anchor="middle" font-size="7.5" font-weight="700" fill="#4b5563">${pos==='on'?'I':'O'}</text>`;
-    if(d.k==='rcd')s+=`<circle cx="${cx}" cy="${y+TBD-22}" r="6" fill="#f59e0b" stroke="#92400e" stroke-width=".8"/><text x="${cx}" y="${y+TBD-19}" text-anchor="middle" font-size="7.5" font-weight="700" fill="#451a03">T</text>`;}
-  if(o.led)s+=`<circle cx="${x+w-8}" cy="${y+19}" r="3.2" fill="${o.led}" stroke="#0b1220" stroke-opacity=".4" stroke-width=".6"/>`;
-  if(o.tag!==undefined){s+=`<text x="${cx}" y="${y+TBD+34}" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">${esc(o.tag)}</text>`;
-    s+=`<text transform="translate(${cx+3.5} ${y+TBD+42}) rotate(90)" font-size="10" fill="#334155">${esc(d.name.length>15?d.name.slice(0,14)+'…':d.name)}</text>`;}
-  if(o.sel)s+=`<rect x="${x-4}" y="${y-20}" width="${w+8}" height="${TBD+40+(o.tag!==undefined?64:0)}" rx="8" fill="none" stroke="#2563eb" stroke-width="2.5" stroke-dasharray="6 4"/>`;
+  s+=`<text x="${cx}" y="${y+40}" text-anchor="middle" font-size="${two?12.5:11}" font-weight="800" fill="#0f172a">${esc(lab)}</text>`;
+  if(d.k==='rcd')s+=`<text x="${cx}" y="${y+50}" text-anchor="middle" font-size="8.5" font-weight="700" fill="#1e3a8a">${d.ma} mA · AC</text>`;
+  if(d.k==='mcb')s+=`<text x="${cx}" y="${y+TBD-26}" text-anchor="middle" font-size="7" fill="#4b5563">${two?'2P · 6kA':'6kA'}</text>`;
+  if(d.k==='spd'){const ok=o.led!=='#dc2626';s+=`<rect x="${x+6}" y="${y+58}" width="${w-12}" height="26" rx="3" fill="#1f2937"/><rect x="${x+9}" y="${y+61}" width="${(w-18)/2-1}" height="20" rx="2" fill="${ok?'#22c55e':'#ef4444'}"/><rect x="${x+9+(w-18)/2+1}" y="${y+61}" width="${(w-18)/2-1}" height="20" rx="2" fill="${ok?'#22c55e':'#ef4444'}"/><text x="${cx}" y="${y+TBD-30}" text-anchor="middle" font-size="7.5" font-weight="700" fill="#374151">CLASE II</text>`;}
+  else{const ww=two?w-22:w-14,wx=cx-ww/2,wy=y+(d.k==='rcd'?58:52),wh=d.k==='rcd'?36:44,kh=wh*.52,ky=pos==='on'?wy+2:pos==='off'?wy+wh-kh-2:wy+(wh-kh)/2;
+    const kg=pos==='trip'?'url(#tgKr)':d.k==='main'?'url(#tgKr)':d.k==='rcd'?'url(#tgKb)':'url(#tgK)';
+    s+=`<rect x="${wx}" y="${wy}" width="${ww}" height="${wh}" rx="3" fill="#2b3340" stroke="#111827" stroke-width=".8"/><rect x="${wx+2}" y="${ky}" width="${ww-4}" height="${kh}" rx="2.5" fill="${kg}" stroke="#05080f" stroke-opacity=".6" stroke-width=".7"/>`;
+    for(let i=1;i<4;i++)s+=`<line x1="${wx+5}" y1="${ky+kh*i/4}" x2="${wx+ww-5}" y2="${ky+kh*i/4}" stroke="#fff" stroke-opacity=".18" stroke-width="1"/>`;
+    s+=`<text x="${wx+ww+(two?-3:-1)}" y="${wy+8}" text-anchor="end" font-size="6.5" font-weight="700" fill="${pos==='on'?'#86efac':'#9ca3af'}">I</text><text x="${wx+ww+(two?-3:-1)}" y="${wy+wh-2}" text-anchor="end" font-size="6.5" font-weight="700" fill="${pos==='on'?'#9ca3af':'#fca5a5'}">O</text>`;
+    if(d.k==='rcd')s+=`<circle cx="${cx}" cy="${y+TBD-35}" r="5.6" fill="#f2b705" stroke="#8a6a00" stroke-width=".8"/><text x="${cx}" y="${y+TBD-32.5}" text-anchor="middle" font-size="7" font-weight="800" fill="#3a2a00">T</text>`;}
+  if(o.led)s+=`<circle cx="${x+w-8}" cy="${y+31}" r="3" fill="${o.led}" stroke="#0b1220" stroke-opacity=".5" stroke-width=".6"/><circle cx="${x+w-8.8}" cy="${y+30.2}" r="1" fill="#fff" opacity=".6"/>`;
+  if(o.tag!==undefined){const bw=Math.max(w-4,26);s+=`<rect x="${cx-bw/2}" y="${y+TBD+36}" width="${bw}" height="16" rx="3" fill="#fff" stroke="#9aa3b0" stroke-width=".8"/><text x="${cx}" y="${y+TBD+48}" text-anchor="middle" font-size="10.5" font-weight="800" fill="#0f172a">${esc(o.tag)}</text>`;
+    s+=`<text transform="translate(${cx+3.5} ${y+TBD+58}) rotate(90)" font-size="9.5" fill="#334155">${esc(d.name.length>15?d.name.slice(0,14)+'…':d.name)}</text>`;}
+  if(o.sel)s+=`<rect x="${x-5}" y="${y-22}" width="${w+10}" height="${TBD+44+(o.tag!==undefined?100:0)}" rx="8" fill="#2563eb" fill-opacity=".07" stroke="#2563eb" stroke-width="2.4" stroke-dasharray="6 4"/>`;
   return s+'</g>';}
-/* o: {sel, tags:true, state:(d)=>{pos,led}, drag:{id,x,y,mark:{ri,idx}}} */
+/* o: {sel, tags:false, state:(d)=>{pos,led}, drag:{id,x,y,mark,ok}} */
 function tbFront(st,o){
-  o=o||{};const {W}=tbDims(st);let s='';
+  o=o||{};const D=tbDims(st),mm=tbMM(st),rowWmax=Math.max(...st.rows.map(r=>r.mods*TBM+TBP*2)),pw=rowWmax+16,ph=D.H-TBOY-22;
   const tagOf={};{let n=0,r=0;for(const x of tbOrden(st)){if(x.k==='mcb')tagOf[x.id]='Q'+(++n);else if(x.k==='rcd')tagOf[x.id]='ID'+(++r);else if(x.k==='main')tagOf[x.id]='QG';else tagOf[x.id]='SPD';}}
-  st.rows.forEach((r,ri)=>{const top=8+ri*TBR,rw=r.mods*TBM+TBP*2,dy=top+34;
-    s+=`<rect x="1" y="${top}" width="${rw-2}" height="${TBR-10}" rx="10" fill="#f1f3f6" stroke="#9aa4b2" stroke-width="2"/>`;
-    s+=`<text x="12" y="${top+16}" font-size="10" font-weight="600" fill="#64748b">RIEL ${ri+1} · ${r.mods} MÓDULOS</text>`;
-    s+=`<rect x="10" y="${dy+TBD/2-8}" width="${rw-20}" height="16" rx="2" fill="#c8cfd9" stroke="#9aa4b2" stroke-width=".8"/>`;
-    for(let i=0;i<Math.floor((rw-40)/34);i++)s+=`<rect x="${26+i*34}" y="${dy+TBD/2-2}" width="16" height="4" rx="2" fill="#7b8696"/>`;
-    let col=0;const dr=o.drag;
-    const ids=r.ids.filter(id=>!(dr&&dr.id===id&&false));
-    ids.forEach(id=>{const d=tbDev(st,id);if(!d)return;const w=tbMods(d);const st0=o.state?o.state(d):{};
-      s+=tbDevSVG(d,TBP+col*TBM,dy,{...st0,tag:o.tags===false?undefined:tagOf[id],sel:o.sel===id,drag:dr&&dr.id===id});col+=w;});
-    for(let c=col;c<r.mods;c++)s+=`<rect x="${TBP+c*TBM}" y="${dy}" width="${TBM-3}" height="${TBD}" rx="4" fill="none" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="3 4"/>`;
+  let s=TB_DEFS+`<g transform="translate(${TBOX} ${TBOY})">`;
+  /* cotas */
+  s+=`<g stroke="#475569" stroke-width="1" fill="none"><line x1="0" y1="-14" x2="${pw}" y2="-14"/><line x1="0" y1="-19" x2="0" y2="-9"/><line x1="${pw}" y1="-19" x2="${pw}" y2="-9"/></g><rect x="${pw/2-30}" y="-22" width="60" height="15" rx="3" fill="#f1f5f9"/><text x="${pw/2}" y="-11" text-anchor="middle" font-size="10" font-weight="700" fill="#334155">${mm.w} MM</text>`;
+  s+=`<g stroke="#475569" stroke-width="1" fill="none"><line x1="${pw+16}" y1="0" x2="${pw+16}" y2="${ph}"/><line x1="${pw+11}" y1="0" x2="${pw+21}" y2="0"/><line x1="${pw+11}" y1="${ph}" x2="${pw+21}" y2="${ph}"/></g><text transform="translate(${pw+13} ${ph/2}) rotate(90)" text-anchor="middle" font-size="10" font-weight="700" fill="#334155" stroke="#f1f5f9" stroke-width="5" paint-order="stroke">${mm.h} MM</text>`;
+  /* gabinete */
+  s+=`<rect x="0" y="0" width="${pw}" height="${ph}" rx="12" fill="#7d8695" stroke="#4b5563" stroke-width="2"/><rect x="9" y="9" width="${pw-18}" height="${ph-18}" rx="7" fill="url(#tgP)" stroke="#a8a290" stroke-width="1.2"/>`;
+  [[18,18],[pw-18,18],[18,ph-18],[pw-18,ph-18]].forEach(([a,b])=>{s+=`<circle cx="${a}" cy="${b}" r="3.2" fill="#9aa3b0" stroke="#59616e" stroke-width=".7"/>`;});
+  s+=`<rect x="-3" y="${ph*.18}" width="5" height="22" rx="2" fill="#59616e"/><rect x="-3" y="${ph*.72}" width="5" height="22" rx="2" fill="#59616e"/>`;
+  s+=`<g transform="translate(8 0)">`;
+  st.rows.forEach((r,ri)=>{const top=14+ri*TBR,rw=r.mods*TBM+TBP*2,dy=top+40,x0=0;
+    /* canaletas arriba y abajo */
+    const duct=(yy)=>{let q=`<rect x="4" y="${yy}" width="${rw-8}" height="26" rx="2" fill="url(#tgD)" stroke="#8f98a6" stroke-width=".9"/>`;for(let i=0;i<Math.floor((rw-24)/9);i++)q+=`<rect x="${14+i*9}" y="${yy+4}" width="3" height="18" rx="1.2" fill="#8f98a6" opacity=".75"/>`;return q;};
+    s+=duct(top)+duct(dy+TBD+8);
+    s+=`<text transform="translate(11 ${dy+TBD/2}) rotate(-90)" text-anchor="middle" font-size="8" font-weight="700" fill="#7b7565">RIEL ${ri+1} · ${r.mods} MÓD.</text>`;
+    /* riel DIN metálico */
+    const ry=dy+TBD/2-8;s+=`<rect x="8" y="${ry}" width="${rw-16}" height="16" rx="2" fill="url(#tgR)" stroke="#6e7886" stroke-width=".9"/>`;
+    for(let i=0;i<Math.floor((rw-50)/26);i++)s+=`<rect x="${26+i*26}" y="${ry+5}" width="14" height="6" rx="3" fill="#2b3340" opacity=".85"/>`;
+    let col=0;const dr=o.drag;const runs=[];let run=null;
+    r.ids.forEach(id=>{const d=tbDev(st,id);if(!d)return;const w=tbMods(d),xx=TBP+col*TBM,st0=o.state?o.state(d):{};
+      if(d.k==='mcb'){if(!run){run={a:xx,b:xx+w*TBM-3,ids:[]};runs.push(run);}run.b=xx+w*TBM-3;run.ids.push(id);}else run=null;
+      s+=tbDevSVG(d,xx,dy,{...st0,tag:o.tags===false?undefined:tagOf[id],sel:o.sel===id,drag:dr&&dr.id===id,noTop:d.k==='mcb'&&true});col+=w;});
+    /* peine de conexión sobre los termomagnéticos seguidos */
+    runs.forEach(q=>{if(q.b-q.a<20)return;s+=`<rect x="${q.a-1}" y="${dy+2}" width="${q.b-q.a+2}" height="12" rx="2" fill="#b83a3a" stroke="#7a1f1f" stroke-width=".8"/>`;for(let t=q.a+5;t<q.b-2;t+=TBM)s+=`<rect x="${t}" y="${dy+11}" width="${Math.min(TBM-10,q.b-t-4)}" height="5" fill="#8f2a2a"/>`;
+      s+=`<rect x="${q.a+q.b>0?(q.a+q.b)/2-3:0}" y="${dy-12}" width="6" height="14" rx="1.6" fill="#6b3410"/>`;});
+    for(let c=col;c<r.mods;c++)s+=`<rect x="${TBP+c*TBM}" y="${dy}" width="${TBM-3}" height="${TBD}" rx="4" fill="none" stroke="#a8a290" stroke-width="1" stroke-dasharray="3 4" opacity=".8"/>`;
     if(dr&&dr.mark&&dr.mark.ri===ri){const others=r.ids.filter(i=>i!==dr.id);let c2=0;for(let i=0;i<dr.mark.idx;i++)c2+=tbMods(tbDev(st,others[i]));
-      s+=`<rect x="${TBP+c2*TBM-3}" y="${dy-10}" width="4" height="${TBD+20}" rx="2" fill="${dr.ok?'#2563eb':'#dc2626'}"/>`;}});
-  if(o.drag){const d=tbDev(st,o.drag.id);if(d)s+=`<g opacity=".92" style="pointer-events:none">${tbDevSVG(d,o.drag.x-tbMods(d)*TBM/2,o.drag.y-TBD/2,{sel:true})}</g>`;}
-  return s;}
+      s+=`<rect x="${TBP+c2*TBM-3}" y="${dy-12}" width="4" height="${TBD+24}" rx="2" fill="${dr.ok?'#2563eb':'#dc2626'}"/>`;}});
+  /* borneras: neutro (azul), fase (marrón) y tierra (verde-amarillo) por circuito */
+  const nc=st.devs.filter(d=>d.k==='mcb').length,ty=14+st.rows.length*TBR+8,rw0=rowWmax;
+  s+=`<rect x="12" y="${ty+34}" width="${rw0-24}" height="14" rx="2" fill="url(#tgR)" stroke="#6e7886" stroke-width=".9"/>`;
+  if(nc){const tw=Math.max(7,Math.min(15,(rw0-90)/(nc*3+2))),cols=[['#7a4a25','#5a3417'],['#2f6fd0','#1e4a94'],['#e6d11a','#2f9e44']];let tx=24;
+    cols.forEach((c,gi)=>{for(let i=0;i<nc;i++){s+=`<rect x="${tx}" y="${ty}" width="${tw-1.5}" height="62" rx="2" fill="${c[0]}" stroke="#1f2937" stroke-width=".6"/>`;
+      if(gi===2)s+=`<rect x="${tx}" y="${ty}" width="${(tw-1.5)/2}" height="62" rx="2" fill="#2f9e44"/>`;
+      s+=`<rect x="${tx+1.2}" y="${ty+4}" width="${Math.max(2,tw-4.2)}" height="7" rx="1.5" fill="#111827" opacity=".55"/><circle cx="${tx+(tw-1.5)/2}" cy="${ty+22}" r="${Math.min(2.6,tw/4)}" fill="#cfd5dd" opacity=".85"/>`;tx+=tw;}tx+=10;});
+    s+=`<text x="24" y="${ty+78}" font-size="8" font-weight="700" fill="#7b7565">FASE · NEUTRO · TIERRA — una borna por circuito</text>`;}
+  s+=`</g></g>`;
+  if(o.drag){const d=tbDev(st,o.drag.id);if(d)s+=`<g opacity=".92" style="pointer-events:none">${tbDevSVG(d,o.drag.x-tbMods(d)*TBM/2,o.drag.y-TBD/2,{sel:false,noTop:true})}</g>`;}
+  const pf='g'+(++tbUid)+'_';return s.replace(/(id="|url\(#)tg/g,'$1'+pf);}
 function tbThumb(st){const {W,H}=tbDims(st);return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Vista previa del tablero" font-family="Inter, system-ui, sans-serif">${tbFront(st,{tags:false})}</svg>`;}
 
 /* ---------- editor ---------- */
@@ -110,8 +152,8 @@ function tbFit(){const {W,H}=tbDims(S),w=Math.max(260,$('#tbScroll').clientWidth
 function tbRenderEd(){if(S.kind!=='tablero')return;tbFit();tbSvg.innerHTML=tbFront(S,{sel:tbSel,drag:tbDrag&&tbDrag.on?tbDrag:null});}
 const tbPt=e=>{const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(tbSvg.getScreenCTM().inverse());return {x:p.x,y:p.y};};
 function tbDropAt(p,id){
-  const ri=Math.max(0,Math.min(S.rows.length-1,Math.floor((p.y-8)/TBR))),ids=S.rows[ri].ids.filter(x=>x!==id);let col=0,idx=ids.length;
-  for(let i=0;i<ids.length;i++){const w=tbMods(tbDev(S,ids[i]));if(p.x<TBP+(col+w/2)*TBM){idx=i;break;}col+=w;}
+  const ox=TBOX+8,oy=TBOY+14,ri=Math.max(0,Math.min(S.rows.length-1,Math.floor((p.y-oy)/TBR))),ids=S.rows[ri].ids.filter(x=>x!==id);let col=0,idx=ids.length;
+  for(let i=0;i<ids.length;i++){const w=tbMods(tbDev(S,ids[i]));if(p.x-ox<TBP+(col+w/2)*TBM){idx=i;break;}col+=w;}
   const d=tbDev(S,id),used=ids.reduce((a,x)=>a+tbMods(tbDev(S,x)),0);return {ri,idx,ok:used+tbMods(d)<=S.rows[ri].mods};}
 function tbMove(id,ri,idx){for(const r of S.rows){const i=r.ids.indexOf(id);if(i>=0)r.ids.splice(i,1);}S.rows[ri].ids.splice(idx,0,id);}
 tbSvg.addEventListener('pointerdown',e=>{const g=e.target.closest('[data-d]');if(!g){tbSelect(null);return;}

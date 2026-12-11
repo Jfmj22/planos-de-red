@@ -98,7 +98,7 @@ function tbOrden(S){const out=[];for(const r of S.rows)for(const id of r.ids){co
 /* lista de materiales: [{k, d, q, u}] con precio opcional guardado en S.prices[k] */
 function tbBom(S){
   const rows=[],add=(k,d,q,u)=>{const r=rows.find(x=>x.k===k);if(r)r.q+=q;else rows.push({k,d,q,u:u||'u'});};
-  add('gab',`Tablero de distribución ${S.rows.length} fila${S.rows.length>1?'s':''} (${S.rows.map(r=>r.mods).join('+')} módulos)`,1);
+  {const m=Math.max(...S.rows.map(r=>r.mods));add('gab',`Gabinete de distribución ${m*18+94}×${S.rows.length*125+143} mm · ${S.rows.length} fila${S.rows.length>1?'s':''} (${S.rows.map(r=>r.mods).join('+')} módulos)`,1);}
   add('riel','Riel DIN 35 mm',S.rows.length);
   for(const d of tbOrden(S)){
     if(d.k==='main')add('main'+d.in,`Interruptor general 2P ${d.in} A`,1);
