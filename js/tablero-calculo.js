@@ -1,0 +1,135 @@
+/* ---------- tablero eléctrico: catálogo y cálculo (sin tocar la pantalla) ---------- */
+/* Criterios (IEC 60364 o Colombia NTC 2050 / RETIE, según S.sup.norma): Ib ≤ In ≤ Iz y caída de tensión ≤ 3 % en circuitos terminales.
+   Cobre con aislamiento PVC, 2 conductores cargados, 30 °C. Es una ayuda de prediseño: no reemplaza el cálculo de un ingeniero ni la norma local (RETIE / NTC 2050). */
+const TB_IN=[6,10,16,20,25,32,40,50,63,80,100];
+const TB_MM=[1.5,2.5,4,6,10,16,25,35];
+/* Colombia (NTC 2050 / RETIE): calibres AWG de cobre THHN/THWN, columna de 60 °C (Tabla 310.15(B)(16)); [área mm², nombre, A] */
+const TB_AWG=[[2.08,'#14',15],[3.31,'#12',20],[5.26,'#10',30],[8.37,'#8',40],[13.3,'#6',55],[21.2,'#4',70],[33.6,'#2',95],[53.5,'#1/0',125]];
+const TB_INCO=[10,15,16,20,25,30,32,40,50,60,63,70,80,90,100,125];       /* breakers comunes en Colombia */
+const TB_NEC=[15,20,25,30,35,40,45,50,60,70,80,90,100,110,125];          /* tamaños normalizados NTC 2050 240.6(A) */
+const tbCo=n=>n==='co';
+const tbAreas=n=>tbCo(n)?TB_AWG.map(a=>a[0]):TB_MM;
+const tbLab=(mm,n)=>{if(tbCo(n)){const a=TB_AWG.find(x=>Math.abs(x[0]-mm)<.01);return a?a[1]+' AWG':mm+' mm²';}return String(mm).replace('.',',')+' mm²';};
+const tbInList=n=>tbCo(n)?TB_INCO:TB_IN;
+/* tierra de equipos: IEC por sección de fase; NTC 2050 Tabla 250.122 por breaker */
+const tbTierra=(d,n)=>{if(tbCo(n)){const i=d.in;return (i<=15?'#14':i<=20?'#12':i<=60?'#10':i<=100?'#8':'#6')+' AWG';}const mm=d.mm;return String(mm<=16?mm:mm<=35?16:mm/2).replace('.',',')+' mm²';};
+/* protección máxima que permite el calibre en Colombia: #14→15, #12→20, #10→30 (240.4(D)); el resto, hasta el siguiente tamaño normalizado */
+const tbLimCo=(mm,iz)=>mm<=5.27?(mm<2.5?15:mm<4?20:30):(TB_NEC.find(x=>x>=iz)||iz);
+const TB_AMP={B1:[15.5,21,28,36,50,68,89,110],C:[17.5,24,32,41,57,76,96,119]};
+const TB_RHO=0.0225;           /* ohm·mm²/m, cobre a ~70 °C */
+const TB_DV=3;                 /* % máximo de caída de tensión por circuito */
+const TB_METODOS={B1:'Embutido en tubo (pared)',C:'Superficial / canaleta'};
+const TB_KT=[[10,1.22],[15,1.17],[20,1.12],[25,1.06],[30,1],[35,.94],[40,.87],[45,.79],[50,.71],[55,.61],[60,.5]];
+const TB_KG=[1,1,.8,.7,.65,.6,.57,.54,.52,.5,.48,.46,.45];
+const TB_CURVAS={B:3,C:5,D:10};  /* disparo magnético mínimo (× In) */
+const TB_CARGAS=[
+  {n:'Bombillo LED 9 W',w:9,pf:.9},{n:'Ventilador de techo',w:75,pf:.9},{n:'Televisor',w:120,pf:.95},{n:'Computador',w:300,pf:.95},
+  {n:'Nevera',w:250,pf:.8},{n:'Microondas',w:1200,pf:1},{n:'Licuadora',w:500,pf:.85},{n:'Lavadora',w:2200,pf:.9},{n:'Plancha',w:1200,pf:1},
+  {n:'Hervidor eléctrico',w:1800,pf:1},{n:'Secador de pelo',w:1800,pf:1},{n:'Horno eléctrico',w:3500,pf:1},{n:'Estufa de inducción',w:3500,pf:1},
+  {n:'Ducha eléctrica',w:5500,pf:1,ll:true},{n:'Calentador de agua',w:3000,pf:1,ll:true},{n:'Aire acondicionado 12000 BTU',w:1500,pf:.85},
+  {n:'Bomba de agua',w:750,pf:.8},{n:'Cargador de carro eléctrico',w:3300,pf:1,ll:true},{n:'Toma de uso general (180 VA)',w:180,pf:1}];
+/* circuitos tipo para agregar rápido */
+const TB_TIPOS=[
+  {id:'luz',n:'Iluminación',p:1,in:10,c:'C',mm:1.5,len:15,loads:[['Bombillo LED 9 W',8]]},
+  {id:'tom',n:'Tomacorrientes generales',p:1,in:16,c:'C',mm:2.5,len:18,loads:[['Toma de uso general (180 VA)',8]]},
+  {id:'coc',n:'Cocina (tomas)',p:1,in:20,c:'C',mm:4,len:12,loads:[['Nevera',1],['Microondas',1],['Licuadora',1]]},
+  {id:'lav',n:'Lavadora',p:1,in:16,c:'C',mm:2.5,len:10,loads:[['Lavadora',1]]},
+  {id:'hor',n:'Horno eléctrico',p:2,in:25,c:'C',mm:4,len:10,ll:1,loads:[['Horno eléctrico',1]]},
+  {id:'duc',n:'Ducha eléctrica',p:2,in:32,c:'C',mm:6,len:8,ll:1,loads:[['Ducha eléctrica',1]]},
+  {id:'aac',n:'Aire acondicionado',p:1,in:16,c:'C',mm:2.5,len:12,loads:[['Aire acondicionado 12000 BTU',1]]},
+  {id:'vac',n:'Circuito vacío',p:1,in:16,c:'C',mm:2.5,len:10,loads:[]}];
+const tbCarga=n=>TB_CARGAS.find(c=>c.n===n);
+const tbVll=v=>v<=130?v*2:v;
+const r1=x=>String(Math.round(x*10)/10).replace('.',',');
+const fx=(x,n)=>Number(x).toFixed(n).replace('.',',');
+function tbKT(t){if(t<=TB_KT[0][0])return TB_KT[0][1];for(let i=1;i<TB_KT.length;i++)if(t<=TB_KT[i][0]){const [a,b]=[TB_KT[i-1],TB_KT[i]];return a[1]+(b[1]-a[1])*(t-a[0])/(b[0]-a[0]);}return TB_KT[TB_KT.length-1][1];}
+const tbKG=n=>TB_KG[Math.max(1,Math.min(TB_KG.length-1,Math.round(n||1)))];
+/* corriente que soporta el cable (A) con factores de temperatura y agrupamiento */
+function tbKTco(t){return t<=25?1.08:t<=30?1:t<=35?.91:t<=40?.82:t<=45?.71:t<=50?.58:t<=55?.41:.29;}
+const tbKGco=g=>{const n=2*Math.max(1,Math.round(g||1));return n<=3?1:n<=6?.8:n<=9?.7:n<=20?.5:n<=30?.45:n<=40?.4:.35;};
+function tbIz(mm,m,temp,g,nor){if(tbCo(nor)){const a=TB_AWG.find(x=>Math.abs(x[0]-mm)<.01);return a?a[2]*tbKTco(temp)*tbKGco(g):0;}const i=TB_MM.indexOf(mm);if(i<0)return 0;return TB_AMP[m==='C'?'C':'B1'][i]*tbKT(temp)*tbKG(g);}
+/* tiempo aproximado de disparo de un termomagnético según cuántas veces In pasa (curva B/C/D) */
+function tbTrip(ratio,curva){
+  const mg=TB_CURVAS[curva]||5;
+  if(ratio<=1.13)return {s:Infinity,txt:'no dispara'};
+  if(ratio<1.45)return {s:3600,txt:'dispara en más de 1 hora'};
+  if(ratio<2.55){const s=3600*Math.pow(60/3600,(ratio-1.45)/1.1);return {s,txt:'dispara en unos '+fmtT(s)};}
+  if(ratio<mg){const s=60*Math.pow(.1/60,(ratio-2.55)/(mg-2.55));return {s,txt:'dispara en unos '+fmtT(s)};}
+  return {s:.05,txt:'dispara al instante (magnético)'};}
+function fmtT(s){if(s>=5400)return Math.round(s/3600)+' h';if(s>=90)return Math.round(s/60)+' min';if(s>=1)return Math.round(s)+' s';return '<1 s';}
+/* poles de un dispositivo y módulos que ocupa */
+const tbMods=d=>d.k==='mcb'?(d.p===2?2:1):2;
+/* corriente (A) de un circuito: suma de cargas encendidas / tensión (con factor de potencia).
+   ld = {idCarga:true|false} fuerza una carga prendida o apagada (simulador); all = cuenta todo lo instalado */
+function tbCorriente(loads,V,ld,all){let P=0,S=0;
+  for(const l of loads){const on=all?true:(ld&&l.id in ld?ld[l.id]:l.on!==false);if(!on)continue;const p=l.w*l.q;P+=p;S+=p/(l.pf||1);}
+  return {P,I:V>0?S/V:0};}
+function tbDV(c,I,V){const mm=c.mm||1.5,dv=2*(c.len||0)*I*TB_RHO/mm;return {v:dv,p:V>0?dv/V*100:0};}
+/* cable mínimo para un circuito (sección que cumple Iz ≥ In, Iz ≥ I y caída ≤ 3 %) */
+function tbCableMin(c,I,In,V,temp,nor){for(const mm of tbAreas(nor)){const k={...c,mm},iz=tbIz(mm,c.m,temp,c.g,nor);
+  if(tbDV(k,I,V).p>TB_DV)continue;if(tbCo(nor)?(iz>=I&&tbLimCo(mm,iz)>=In):iz>=Math.max(In,I))return mm;}return null;}
+const tbInMin=(I,nor)=>tbInList(nor).find(x=>x>=I&&x<=(tbCo(nor)?125:63))||null;
+/* al cambiar de norma: acerca cada cable y breaker a un valor válido de la nueva lista */
+function tbConvNorma(st){const L=tbAreas(st.sup.norma),co=tbCo(st.sup.norma);st.devs.forEach(d=>{if(d.k!=='mcb')return;d.mm=L.find(a=>a>=d.mm-.001)||L[L.length-1];
+  if(!tbInList(st.sup.norma).includes(d.in))d.in=co?(TB_INCO.find(x=>x>=d.in)||125):(TB_IN.find(x=>x>=d.in)||100);});}
+
+/* cálculo de diseño: todo lo instalado (sin simulación). Devuelve circuitos, diferenciales, general y alertas */
+function tbCalc(S,ex){
+  ex=ex||{};const V=S.sup.v,temp=S.sup.temp,kd=S.sup.kd;
+  const all=tbOrden(S),main=all.find(d=>d.k==='main')||null,rcds=all.filter(d=>d.k==='rcd'),mcbs=all.filter(d=>d.k==='mcb');
+  const num=new Map();mcbs.forEach((d,i)=>num.set(d.id,i+1));
+  const cir=mcbs.map(d=>{
+    const v=d.v||V,ls=d.loads.concat((ex.extra&&ex.extra[d.id])||[]),{P,I}=tbCorriente(ls,v,ex.ld,ex.all===undefined?!ex.ld:ex.all),Pi=tbCorriente(ls,v,null,true).P;
+    const co=tbCo(S.sup.norma),Ie=co&&d.cont?I*1.25:I,cab=tbLab(d.mm,S.sup.norma),Iz=tbIz(d.mm,d.m,temp,d.g,S.sup.norma),dv=tbDV(d,I,v),rc=d.up&&rcds.find(r=>r.id===d.up)||null,msgs=[];
+    const ratio=d.in?I/d.in:0,uso=Iz?I/Iz:0;
+    if(!ls.length)msgs.push({k:'info',t:'Todavía no tiene cargas conectadas.'});
+    const lim=co?tbLimCo(d.mm,Iz):Iz,cm=tbCableMin({...d},Math.max(Ie,0),d.in,v,temp,S.sup.norma),cmt=cm?tbLab(cm,S.sup.norma):'uno más grueso';
+    if(Iz&&d.in>lim)msgs.push({k:'bad',t:co?`El breaker de ${d.in} A es mayor que lo que permite el cable ${cab} (${r1(Iz)} A; máx. ${lim} A de protección según NTC 2050 240.4). Usa un breaker de ${tbInMax(lim,S.sup.norma)} A o menos, o un cable ${cmt}.`:`El breaker de ${d.in} A es mayor que lo que aguanta el cable de ${cab} (${r1(Iz)} A). Si hay sobrecarga, el cable se calienta antes de que el breaker dispare. Usa un breaker de ${tbInMax(Iz)} A o menos, o un cable de ${cmt}.`});
+    if(Iz&&Ie>Iz)msgs.push({k:'bad',t:`La carga${Ie>I?' continua (×125 %)':''} (${r1(Ie)} A) pasa de lo que soporta el cable (${r1(Iz)} A): se sobrecalienta.`});
+    if(co&&d.cont&&d.in<Ie&&d.in>=I)msgs.push({k:'warn',t:`Carga continua (3 h o más): el breaker debe ser de al menos ${r1(Ie)} A (125 % de ${r1(I)} A).`});
+    if(co&&/ba[ñn]o|ducha|cocina|lavader|exterior|garaj|terraza|patio/i.test(d.name)&&!(rc&&rc.ma<=5))msgs.push({k:'info',t:'Zona húmeda: la NTC 2050 (210.8) pide protección GFCI/diferencial en estas tomas. Verifica con el reglamento vigente.'});
+    if(I>d.in*1.13)msgs.push({k:'bad',t:`La carga (${r1(I)} A) es mayor que el breaker de ${d.in} A: va a disparar (${tbTrip(ratio,d.c).txt}).`});
+    else if(I>d.in)msgs.push({k:'warn',t:`La carga (${r1(I)} A) supera los ${d.in} A del breaker; aún no dispara pero está al límite.`});
+    else if(I>=d.in*.8)msgs.push({k:'warn',t:`Trabaja al ${Math.round(ratio*100)} % del breaker. Conviene dejar margen (80 % o menos si la carga es continua).`});
+    if(dv.p>TB_DV)msgs.push({k:dv.p>5?'bad':'warn',t:`Caída de tensión de ${fx(dv.p,1)} % (${fx(dv.v,1)} V) con ${d.len} m de cable; lo ideal es ${TB_DV} % o menos. Sube la sección o acorta el recorrido.`});
+    if(!rc)msgs.push({k:'warn',t:'No está protegido por un diferencial (no corta si hay fuga a tierra).'});
+    const st=msgs.some(m=>m.k==='bad')?'bad':msgs.some(m=>m.k==='warn')?'warn':'ok';
+    return {d,n:num.get(d.id),tag:'Q'+num.get(d.id),V:v,P,Pi,I,Iz,dv,rc,ratio,uso,msgs,st};});
+  const sumI=cs=>cs.reduce((a,c)=>a+c.I,0),sumP=cs=>cs.reduce((a,c)=>a+c.P,0);
+  const rr=rcds.map((d,i)=>{const cs=cir.filter(c=>c.rc===d),I=sumI(cs),Id=I*kd,msgs=[];
+    if(Id>d.in)msgs.push({k:'bad',t:`Con la demanda estimada pasan ${r1(Id)} A por este diferencial de ${d.in} A.`});
+    else if(I>d.in)msgs.push({k:'warn',t:`Con todo prendido pasarían ${r1(I)} A por un diferencial de ${d.in} A.`});
+    if(main&&main.in>d.in)msgs.push({k:'warn',t:`El general (${main.in} A) es mayor que este diferencial (${d.in} A): una sobrecarga puede dañar el diferencial sin que el general dispare. Usa un diferencial de ${main.in} A o más.`});
+    if(d.ma>30)msgs.push({k:'warn',t:`Sensibilidad de ${d.ma} mA: para proteger personas en tomas y baños se usa 30 mA.`});
+    return {d,tag:'ID'+(i+1),I,Id,P:sumP(cs),n:cs.length,msgs,st:msgs.some(m=>m.k==='bad')?'bad':msgs.length?'warn':'ok'};});
+  const Pt=sumP(cir),It=sumI(cir),Pd=Pt*kd,Id=It*kd,mm=[];
+  if(main){if(Id>main.in)mm.push({k:'bad',t:`Con la demanda estimada (${Math.round(kd*100)} %) pasan ${r1(Id)} A y el general es de ${main.in} A. Sube el general o reparte las cargas.`});
+    else if(It>main.in*1.13)mm.push({k:'warn',t:`Si todo se prende a la vez pasarían ${r1(It)} A y el general (${main.in} A) dispararía. Con el factor de demanda de ${Math.round(kd*100)} % queda en ${r1(Id)} A.`});
+    else if(Id>=main.in*.8)mm.push({k:'warn',t:`El general trabaja al ${Math.round(Id/main.in*100)} % con la demanda estimada.`});}
+  else mm.push({k:'warn',t:'Falta el interruptor general.'});
+  {const mx=Math.max(...S.rows.map(r=>r.mods)),aw=mx*18+94,ah=S.rows.length*125+143,gw=S.sup.gw||0,gh=S.sup.gh||0;
+   if((gw&&gw<aw)||(gh&&gh<ah))mm.push({k:'warn',t:`El gabinete de ${gw||aw}×${gh||ah} mm es más chico de lo que pide el montaje (≈ ${aw}×${ah} mm para ${S.rows.length} riel${S.rows.length>1?'es':''} y ${mx} módulos). Verifica que los aparatos y la canaleta quepan.`});}
+  if(!all.some(d=>d.k==='spd'))mm.push({k:'info',t:'Recomendación: agrega un protector de sobretensión (rayos y picos de la red).'});
+  const gen={d:main,tag:'QG',I:It,Id,P:Pt,Pd,msgs:mm,st:mm.some(m=>m.k==='bad')?'bad':mm.some(m=>m.k==='warn')?'warn':'ok'};
+  const alerts=[];cir.forEach(c=>c.msgs.filter(m=>m.k==='bad'||m.k==='warn').forEach(m=>alerts.push({k:m.k,w:c.tag+' · '+c.d.name,t:m.t})));
+  rr.forEach(r=>r.msgs.forEach(m=>alerts.push({k:m.k,w:r.tag+' · diferencial',t:m.t})));mm.filter(m=>m.k!=='info'||true).forEach(m=>alerts.push({k:m.k,w:'Tablero general',t:m.t}));
+  alerts.sort((a,b)=>({bad:0,warn:1,info:2}[a.k]-{bad:0,warn:1,info:2}[b.k]));
+  return {V,cir,rcds:rr,gen,alerts,ord:all,bad:alerts.filter(a=>a.k==='bad').length,warn:alerts.filter(a=>a.k==='warn').length};}
+const tbInMax=(Iz,nor)=>[...tbInList(nor)].reverse().find(x=>x<=Iz)||tbInList(nor)[0];
+/* dispositivos en el orden del tablero (fila por fila, de izquierda a derecha) */
+function tbOrden(S){const out=[];for(const r of S.rows)for(const id of r.ids){const d=S.devs.find(x=>x.id===id);if(d)out.push(d);}return out;}
+/* lista de materiales: [{k, d, q, u}] con precio opcional guardado en S.prices[k] */
+function tbBom(S){
+  const rows=[],add=(k,d,q,u)=>{const r=rows.find(x=>x.k===k);if(r)r.q+=q;else rows.push({k,d,q,u:u||'u'});};
+  {const m=Math.max(...S.rows.map(r=>r.mods));add('gab',`Gabinete de distribución ${S.sup.gw||S.sup.gh?'':'(medidas aprox.) '}${S.sup.gw||m*18+94}×${S.sup.gh||S.rows.length*125+143} mm · ${S.rows.length} fila${S.rows.length>1?'s':''} (${S.rows.map(r=>r.mods).join('+')} módulos)`,1);}
+  add('riel','Riel DIN 35 mm',S.rows.length);
+  for(const d of tbOrden(S)){
+    if(d.k==='main')add('main'+d.in,`Interruptor general 2P ${d.in} A`,1);
+    else if(d.k==='rcd')add('rcd'+d.in+'-'+d.ma+d.ty,`Interruptor diferencial 2P ${d.in} A / ${d.ma} mA tipo ${d.ty}`,1);
+    else if(d.k==='spd')add('spd','Protector de sobretensión 1P+N',1);
+    else if(d.k==='mcb')add('mcb'+d.p+d.c+d.in+'-'+d.ka,`Interruptor termomagnético ${d.p}P ${d.c}${d.in} · ${String(d.ka).replace('.',',')} kA`,1);}
+  const cs=S.devs.filter(d=>d.k==='mcb');
+  if(cs.length){const co=tbCo(S.sup.norma);add('bn','Barra / borne de neutro'+(co?' (blanco)':''),cs.length);add('bt','Barra / borne de tierra'+(co?' (verde)':' (verde-amarillo)'),cs.length);}
+  const cab={};cs.forEach(d=>{cab[d.mm]=(cab[d.mm]||0)+(d.len||0)*3;});
+  Object.keys(cab).map(Number).sort((a,b)=>a-b).forEach(mm=>add('cab'+mm,tbCo(S.sup.norma)?`Cable THHN/THWN ${tbLab(mm,'co')} (fase negra/roja + neutro blanco + tierra verde)`:`Cable ${tbLab(mm)} (fase + neutro + tierra)`,Math.ceil(cab[mm]),'m'));
+  return rows;}

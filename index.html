@@ -6,6 +6,9 @@
 <title>Planos de red</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="estilos.css">
 </head>
 <body>
@@ -22,6 +25,13 @@
 <button class="btn pri" type="button" id="newP">+ Nuevo proyecto</button></div>
 <div class="kpis" id="kpis"></div>
 </div>
+<details class="card" id="guiaIni" style="margin:0 0 16px"><summary style="font-weight:700;cursor:pointer">¿Cómo empezar? Guía rápida</summary>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:12px;font-size:14px;line-height:1.5">
+<div><b>1. Crea un proyecto</b><br>Toca <b>+ Nuevo proyecto</b>, elige el tipo y en <b>Empezar con</b> escoge <b>Ejemplo</b> para ver uno ya armado, o <b>en blanco</b> para partir de cero. Después puedes editar todo.</div>
+<div><b>Plano de red</b><br>Dibuja las salas, coloca access points, switches y racks, y une todo con cables. Mira la maqueta 3D y el inventario.</div>
+<div><b>Conexionado de rack</b><br>Agrega el router, switches y patch panel en el rack y conecta cada puerto. Exporta el PDF.</div>
+<div><b>Tablero eléctrico</b><br>Elige la norma (Colombia o IEC) en <b>Datos y cálculo</b>, agrega general, diferencial y circuitos, conecta cargas y prueba en el <b>Simulador</b>. Luego saca la memoria y el PDF en <b>Resumen y PDF</b>.</div>
+</div></details>
 <div class="phead"><h2>Proyectos</h2>
 <div class="pctl"><input type="search" id="q" placeholder="Buscar por nombre o institución" aria-label="Buscar proyectos">
 <select id="sort" aria-label="Ordenar proyectos"><option value="rec">Más recientes</option><option value="name">Por nombre</option></select></div></div>
@@ -40,7 +50,7 @@
 <h2 id="mT">Nuevo proyecto</h2>
 <label>Nombre del proyecto<input type="text" id="nfName" required maxlength="120" placeholder="Ej.: Red sede principal"></label>
 <label>Institución o cliente<input type="text" id="nfInst" maxlength="140" placeholder="Ej.: INST. EDU. …"></label>
-<label>Tipo de proyecto<select id="nfKind"><option value="plano">Plano de red (planta 2D y 3D)</option><option value="rack">Conexionado de rack (puertos y patch cords)</option></select></label>
+<label>Tipo de proyecto<select id="nfKind"><option value="plano">Plano de red (planta 2D y 3D)</option><option value="rack">Conexionado de rack (puertos y patch cords)</option><option value="tablero">Tablero eléctrico (riel, simulador y cálculo)</option></select></label>
 <label>Empezar con<select id="nfTpl"></select></label>
 <p class="hint" id="nfMsg" style="margin:0;color:#475569"></p>
 <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap"><button class="btn" type="button" id="nfCancel">Cancelar</button><button class="btn pri" type="submit">Crear proyecto</button></div>
@@ -51,6 +61,7 @@
 <nav class="tabs" aria-label="Vistas">
 <a href="#inicio" id="tab2" aria-current="page">Plano 2D</a>
 <a href="#inicio" id="tab3">Vista 3D</a>
+<a href="#inicio" id="tab4" hidden>Resumen</a>
 </nav>
 </div>
 
@@ -140,6 +151,40 @@
 </div>
 </section>
 
+<section id="vTab" hidden>
+<div class="tools">
+<div class="grp"><span>Protecciones</span><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" id="tbAddMain">+ General</button><button class="btn" type="button" id="tbAddRcd">+ Diferencial</button><button class="btn" type="button" id="tbAddSpd">+ Sobretensión</button></div></div>
+<div class="grp"><span>Circuito</span><div style="display:flex;gap:8px;flex-wrap:wrap"><select id="tbTipo" aria-label="Circuito tipo" style="background:var(--card);color:var(--ink);border-color:var(--line);width:auto"></select><button class="btn pri" type="button" id="tbAddMcb">+ Agregar</button></div></div>
+<div class="grp"><span>Tablero</span><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" id="tbRow">+ Riel</button><button class="btn" type="button" id="tbProj">Datos y cálculo</button><button class="btn" type="button" id="tbUndo">Deshacer</button><button class="btn" type="button" id="tbRedo">Rehacer</button></div></div>
+</div>
+<div class="tbsum" id="tbSum"></div>
+<p class="hint">Toca un aparato para editarlo y arrástralo para cambiarlo de lugar. Cada circuito se revisa solo: breaker, cable y caída de tensión.</p>
+<div class="sgrid tbgrid">
+<div class="card" style="padding:12px"><div id="tbScroll" style="overflow:auto"><svg id="tbSvg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Frente del tablero eléctrico, editable" font-family="Inter, system-ui, sans-serif"></svg></div></div>
+<div class="rcol"><div class="card tbp" id="tbPanel"></div><div class="card"><div class="ctitle">REVISIÓN DEL DISEÑO</div><div id="tbAl"></div></div></div>
+</div>
+</section>
+
+<section id="vTabSim" hidden>
+<div class="tools">
+<div class="grp"><span>Red eléctrica</span><button class="btn" type="button" id="tsAcom" aria-pressed="true">Red con tensión</button></div>
+<div class="grp"><span>Cargas</span><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" id="tsAllOn">Prender todo</button><button class="btn" type="button" id="tsAllOff">Apagar todo</button></div></div>
+<div class="grp"><span>Simulación</span><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" id="tsRearm">Rearmar disparos</button><button class="btn" type="button" id="tsReset">Reiniciar</button></div></div>
+</div>
+<p class="hint">Toca los breakers del tablero para prender o apagar. Conecta más cargas a un circuito, simula una fuga o un cortocircuito y mira si el breaker, el diferencial y el cable aguantan. Lo que pruebas aquí no cambia tu proyecto.</p>
+<div class="sgrid tbgrid">
+<div class="card" style="padding:12px"><div id="tsScroll" style="overflow:auto"><svg id="tsSvg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Tablero eléctrico en simulación" font-family="Inter, system-ui, sans-serif"></svg></div></div>
+<div class="rcol"><div class="card"><div class="ctitle">CORRIENTE EN VIVO</div><div id="tsGauges"></div></div><div class="card"><div class="ctitle">SUCESOS</div><div id="tsLog" aria-live="polite"></div></div></div>
+</div>
+<div class="tscards" id="tsCards"></div>
+</section>
+
+<section id="vTabRes" hidden>
+<div id="tbResHead" style="margin:6px 0 14px"></div>
+<div class="tbres" id="tbResBody"></div>
+<div class="exp"><button class="btn pri" type="button" id="tpdf" hidden>Descargar proyecto (PDF)</button><button class="btn" type="button" id="tpng" hidden>Descargar proyecto (PNG)</button><button class="btn" type="button" id="tbak" hidden>Descargar respaldo (.json)</button><label class="btn" for="timp">Importar respaldo (.json)</label><input type="file" id="timp" accept=".json,application/json" hidden><span class="hint" id="tMsgX" style="margin:0"></span></div>
+</section>
+
 <section id="v3d" hidden>
 <div class="fig" id="fig">
 <div class="lbls" id="lbls"></div>
@@ -174,10 +219,15 @@
 <script src="js/vista-3d.js"></script>
 <script src="js/rack.js"></script>
 <script src="js/rack-panel.js"></script>
+<script src="js/tablero-calculo.js"></script>
+<script src="js/tablero.js"></script>
+<script src="js/tablero-sim.js"></script>
+<script src="js/tablero-hoja.js"></script>
 <script src="js/proyectos.js"></script>
 <script src="js/fondo.js"></script>
 <script src="js/interfaz.js"></script>
 <script src="js/voz.js"></script>
 <script src="js/arranque.js"></script>
+<script>if('serviceWorker' in navigator&&location.protocol.startsWith('http'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
 </body>
 </html>

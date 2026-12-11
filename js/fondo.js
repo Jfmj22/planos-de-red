@@ -34,7 +34,7 @@ async function bgUpload(f){if(!f)return;if(!canWrite()){bgMsg('Solo lectura: no 
 function bgSetEdit(on){bgEdit=!!on&&!!S.bg;if(bgEdit){S.bg.show=true;sel=null;projOpen=false;setTool('sel');renderPanel();$('#hint').textContent='Ajustando el fondo: arrástralo para moverlo y usa las esquinas naranjas para escalarlo. Esc para volver a dibujar.';}
   else $('#hint').textContent=hints[tool];commit();render2D();bgPanel();}
 function bgZoom(k){const B=S.bg,cx=B.x+B.w/2,cy=B.y+B.w/B.ar/2;B.w=Math.round(Math.max(40,B.w*k));B.x=Math.round(cx-B.w/2);B.y=Math.round(cy-B.w/B.ar/2);commit();}
-function bgPanel(){const box=$('#bgBox');if(!box||S.kind==='rack')return;const b=S.bg,src=b?bgSrc(b.ref):null;
+function bgPanel(){const box=$('#bgBox');if(!box||S.kind)return;const b=S.bg,src=b?bgSrc(b.ref):null;
   let o=canWrite()?`<label class="btn pri" for="bgFile" style="justify-content:center">${b?'Cambiar plano de fondo':'Subir imagen o PDF'}</label>`:'';
   if(!b)o+=`<p class="hint" style="margin:0;color:#475569">Sube una foto, un escaneo o un PDF del plano. Queda detrás del dibujo, semitransparente, para que lo calques. No sale en el PDF ni en el PNG que descargas.</p>`;
   else{const op=Math.round(b.op*100);

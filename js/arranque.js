@@ -18,7 +18,7 @@ function webDict(){const SR=window.SpeechRecognition||window.webkitSpeechRecogni
       try{rec.start();}catch(e){rej(e);}}),
     stop:()=>{try{if(rec)rec.stop();}catch(e){}return Promise.resolve();}};}
 /* descargas: las de Claude o, fuera de Claude, la descarga normal del navegador */
-function useDl(d){dl=d;['#pdf','#png','#bak','#rpdf','#rpng'].forEach(q=>$(q).hidden=false);}
+function useDl(d){dl=d;['#pdf','#png','#bak','#rpdf','#rpng','#tpdf','#tpng','#tbak'].forEach(q=>$(q).hidden=false);}
 const webDl={save:async({filename,data})=>{const b=data instanceof Blob?data:new Blob([data],{type:/\.json$/i.test(filename)?'application/json':'application/octet-stream'});
   const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);}};
 if(!C||!C.use){localLoad();status('Proyectos guardados en este navegador');useDl(webDl);const wd=webDict();if(wd)bindDict(wd);}

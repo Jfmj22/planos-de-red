@@ -18,7 +18,7 @@ function init3D(){
 const mat=c=>R3.mats[c]||(R3.mats[c]=new THREE.MeshStandardMaterial({color:c,roughness:.6}));
 const edgeM=()=>R3.mats.__e||(R3.mats.__e=new THREE.LineBasicMaterial({color:0x334155,transparent:true,opacity:.5}));
 function build3D(){
-  if(S.kind==='rack')return;
+  if(S.kind)return;
   if(!window.THREE){lblBox.innerHTML='<div class="fhint" style="top:12px;bottom:auto">No se pudo cargar el motor 3D. Revisa la conexión y recarga.</div>';return;}
   if(!R3)init3D();
   const {root}=R3;

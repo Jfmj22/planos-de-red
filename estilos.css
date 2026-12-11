@@ -234,3 +234,56 @@ input[type=color]{width:44px;height:44px;border:1px solid #cbd5e1;border-radius:
 .kind.plano{background:#dbeafe;color:#1e40af}.kind.rack{background:#dcfce7;color:#166534}
 @media(max-width:600px){.fhint{display:none}.tabs a{padding:10px 10px}table{font-size:12px}th,td{padding:4px 6px;height:auto}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* ---------- tablero eléctrico ---------- */
+.kind.tablero{background:#fef3c7;color:#92400e}
+.tbgrid{grid-template-columns:minmax(0,1fr) minmax(0,430px)}
+@media(max-width:1150px){.tbgrid{grid-template-columns:minmax(0,1fr)}}
+.tbsum{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}.tbsum span{font-size:12px;font-weight:600;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px 10px}
+.tbsum .b{background:#fee2e2;border-color:#f87171;color:#991b1b}.tbsum .w{background:#fef3c7;border-color:#fbbf24;color:#92400e}
+.tbd{cursor:grab;touch-action:none}.tbd:active{cursor:grabbing}.tbd:hover rect:first-of-type{filter:brightness(.97)}
+#tsSvg .tbd{cursor:pointer;touch-action:manipulation}
+.tbp{display:flex;flex-direction:column;gap:12px}
+.tbp h2{font-size:15px;margin:0;display:flex;align-items:center;gap:8px}.tbp h2 .x{margin-left:auto}
+.tbp h3{font-size:13px;margin:4px 0 0;color:#475569}
+.tbp label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:#475569}
+.tbp .row{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
+.tbp .ck{display:flex;align-items:center;min-height:44px}.tbp .ck input{width:20px;height:20px}
+.tbp input[type=text],.tbp input[type=number],.tbp select{width:100%;min-height:44px;font:inherit;font-size:16px;border:1px solid #cbd5e1;border-radius:10px;padding:6px 10px;background:#fff;color:#0f172a}
+.tbp .btn{background:#fff;color:#0f172a;border-color:#cbd5e1}
+.tbl{display:flex;align-items:center;gap:6px}.tbl input[type=text]{flex:1;min-width:0}.tbl .x1{font-size:13px;color:#64748b}
+.pmsg.inf{background:#e0f2fe;color:#075985}
+.tbk{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:6px}
+.tbk div{background:#f1f5f9;border-radius:10px;padding:6px 8px}.tbk b{display:block;font-size:17px;font-variant-numeric:tabular-nums}.tbk span{font-size:11px;color:#475569}
+.tbal{display:flex;flex-direction:column;gap:2px;border-radius:10px;padding:8px 10px;margin-bottom:8px;font-size:13px;border:1px solid}
+.tbal b{font-size:12px}.tbal.bad{background:#fee2e2;border-color:#fca5a5;color:#7f1d1d}.tbal.warn{background:#fef3c7;border-color:#fcd34d;color:#78350f}.tbal.info{background:#e0f2fe;border-color:#7dd3fc;color:#075985}
+.tbchip{display:inline-block;border-radius:999px;font-size:11px;font-weight:700;padding:2px 9px;white-space:nowrap}
+.tbchip.ok{background:#dcfce7;color:#166534}.tbchip.warn{background:#fef3c7;color:#92400e}.tbchip.bad,.tbchip.trip{background:#fee2e2;color:#991b1b}.tbchip.off,.tbchip.dead{background:#e2e8f0;color:#475569}
+.tbkp{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:16px}
+.tbkp div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}.tbkp b{display:block;font-size:20px;font-variant-numeric:tabular-nums}.tbkp span{font-size:12px;color:var(--mut)}
+.tbkp .gd{border-color:#22c55e;background:#f0fdf4;color:#14532d}.tbkp .wn{border-color:#f59e0b;background:#fffbeb;color:#78350f}.tbkp .bd{border-color:#ef4444;background:#fef2f2;color:#7f1d1d}
+.tbres{display:flex;flex-direction:column;gap:16px}.tbres tfoot td{border-top:2px solid #0f172a;border-bottom:0}
+.tbres td{white-space:nowrap}
+/* simulador */
+.tsg{margin-bottom:14px}.tsg>div:first-child{display:flex;justify-content:space-between;gap:8px;font-size:13px}.tsg>div:first-child span{color:#475569}.tsg p{margin:4px 0 0;font-size:13px;color:#334155}.tsg.dead{opacity:.55}.rd{color:#b91c1c}
+.gau{position:relative;height:12px;background:#e2e8f0;border-radius:6px;margin:6px 0;overflow:visible}
+.gau i{position:absolute;left:0;top:0;bottom:0;border-radius:6px;transition:width .35s,background .35s}
+.gau u{position:absolute;top:-3px;bottom:-3px;width:3px;background:#1d4ed8;border-radius:2px}
+.gau s{position:absolute;top:-3px;bottom:-3px;width:3px;background:#0f172a;border-radius:2px}
+.tscards{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:14px;margin-top:20px}
+.tsc{background:#fff;border:2px solid #cbd5e1;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;color:#0f172a}
+.tsc.bad,.tsc.trip{border-color:#ef4444;background:#fff7f7}.tsc.warn{border-color:#f59e0b}.tsc.off,.tsc.dead{opacity:.8;background:#f8fafc}
+.tsc.bad{animation:tbpulse 1s infinite}
+@keyframes tbpulse{50%{box-shadow:0 0 0 5px rgba(239,68,68,.25)}}
+.tsc header{display:flex;align-items:center;gap:8px}.tsc header .tn{flex:1;font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tsw{width:100%;height:auto}.flow{animation:tbflow linear infinite}@keyframes tbflow{to{stroke-dashoffset:-14}}
+.tsn{margin:0;font-size:12px;color:#475569}
+.tsl{display:flex;flex-direction:column}.tsld{display:flex;align-items:center;gap:8px;min-height:36px;font-size:13px}.tsld input{width:20px;height:20px}.tsld span{flex:1}.tsld em{font-style:normal;color:#475569;font-variant-numeric:tabular-nums}.tsld.xt span{color:#1d4ed8}
+.tsm div{border-radius:8px;padding:6px 8px;font-size:12px;margin-top:4px}.tsm .bad{background:#fee2e2;color:#7f1d1d}.tsm .warn{background:#fef3c7;color:#78350f}
+.tsa{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.tsa .btn{min-height:40px;padding:0 10px;font-size:13px;background:#fff;color:#0f172a;border-color:#cbd5e1}.tsa .btn.pri{background:#0f172a;color:#fff}
+.tsa select{min-height:40px;font:inherit;font-size:13px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#0f172a;max-width:150px}
+@media(prefers-reduced-motion:reduce){.flow,.tsc.bad{animation:none}}
+#vTab .tools select{width:auto;max-width:100%;flex:1 1 180px}
+@media(max-width:600px){#vTab .tools,#vTabSim .tools{gap:8px 10px}#vTab>.hint,#vTabSim>.hint{display:none}}
+/* simulador del tablero: chispazos en cables/aparatos con falla */
+.tbspark{animation:tbspk .45s steps(2,end) infinite}@keyframes tbspk{0%{opacity:1;transform:scale(1) rotate(0)}50%{opacity:.25;transform:scale(1.35) rotate(18deg)}100%{opacity:1;transform:scale(.9) rotate(-12deg)}}
