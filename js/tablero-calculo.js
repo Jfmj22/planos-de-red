@@ -107,6 +107,8 @@ function tbCalc(S,ex){
     else if(It>main.in*1.13)mm.push({k:'warn',t:`Si todo se prende a la vez pasarían ${r1(It)} A y el general (${main.in} A) dispararía. Con el factor de demanda de ${Math.round(kd*100)} % queda en ${r1(Id)} A.`});
     else if(Id>=main.in*.8)mm.push({k:'warn',t:`El general trabaja al ${Math.round(Id/main.in*100)} % con la demanda estimada.`});}
   else mm.push({k:'warn',t:'Falta el interruptor general.'});
+  {const mx=Math.max(...S.rows.map(r=>r.mods)),aw=mx*18+94,ah=S.rows.length*125+143,gw=S.sup.gw||0,gh=S.sup.gh||0;
+   if((gw&&gw<aw)||(gh&&gh<ah))mm.push({k:'warn',t:`El gabinete de ${gw||aw}×${gh||ah} mm es más chico de lo que pide el montaje (≈ ${aw}×${ah} mm para ${S.rows.length} riel${S.rows.length>1?'es':''} y ${mx} módulos). Verifica que los aparatos y la canaleta quepan.`});}
   if(!all.some(d=>d.k==='spd'))mm.push({k:'info',t:'Recomendación: agrega un protector de sobretensión (rayos y picos de la red).'});
   const gen={d:main,tag:'QG',I:It,Id,P:Pt,Pd,msgs:mm,st:mm.some(m=>m.k==='bad')?'bad':mm.some(m=>m.k==='warn')?'warn':'ok'};
   const alerts=[];cir.forEach(c=>c.msgs.filter(m=>m.k==='bad'||m.k==='warn').forEach(m=>alerts.push({k:m.k,w:c.tag+' · '+c.d.name,t:m.t})));
@@ -119,7 +121,7 @@ function tbOrden(S){const out=[];for(const r of S.rows)for(const id of r.ids){co
 /* lista de materiales: [{k, d, q, u}] con precio opcional guardado en S.prices[k] */
 function tbBom(S){
   const rows=[],add=(k,d,q,u)=>{const r=rows.find(x=>x.k===k);if(r)r.q+=q;else rows.push({k,d,q,u:u||'u'});};
-  {const m=Math.max(...S.rows.map(r=>r.mods));add('gab',`Gabinete de distribución (medidas aprox.) ${m*18+94}×${S.rows.length*125+143} mm · ${S.rows.length} fila${S.rows.length>1?'s':''} (${S.rows.map(r=>r.mods).join('+')} módulos)`,1);}
+  {const m=Math.max(...S.rows.map(r=>r.mods));add('gab',`Gabinete de distribución ${S.sup.gw||S.sup.gh?'':'(medidas aprox.) '}${S.sup.gw||m*18+94}×${S.sup.gh||S.rows.length*125+143} mm · ${S.rows.length} fila${S.rows.length>1?'s':''} (${S.rows.map(r=>r.mods).join('+')} módulos)`,1);}
   add('riel','Riel DIN 35 mm',S.rows.length);
   for(const d of tbOrden(S)){
     if(d.k==='main')add('main'+d.in,`Interruptor general 2P ${d.in} A`,1);

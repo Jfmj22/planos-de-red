@@ -18,7 +18,7 @@ function tbPlace(st,d){const w=tbMods(d),used=r=>r.ids.reduce((a,id)=>a+tbMods(t
 function blankTablero(name,inst){
   const now=new Date(),MM=['Ene.','Feb.','Mar.','Abr.','May.','Jun.','Jul.','Ago.','Sep.','Oct.','Nov.','Dic.'];
   const st={kind:'tablero',v:1,meta:{proj:name||'',title:'Proyecto de tablero eléctrico',sub:'Tablero de distribución',code:'TAB-01',rev:'A',inst:inst||'',dir:'',elab:'',fecha:MM[now.getMonth()]+' '+now.getFullYear()},
-    sup:{v:120,temp:30,kd:.7,mon:'$',norma:'co'},rows:[{id:uid(),mods:12,ids:[]}],devs:[],prices:{}};
+    sup:{v:120,temp:30,kd:.7,mon:'$',norma:'co',gw:0,gh:0},rows:[{id:uid(),mods:12,ids:[]}],devs:[],prices:{}};
   for(const k of ['main','rcd']){const d=tbNewDev(st,k);st.devs.push(d);tbPlace(st,d);}
   return st;}
 function tbExample(){
@@ -43,7 +43,7 @@ function normTablero(d){
   const m=d.meta&&typeof d.meta==='object'?d.meta:{},o={kind:'tablero',v:1,meta:{}};
   for(const k in B.meta)o.meta[k]=str(m[k],B.meta[k],140);
   const s=d.sup&&typeof d.sup==='object'?d.sup:{};
-  o.sup={v:Math.min(480,Math.max(100,num(s.v,120))),temp:Math.min(60,Math.max(10,num(s.temp,30))),kd:Math.min(1,Math.max(.1,num(s.kd,.7))),mon:str(s.mon,'$',6),norma:s.norma==='co'?'co':'iec'};
+  o.sup={v:Math.min(480,Math.max(100,num(s.v,120))),temp:Math.min(60,Math.max(10,num(s.temp,30))),kd:Math.min(1,Math.max(.1,num(s.kd,.7))),mon:str(s.mon,'$',6),norma:s.norma==='co'?'co':'iec',gw:num(s.gw,0)>=150?Math.min(2000,num(s.gw,0)):0,gh:num(s.gh,0)>=150?Math.min(2000,num(s.gh,0)):0};
   const ids=new Set();
   o.devs=(Array.isArray(d.devs)?d.devs:[]).filter(x=>x&&TB_COMP[x.k]&&!ids.has(String(x.id||''))).map(x=>{const id=String(x.id||uid());ids.add(id);
     const p=x.k==='mcb'?(num(x.p,1)===2?2:1):2;
@@ -59,9 +59,10 @@ function normTablero(d){
   return o;}
 
 /* ---------- dibujo del frente (el mismo para el editor, el simulador, la miniatura y el PDF) ---------- */
-let tbUid=0;const TBOX=26,TBOY=38,TBTERM=104;   /* margen para cotas y alto de la zona de borneras */
-function tbMM(st){const m=Math.max(...st.rows.map(r=>r.mods));return {w:m*18+94,h:st.rows.length*125+143};}
-function tbDims(st){return {W:Math.max(...st.rows.map(r=>r.mods*TBM+TBP*2))+TBOX*2+16,H:st.rows.length*TBR+TBTERM+TBOY+30};}
+let tbUid=0;const TBOX=26,TBOY=38,TBTERM=104,TBEXT=78;   /* margen para cotas y alto de la zona de borneras */
+function tbMMauto(st){const m=Math.max(...st.rows.map(r=>r.mods));return {w:m*18+94,h:st.rows.length*125+143};}
+function tbMM(st){const a=tbMMauto(st);return {w:st.sup.gw>0?st.sup.gw:a.w,h:st.sup.gh>0?st.sup.gh:a.h,auto:!(st.sup.gw>0||st.sup.gh>0)};}
+function tbDims(st){return {W:Math.max(...st.rows.map(r=>r.mods*TBM+TBP*2))+TBOX*2+16,H:st.rows.length*TBR+TBTERM+TBOY+30+TBEXT};}
 const TB_DEFS=`<defs>
 <linearGradient id="tgB" x1="0" x2="1"><stop offset="0" stop-color="#cfd4db"/><stop offset=".25" stop-color="#f6f7f9"/><stop offset=".75" stop-color="#eceef2"/><stop offset="1" stop-color="#b9c0ca"/></linearGradient>
 <linearGradient id="tgC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9aa3b0"/><stop offset=".5" stop-color="#c3c9d2"/><stop offset="1" stop-color="#8e97a5"/></linearGradient>
@@ -112,12 +113,12 @@ function tbDevSVG(d,x,y,o){
   return s+'</g>';}
 /* o: {sel, tags:false, state:(d)=>{pos,led}, drag:{id,x,y,mark,ok}} */
 function tbFront(st,o){
-  o=o||{};TBN=st.sup.norma==='co'?'co':'iec';const D=tbDims(st),mm=tbMM(st),rowWmax=Math.max(...st.rows.map(r=>r.mods*TBM+TBP*2)),pw=rowWmax+16,ph=D.H-TBOY-22;
+  o=o||{};TBN=st.sup.norma==='co'?'co':'iec';const D=tbDims(st),mm=tbMM(st),rowWmax=Math.max(...st.rows.map(r=>r.mods*TBM+TBP*2)),pw=rowWmax+16,ph=D.H-TBOY-22-TBEXT;
   const tagOf={};{let n=0,r=0;for(const x of tbOrden(st)){if(x.k==='mcb')tagOf[x.id]='Q'+(++n);else if(x.k==='rcd')tagOf[x.id]='ID'+(++r);else if(x.k==='main')tagOf[x.id]='QG';else tagOf[x.id]='SPD';}}
   let s=TB_DEFS+`<g transform="translate(${TBOX} ${TBOY})">`;
   /* cotas */
-  s+=`<g stroke="#475569" stroke-width="1" fill="none"><line x1="0" y1="-14" x2="${pw}" y2="-14"/><line x1="0" y1="-19" x2="0" y2="-9"/><line x1="${pw}" y1="-19" x2="${pw}" y2="-9"/></g><rect x="${pw/2-30}" y="-22" width="60" height="15" rx="3" fill="#f1f5f9"/><text x="${pw/2}" y="-11" text-anchor="middle" font-size="10" font-weight="700" fill="#334155">≈ ${mm.w} MM</text>`;
-  s+=`<g stroke="#475569" stroke-width="1" fill="none"><line x1="${pw+16}" y1="0" x2="${pw+16}" y2="${ph}"/><line x1="${pw+11}" y1="0" x2="${pw+21}" y2="0"/><line x1="${pw+11}" y1="${ph}" x2="${pw+21}" y2="${ph}"/></g><text transform="translate(${pw+13} ${ph/2}) rotate(90)" text-anchor="middle" font-size="10" font-weight="700" fill="#334155" stroke="#f1f5f9" stroke-width="5" paint-order="stroke">≈ ${mm.h} MM</text>`;
+  s+=`<g stroke="#475569" stroke-width="1" fill="none"><line x1="0" y1="-14" x2="${pw}" y2="-14"/><line x1="0" y1="-19" x2="0" y2="-9"/><line x1="${pw}" y1="-19" x2="${pw}" y2="-9"/></g><rect x="${pw/2-30}" y="-22" width="60" height="15" rx="3" fill="#f1f5f9"/><text x="${pw/2}" y="-11" text-anchor="middle" font-size="10" font-weight="700" fill="#334155">${mm.auto?"≈ ":""}${mm.w} MM</text>`;
+  s+=`<g stroke="#475569" stroke-width="1" fill="none"><line x1="${pw+16}" y1="0" x2="${pw+16}" y2="${ph}"/><line x1="${pw+11}" y1="0" x2="${pw+21}" y2="0"/><line x1="${pw+11}" y1="${ph}" x2="${pw+21}" y2="${ph}"/></g><text transform="translate(${pw+13} ${ph/2}) rotate(90)" text-anchor="middle" font-size="10" font-weight="700" fill="#334155" stroke="#f1f5f9" stroke-width="5" paint-order="stroke">${mm.auto?"≈ ":""}${mm.h} MM</text>`;
   /* gabinete */
   s+=`<rect x="0" y="0" width="${pw}" height="${ph}" rx="12" fill="#7d8695" stroke="#4b5563" stroke-width="2"/><rect x="9" y="9" width="${pw-18}" height="${ph-18}" rx="7" fill="url(#tgP)" stroke="#a8a290" stroke-width="1.2"/>`;
   [[18,18],[pw-18,18],[18,ph-18],[pw-18,ph-18]].forEach(([a,b])=>{s+=`<circle cx="${a}" cy="${b}" r="3.2" fill="#9aa3b0" stroke="#59616e" stroke-width=".7"/>`;});
@@ -134,6 +135,7 @@ function tbFront(st,o){
     let col=0;const dr=o.drag;const runs=[];let run=null;
     r.ids.forEach(id=>{const d=tbDev(st,id);if(!d)return;const w=tbMods(d),xx=TBP+col*TBM,st0=o.state?o.state(d):{};
       if(d.k==='mcb'){if(!run){run={a:xx,b:xx+w*TBM-3,ids:[]};runs.push(run);}run.b=xx+w*TBM-3;run.ids.push(id);}else run=null;
+      if(d.k==='main'){const ww=w*TBM-3,pa=w>1?[xx+ww*.27,xx+ww*.73]:[xx+ww/2],pc=[tbPal().ph,TBN==='co'?'#e5e7eb':tbPal().ne];pa.forEach((px,i)=>{s+=`<rect x="${px-2.3}" y="2" width="4.6" height="${dy-2}" rx="1.4" fill="${pc[i]}"/>${st0.fl?`<line x1="${px}" y1="4" x2="${px}" y2="${dy-6}" stroke="${st0.fl==='bad'?'#ef4444':st0.fl==='hot'?'#f59e0b':'#38bdf8'}" stroke-width="2.4" stroke-dasharray="3 4" class="flow" style="animation-duration:.8s"/>`:''}`;});s+=`<text x="${xx+ww+6}" y="26" font-size="8" font-weight="700" fill="#64748b">ACOMETIDA</text>`;}
       s+=tbDevSVG(d,xx,dy,{...st0,tag:o.tags===false?undefined:tagOf[id],sel:o.sel===id,drag:dr&&dr.id===id,noTop:d.k==='mcb'&&true});col+=w;});
     /* peine de conexión sobre los termomagnéticos seguidos */
     runs.forEach(q=>{if(q.b-q.a<20)return;s+=`<rect x="${q.a-1}" y="${dy+2}" width="${q.b-q.a+2}" height="12" rx="2" fill="#b83a3a" stroke="#7a1f1f" stroke-width=".8"/>`;for(let t=q.a+5;t<q.b-2;t+=TBM)s+=`<rect x="${t}" y="${dy+11}" width="${Math.min(TBM-10,q.b-t-4)}" height="5" fill="#8f2a2a"/>`;
@@ -144,11 +146,17 @@ function tbFront(st,o){
   /* borneras: colores según la norma elegida por circuito */
   const nc=st.devs.filter(d=>d.k==='mcb').length,ty=14+st.rows.length*TBR+8,rw0=rowWmax;
   s+=`<rect x="12" y="${ty+34}" width="${rw0-24}" height="14" rx="2" fill="url(#tgR)" stroke="#6e7886" stroke-width=".9"/>`;
+  const ms=tbOrden(st).filter(d=>d.k==='mcb'),PL=tbPal(),outc=[PL.ph,TBN==='co'?'#e5e7eb':PL.ne,TBN==='co'?'#22a559':'#e6d11a'];
   if(nc){const tw=Math.max(7,Math.min(15,(rw0-90)/(nc*3+2))),cols=TBN==='co'?[['#2b2f36','#111827'],['#f1f5f9','#cbd5e1'],['#22a559','#166534']]:[['#7a4a25','#5a3417'],['#2f6fd0','#1e4a94'],['#e6d11a','#2f9e44']];let tx=24;
     cols.forEach((c,gi)=>{for(let i=0;i<nc;i++){s+=`<rect x="${tx}" y="${ty}" width="${tw-1.5}" height="62" rx="2" fill="${c[0]}" stroke="#1f2937" stroke-width=".6"/>`;
       if(gi===2&&TBN!=='co')s+=`<rect x="${tx}" y="${ty}" width="${(tw-1.5)/2}" height="62" rx="2" fill="#2f9e44"/>`;
-      s+=`<rect x="${tx+1.2}" y="${ty+4}" width="${Math.max(2,tw-4.2)}" height="7" rx="1.5" fill="#111827" opacity=".55"/><circle cx="${tx+(tw-1.5)/2}" cy="${ty+22}" r="${Math.min(2.6,tw/4)}" fill="#cfd5dd" opacity=".85"/>`;tx+=tw;}tx+=10;});
-    s+=`<text x="24" y="${ty+78}" font-size="8" font-weight="700" fill="#7b7565">FASE · NEUTRO · TIERRA — una borna por circuito</text>`;}
+      s+=`<rect x="${tx+1.2}" y="${ty+4}" width="${Math.max(2,tw-4.2)}" height="7" rx="1.5" fill="#111827" opacity=".55"/><circle cx="${tx+(tw-1.5)/2}" cy="${ty+22}" r="${Math.min(2.6,tw/4)}" fill="#cfd5dd" opacity=".85"/>`;const mc=ms[i],f=o.state&&mc?o.state(mc).fl:'',fc=f==='bad'?'#ef4444':f==='hot'?'#f59e0b':f==='spark'?'#fde047':'#38bdf8',xc=tx+(tw-1.5)/2;
+      s+=`<rect x="${xc-2.2}" y="${ty-13}" width="4.4" height="14" rx="1.4" fill="${outc[gi]}" stroke="#1f2937" stroke-width=".4"/><rect x="${xc-2.2}" y="${ty+61}" width="4.4" height="${ph-ty-61+TBEXT-18}" rx="1.4" fill="${outc[gi]}" stroke="#1f2937" stroke-width=".4"/>`;
+      if(f&&gi<2)s+=`<line x1="${xc}" y1="${ty-12}" x2="${xc}" y2="${ty}" stroke="${fc}" stroke-width="2.2" stroke-dasharray="3 4" class="flow" style="animation-duration:.8s"/><line x1="${xc}" y1="${ty+62}" x2="${xc}" y2="${ph+TBEXT-20}" stroke="${fc}" stroke-width="2.2" stroke-dasharray="3 4" class="flow" style="animation-duration:.8s"/>`;
+      if(gi===0)s+=`<text x="${xc}" y="${ph+TBEXT-6}" text-anchor="middle" font-size="${Math.max(7,Math.min(10,tw*.8))}" font-weight="800" fill="#0f172a">${i+1}</text>`;
+      s+=`<text x="${xc}" y="${ty+46}" text-anchor="middle" font-size="${Math.max(5,Math.min(8,tw*.65))}" font-weight="700" fill="${gi===1?'#111827':'#fff'}">${i+1}</text>`;
+      tx+=tw;}tx+=10;});
+    s+=`<text x="${rw0-14}" y="${ph+TBEXT-6}" text-anchor="end" font-size="8.5" font-weight="700" fill="#64748b">↓ cables a cada circuito de la casa (número = Q)</text>`;}
   s+=`</g></g>`;
   if(o.drag){const d=tbDev(st,o.drag.id);if(d)s+=`<g opacity=".92" style="pointer-events:none">${tbDevSVG(d,o.drag.x-tbMods(d)*TBM/2,o.drag.y-TBD/2,{sel:false,noTop:true})}</g>`;}
   const pf='g'+(++tbUid)+'_';return s.replace(/(id="|url\(#)tg/g,'$1'+pf);}
@@ -232,13 +240,15 @@ function tbRenderPanel(){
     <label class="f" style="flex:1">Temperatura ambiente (°C)<input type="number" data-u="temp" data-n="1" min="10" max="60" value="${U.temp}"></label></div>
     <div class="row"><label class="f" style="flex:1">Factor de demanda (%)<input type="number" data-u="kd" data-n="100" min="10" max="100" value="${Math.round(U.kd*100)}"></label>
     <label class="f" style="flex:1">Moneda<input type="text" data-u="mon" maxlength="6" value="${esc(U.mon)}"></label></div>
+    <div class="row"><label class="f" style="flex:1" title="Déjalo vacío para que se calcule solo según los rieles">Gabinete: ancho (mm)<input type="number" data-u="gw" data-n="1" min="150" max="2000" placeholder="${tbMMauto(S).w} (auto)" value="${U.gw||''}"></label>
+    <label class="f" style="flex:1">Gabinete: alto (mm)<input type="number" data-u="gh" data-n="1" min="150" max="2000" placeholder="${tbMMauto(S).h} (auto)" value="${U.gh||''}"></label></div>
     <p class="hint" style="margin:0;color:#475569">El factor de demanda es la parte de la potencia instalada que se usa a la vez (0,6–0,8 en vivienda). Cálculo monofásico, cobre con aislamiento PVC.</p>
     <h3>Rieles</h3>
     ${S.rows.map((r,i)=>`<div class="row" style="align-items:center"><span style="flex:1;font-size:14px">Riel ${i+1}</span><select data-r="${r.id}" aria-label="Módulos del riel ${i+1}" style="flex:1">${tbSelOpts([6,8,12,18,24,36],r.mods,v=>v+' módulos')}</select>${S.rows.length>1&&!r.ids.length?`<button class="btn danger" type="button" data-rdel="${r.id}">Quitar</button>`:''}</div>`).join('')}
     <button class="btn" type="button" id="tbRowAdd">+ Agregar riel</button>`;
     tbPanel.innerHTML=o;
     tbPanel.querySelectorAll('[data-m]').forEach(el=>{el.oninput=()=>{S.meta[el.dataset.m]=el.value;};el.onchange=()=>commit();});
-    tbPanel.querySelectorAll('[data-u]').forEach(el=>{const ap=()=>{const k=el.dataset.u,n=el.dataset.n;S.sup[k]=n?(num(el.value,S.sup[k]*(+n))/(+n)):el.value;};el.oninput=()=>{ap();tbRenderLive();};const prev=S.sup[el.dataset.u];el.onchange=()=>{ap();if(el.dataset.u==='norma'&&prev!==S.sup.norma)tbConvNorma(S);tbPanelFor=null;commit();};});
+    tbPanel.querySelectorAll('[data-u]').forEach(el=>{const ap=()=>{const k=el.dataset.u,n=el.dataset.n;S.sup[k]=n?(el.value===''?0:num(el.value,S.sup[k]*(+n))/(+n)):el.value;};el.oninput=()=>{ap();tbRenderLive();};const prev=S.sup[el.dataset.u];el.onchange=()=>{ap();if(el.dataset.u==='norma'&&prev!==S.sup.norma)tbConvNorma(S);tbPanelFor=null;commit();};});
     tbPanel.querySelectorAll('[data-r]').forEach(el=>el.onchange=()=>{const r=S.rows.find(x=>x.id===el.dataset.r),m=+el.value,used=r.ids.reduce((a,x)=>a+tbMods(tbDev(S,x)),0);if(m<used){toast('Hay aparatos que no caben en un riel tan corto.');tbPanelFor=null;tbRenderPanel();return;}r.mods=m;commit();});
     tbPanel.querySelectorAll('[data-rdel]').forEach(el=>el.onclick=()=>{S.rows=S.rows.filter(x=>x.id!==el.dataset.rdel);commit();});
     tbPanel.querySelector('#tbRowAdd').onclick=()=>{S.rows.push({id:uid(),mods:S.rows[S.rows.length-1].mods,ids:[]});commit();};
