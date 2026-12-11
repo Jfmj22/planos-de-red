@@ -32,7 +32,8 @@ const TB_CARGAS=[
 const TB_TIPOS=[
   {id:'luz',n:'Iluminación',p:1,in:10,c:'C',mm:1.5,len:15,loads:[['Bombillo LED 9 W',8]]},
   {id:'tom',n:'Tomacorrientes generales',p:1,in:16,c:'C',mm:2.5,len:18,loads:[['Toma de uso general (180 VA)',8]]},
-  {id:'coc',n:'Cocina (tomas)',p:1,in:20,c:'C',mm:4,len:12,loads:[['Nevera',1],['Microondas',1],['Licuadora',1]]},
+  {id:'coc',n:'Cocina (tomas)',p:1,in:20,c:'C',mm:4,len:12,loads:[['Microondas',1],['Licuadora',1]]},
+  {id:'nev',n:'Nevera (toma dedicada)',p:1,in:10,c:'C',mm:2.5,len:10,loads:[['Nevera',1]]},
   {id:'lav',n:'Lavadora',p:1,in:16,c:'C',mm:2.5,len:10,loads:[['Lavadora',1]]},
   {id:'hor',n:'Horno eléctrico',p:2,in:25,c:'C',mm:4,len:10,ll:1,loads:[['Horno eléctrico',1]]},
   {id:'duc',n:'Ducha eléctrica',p:2,in:32,c:'C',mm:6,len:8,ll:1,loads:[['Ducha eléctrica',1]]},
@@ -101,6 +102,8 @@ function tbCalc(S,ex){
     else if(I>d.in)msgs.push({k:'warn',t:`La carga (${r1(I)} A) supera los ${d.in} A del breaker; aún no dispara pero está al límite.`});
     else if(I>=d.in*.8)msgs.push({k:'warn',t:`Trabaja al ${Math.round(ratio*100)} % del breaker. Conviene dejar margen (80 % o menos si la carga es continua).`});
     if(dv.p>TB_DV)msgs.push({k:dv.p>5?'bad':'warn',t:`Caída de tensión de ${fx(dv.p,1)} % (${fx(dv.v,1)} V) con ${d.len} m de cable; lo ideal es ${TB_DV} % o menos. Sube la sección o acorta el recorrido.`});
+    {const nv=ls.find(l=>l.n==='Nevera'),otros=ls.filter(l=>l!==nv&&l.w*l.q>=1000);
+     if(nv&&otros.length)msgs.push({k:'warn',t:`La nevera comparte circuito con ${otros.map(l=>l.n.toLowerCase()).join(' y ')}. Si el breaker dispara por esos aparatos, la nevera se queda sin energía y se daña la comida. Conviene una toma dedicada para la nevera.`});}
     if(!rc)msgs.push({k:'warn',t:'No está protegido por un diferencial (no corta si hay fuga a tierra).'});
     const st=msgs.some(m=>m.k==='bad')?'bad':msgs.some(m=>m.k==='warn')?'warn':'ok';
     return {d,n:num.get(d.id),tag:'Q'+num.get(d.id),V:v,P,Pi,I,Iz,dv,rc,ratio,uso,msgs,st};});

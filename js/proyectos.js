@@ -101,7 +101,7 @@ $('#pgrid').addEventListener('click',async e=>{
     const id=del.dataset.del,it0=store.items.get(id),bref=it0&&((itemState(it0)||{}).bg||{}).ref;try{await storeRemove(id);if(bref)bgGc(bref);if(curId===id)curId=null;renderHome();status('Proyecto eliminado');}catch(er){status('No se pudo eliminar el proyecto');}}
 });
 function fillTpl(){const k=$('#nfKind').value,same=[...store.items.entries()].filter(([,it])=>{const s=itemState(it);return s&&(s.kind==='rack'||s.kind==='tablero'?s.kind:'plano')===k;});
-  $('#nfTpl').innerHTML=(k==='tablero'?'<option value="__asis">Asistente: lo armo con mis salidas (recomendado)</option><option value="__ej">Ejemplo: departamento con 8 circuitos</option><option value="">Tablero en blanco (general y diferencial)</option>':k==='rack'?'<option value="__ej">Ejemplo: MikroTik + switches + patch panel</option><option value="">Rack en blanco (solo el router)</option>':'<option value="__ej">Ejemplo: colegio con 2 pisos, racks y access points</option><option value="">Plano en blanco</option>')+same.map(([id,it])=>`<option value="${esc(id)}">Copia de: ${esc(it.name||'Proyecto')}</option>`).join('');}
+  $('#nfTpl').innerHTML=(k==='tablero'?'<option value="__asis">Asistente: lo armo con mis salidas (recomendado)</option><option value="__ej">Ejemplo: departamento con 9 circuitos</option><option value="">Tablero en blanco (general y diferencial)</option>':k==='rack'?'<option value="__ej">Ejemplo: MikroTik + switches + patch panel</option><option value="">Rack en blanco (solo el router)</option>':'<option value="__ej">Ejemplo: colegio con 2 pisos, racks y access points</option><option value="">Plano en blanco</option>')+same.map(([id,it])=>`<option value="${esc(id)}">Copia de: ${esc(it.name||'Proyecto')}</option>`).join('');}
 function openNew(){
   $('#nfName').value='';$('#nfInst').value='';$('#nfMsg').textContent='';fillTpl();asShow();
   $('#modal').hidden=false;$('#nfName').focus();
@@ -115,7 +115,7 @@ $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')$('#modal').hi
 $('#mForm').addEventListener('submit',async e=>{e.preventDefault();
   const name=$('#nfName').value.trim(),inst=$('#nfInst').value.trim(),tpl=$('#nfTpl').value;if(!name){$('#nfName').focus();return;}
   const kind=$('#nfKind').value;let st;
-  if(tpl==='__asis'&&kind==='tablero'){const g=k=>+$('#as_'+k).value||0;st=tbAsistente(name,inst,{norma:$('#asNorma').value,sis:$('#asSis').value,luz:g('luz'),tom:g('tom'),coc:g('coc'),hum:g('hum'),lav:g('lav'),duc:g('duc'),hor:g('hor'),aac:g('aac'),veh:g('veh'),bom:g('bom'),res:g('res')});}
+  if(tpl==='__asis'&&kind==='tablero'){const g=k=>+$('#as_'+k).value||0;st=tbAsistente(name,inst,{norma:$('#asNorma').value,sis:$('#asSis').value,luz:g('luz'),tom:g('tom'),coc:g('coc'),hum:g('hum'),lav:g('lav'),duc:g('duc'),hor:g('hor'),aac:g('aac'),veh:g('veh'),bom:g('bom'),res:g('res'),nev:g('nev')});}
   else if(tpl==='__ej'&&kind==='plano'){const d=defaults0();const now=new Date(),MM=['Ene.','Feb.','Mar.','Abr.','May.','Jun.','Jul.','Ago.','Sep.','Oct.','Nov.','Dic.'];d.meta={...META0,proj:name,inst:inst,fecha:MM[now.getMonth()]+' '+now.getFullYear()};st=norm(d);}
   else if(tpl==='__ej'&&kind==='tablero'){st=tbExample();st.meta.proj=name;st.meta.inst=inst||st.meta.inst;}
   else if(tpl==='__ej'){st=rackExample();st.meta.proj=name;st.meta.inst=inst;const now=new Date(),MM=['Ene.','Feb.','Mar.','Abr.','May.','Jun.','Jul.','Ago.','Sep.','Oct.','Nov.','Dic.'];st.meta.fecha=MM[now.getMonth()]+' '+now.getFullYear();}

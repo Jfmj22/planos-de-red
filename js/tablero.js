@@ -31,7 +31,8 @@ function tbExample(){
   c(0,i1,'Iluminación sala y dormitorios',1,10,1.5,20,[lo('Bombillo LED 9 W',10)]);
   c(0,i1,'Iluminación cocina y baño',1,10,1.5,14,[lo('Bombillo LED 9 W',6)]);
   c(0,i1,'Tomas sala y dormitorios',1,20,2.5,16,[lo('Toma de uso general (180 VA)',6),lo('Televisor',1),lo('Computador',1)]);
-  c(0,i1,'Tomas cocina',1,20,2.5,12,[lo('Nevera',1),lo('Microondas',1)]);
+  c(0,i1,'Tomas cocina',1,20,2.5,12,[lo('Microondas',1),lo('Licuadora',1)]);
+  c(0,i1,'Nevera (toma dedicada)',1,10,2.5,8,[lo('Nevera',1)]);
   c(0,i1,'Lavadora',1,16,2.5,10,[lo('Lavadora',1)]);
   const i2=add('rcd',d=>{d.name='Diferencial 2';d.in=80;},1);
   c(1,i2,'Horno eléctrico',2,25,4,10,[lo('Horno eléctrico',1,false)],'C');
@@ -45,7 +46,7 @@ function tbAsistente(name,inst,o){
   const co=tbCo(st.sup.norma),used=r=>r.ids.reduce((a,id)=>a+tbMods(tbDev(st,id)),0);
   const add=(k,fn)=>{const d=tbNewDev(st,k);d.up='';if(fn)fn(d);st.devs.push(d);let r=st.rows[st.rows.length-1];if(used(r)+tbMods(d)>r.mods){r={id:uid(),mods:r.mods,ids:[]};st.rows.push(r);}r.ids.push(d.id);return d;};
   const main=add('main'),rcds=[];add('spd');
-  const plan=[['luz',o.luz],['tom',o.tom],['coc',o.coc],['hum',o.hum],['lav',o.lav],['duc',o.duc],['hor',o.hor],['aac',o.aac],['veh',o.veh],['bom',o.bom],['vac',o.res]];
+  const plan=[['luz',o.luz],['tom',o.tom],['coc',o.coc],['nev',o.nev],['hum',o.hum],['lav',o.lav],['duc',o.duc],['hor',o.hor],['aac',o.aac],['veh',o.veh],['bom',o.bom],['vac',o.res]];
   let rcd=null,cnt=0,sumI=0;
   plan.forEach(([id,n])=>{const t=TB_TIPOS.find(x=>x.id===id),q=Math.max(0,Math.min(20,Math.round(+n||0)));
     for(let i=1;i<=q;i++){
