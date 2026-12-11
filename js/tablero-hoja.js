@@ -61,7 +61,7 @@ function tbUnifilar(st,R){
     s+=`<rect x="${x0-6}" y="${Y.rcd-18}" width="${w+12}" height="${Y.pe-Y.rcd+36}" rx="8" fill="${g.r?'#f8fafc':'#fff7f7'}" stroke="${g.r?'#94a3b8':'#fca5a5'}" stroke-width="1.2" stroke-dasharray="6 4"/>`;
     s+=`<line x1="${mid}" y1="${Y.bus}" x2="${mid}" y2="${g.r?Y.rcd:Y.gbus}" stroke="#0f172a" stroke-width="1.8"/>`;
     if(g.r){s+=tbSymBreaker(mid,Y.rcd,2,false)+tbSymToroid(mid,Y.rcd+82);
-      s+=`<text x="${mid+22}" y="${Y.rcd+24}" font-size="12" font-weight="800" fill="#1d4ed8">${g.r.tag}</text><text x="${mid+22}" y="${Y.rcd+38}" font-size="10" font-weight="700" fill="#0f172a">${g.r.d.in} A · ${g.r.d.ma} mA</text><text x="${mid+22}" y="${Y.rcd+51}" font-size="9.5" fill="#475569">Diferencial 2P</text>`;
+      s+=`<text x="${mid+22}" y="${Y.rcd+24}" font-size="12" font-weight="800" fill="#1d4ed8">${g.r.tag}</text><text x="${mid+22}" y="${Y.rcd+38}" font-size="10" font-weight="700" fill="#0f172a">${g.r.d.in} A · ${g.r.d.ma} mA · ${g.r.d.ty}</text><text x="${mid+22}" y="${Y.rcd+51}" font-size="9.5" fill="#475569">Diferencial 2P</text>`;
       s+=`<line x1="${mid}" y1="${Y.rcd+92}" x2="${mid}" y2="${Y.gbus}" stroke="#0f172a" stroke-width="1.8"/>`;}
     else s+=`<text x="${mid+8}" y="${Y.gbus-26}" font-size="9.5" font-weight="700" fill="#b91c1c">SIN DIFERENCIAL</text>`;
     s+=`<line x1="${c0}" y1="${Y.gbus}" x2="${Math.max(c1,mid)}" y2="${Y.gbus}" stroke="#0f172a" stroke-width="3.5" stroke-linecap="round"/>`;
@@ -70,23 +70,23 @@ function tbUnifilar(st,R){
       s+=`<text x="${cx+16}" y="${Y.cb+30}" font-size="11.5" font-weight="800" fill="${col}">${c.tag}</text><text x="${cx+16}" y="${Y.cb+43}" font-size="9.5" fill="#0f172a">${d.c}${d.in} · ${d.p}P</text>`;
       s+=`<line x1="${cx}" y1="${Y.cb+62}" x2="${cx}" y2="${Y.load}" stroke="${col}" stroke-width="1.6"/>`;
       const ym=(Y.cb+62+Y.load)/2;s+=`<path d="M${cx-5} ${ym-3}l10 -7M${cx-5} ${ym+5}l10 -7" stroke="${col}" stroke-width="1.4" fill="none"/>`;
-      s+=`<text transform="translate(${cx+7} ${Y.cab+10}) rotate(90)" font-size="9.5" fill="${col}">2×${tbN(d.mm)} mm² + T ${tbN(tbPE(d.mm))} · Cu</text>`;
+      s+=`<text transform="translate(${cx+7} ${Y.cab+10}) rotate(90)" font-size="9.5" fill="${col}">2×${tbN(tbLab(d.mm,st.sup.norma))} + T ${tbTierra(d,st.sup.norma)} · Cu</text>`;
       s+=`<path d="M${cx+30} ${Y.cb+50}V${Y.pe}" stroke="#16a34a" stroke-width="1.4" stroke-dasharray="5 3" fill="none"/><path d="M${cx+30} ${Y.load+14}H${cx+12}" stroke="#16a34a" stroke-width="1.2" stroke-dasharray="3 2" fill="none"/>`;
       s+=tbSymLoad(cx,Y.load,d.name);
       tbWrap(d.name,15).forEach((t,k)=>{s+=`<text x="${cx-8}" y="${Y.load+46+k*11}" text-anchor="middle" font-size="9.5" font-weight="600" fill="#0f172a">${esc(t)}</text>`;});
       s+=`<text x="${cx-8}" y="${Y.load+46+Math.min(3,tbWrap(d.name,15).length)*11+3}" text-anchor="middle" font-size="9" fill="#7c2d12">${fm(c.P)} W</text>`;});});
   /* barra de tierra */
   const px0=X0-34,px1=bx1+20;
-  s+=`<line x1="${px0}" y1="${Y.pe}" x2="${px1}" y2="${Y.pe}" stroke="#16a34a" stroke-width="5" stroke-linecap="round"/><line x1="${px0}" y1="${Y.pe}" x2="${px1}" y2="${Y.pe}" stroke="#facc15" stroke-width="3" stroke-dasharray="9 7"/>`;
+  s+=`<line x1="${px0}" y1="${Y.pe}" x2="${px1}" y2="${Y.pe}" stroke="#16a34a" stroke-width="5" stroke-linecap="round"/>${tbCo(st.sup.norma)?'':`<line x1="${px0}" y1="${Y.pe}" x2="${px1}" y2="${Y.pe}" stroke="#facc15" stroke-width="3" stroke-dasharray="9 7"/>`}`;
   s+=`<text x="${px0}" y="${Y.pe-9}" font-size="9.5" font-weight="700" fill="#166534">BARRA DE TIERRA (PE)</text><path d="M${px0+2} ${Y.pe}v14M${px0-8} ${Y.pe+14}h20M${px0-5} ${Y.pe+19}h14M${px0-2} ${Y.pe+24}h8" stroke="#166534" stroke-width="1.6"/><text x="12" y="${Y.pe+4}" font-size="9.5" fill="#166534">Puesta a tierra</text>`;
   /* cuadro alineado */
-  const rows=[['Circuito',c=>c.tag],['Descripción',c=>tbCut(c.d.name,15)],['Protección',c=>`${c.d.p}P ${c.d.c}${c.d.in} A`],['Diferencial',c=>c.rc?R.rcds.find(r=>r.d===c.rc).tag:'—'],['Cable',c=>`${tbN(c.d.mm)} mm²`],['Largo',c=>`${c.d.len} m`],['Tensión',c=>`${c.V} V`],['Potencia',c=>fm(c.P)+' W'],['Corriente',c=>tbN(r1(c.I))+' A'],['Caída ΔV',c=>fx(c.dv.p,1)+' %'],['Estado',c=>tbSt[c.st][0]]];
+  const rows=[['Circuito',c=>c.tag],['Descripción',c=>tbCut(c.d.name,15)],['Protección',c=>`${c.d.p}P ${c.d.c}${c.d.in} A`],['Diferencial',c=>c.rc?R.rcds.find(r=>r.d===c.rc).tag:'—'],['Cable',c=>tbN(tbLab(c.d.mm,st.sup.norma))],['Largo',c=>`${c.d.len} m`],['Tensión',c=>`${c.V} V`],['Potencia',c=>fm(c.P)+' W'],['Corriente',c=>tbN(r1(c.I))+' A'],['Caída ΔV',c=>fx(c.dv.p,1)+' %'],['Estado',c=>tbSt[c.st][0]]];
   const rh=21,tx0=14,tx1=Math.max(...gx.map(g=>g.x0+g.w))+6;
   rows.forEach(([h,f],i)=>{const yy=Y.tab+i*rh;s+=`<rect x="${tx0}" y="${yy}" width="${LW+12}" height="${rh}" fill="#0f172a" stroke="#fff" stroke-width=".5"/><text x="${tx0+8}" y="${yy+14.5}" font-size="10.5" font-weight="700" fill="#fff">${h}</text>`;
     s+=`<rect x="${X0-34}" y="${yy}" width="${tx1-X0+34}" height="${rh}" fill="${i%2?'#f1f5f9':'#fff'}" stroke="#cbd5e1" stroke-width=".6"/>`;
     gx.forEach(({g,x0})=>g.cs.forEach((c,k)=>{const cx=x0+cw/2+k*cw,t=f(c);const clr=h==='Estado'?(c.st==='bad'?'#b91c1c':c.st==='warn'?'#b45309':'#15803d'):'#0f172a';
       s+=`<text x="${cx-8}" y="${yy+14.5}" text-anchor="middle" font-size="${h==='Circuito'?11.5:10}" font-weight="${h==='Circuito'||h==='Estado'?800:500}" fill="${clr}">${esc(t)}</text>`;}));});
-  s+=`<g font-size="9" fill="#475569"><text x="14" y="${Y.tab+rows.length*rh+22}" font-weight="700">Simbología:</text><text x="78" y="${Y.tab+rows.length*rh+22}">× interruptor termomagnético · círculo con IΔ = diferencial · kWh = medidor · // = conductores (fase+neutro) · verde/amarillo = tierra · Cu = cobre PVC</text></g>`;
+  s+=`<g font-size="9" fill="#475569"><text x="14" y="${Y.tab+rows.length*rh+22}" font-weight="700">Simbología:</text><text x="78" y="${Y.tab+rows.length*rh+22}">× interruptor termomagnético · círculo con IΔ = diferencial · kWh = medidor · // = conductores (fase+neutro) · ${tbCo(st.sup.norma)?'verde = tierra · Cu = cobre THHN':'verde/amarillo = tierra · Cu = cobre PVC'}</text></g>`;
   return {s,w:W,h:Y.tab+rows.length*rh+34};}
 function tbSheetPages(){
   const st=S,M=st.meta,R=tbCalc(st),G=R.gen,mem=tbMemoria(R),B=tbBom(st),TOT=5,pages=[];
@@ -110,7 +110,7 @@ function tbSheetPages(){
    b+=`<text x="64" y="${y}" font-size="13" font-weight="700" fill="#0f172a">Interruptor general</text><text x="64" y="${y+22}" font-size="12.5" fill="#0f172a">Potencia instalada ${fm(G.P)} W · con demanda ${fm(G.Pd)} W · corriente de demanda ${r1(G.Id)} A ${G.d?(G.Id<=G.d.in?'≤':'>')+' '+G.d.in+' A (general)':''}</text>`;y+=56;
    const al=R.alerts.filter(a=>a.k!=='info').slice(0,9);b+=`<text x="64" y="${y}" font-size="13" font-weight="700" fill="${al.length?'#991b1b':'#166534'}">${al.length?'Observaciones':'Sin observaciones: el diseño cumple los criterios revisados.'}</text>`;
    al.forEach((a,i)=>{b+=`<text x="64" y="${y+22+i*20}" font-size="12" fill="#0f172a">• ${esc(tbCut(a.w+': '+a.t,205))}</text>`;});
-   b+=`<text x="64" y="980" font-size="10.5" fill="#64748b">Iz según IEC 60364-5-52 (cobre PVC, 2 conductores cargados) × factor de temperatura × factor de agrupamiento. Prediseño: validar con la norma local (RETIE / NTC 2050) y un profesional habilitado.</text>`;
+   b+=`<text x="64" y="980" font-size="10.5" fill="#64748b">${tbCo(st.sup.norma)?'Iz según NTC 2050 Tabla 310.15(B)(16), cobre THHN/THWN a 60 °C, × factor de temperatura y agrupamiento; carga continua al 125 %. Colores RETIE: fase negro/rojo, neutro blanco, tierra verde.':'Iz según IEC 60364-5-52 (cobre PVC, 2 conductores cargados) × factor de temperatura × factor de agrupamiento.'} Prediseño sin cortocircuito ni selectividad: validar con RETIE / NTC 2050 y un profesional habilitado.</text>`;
    pages.push(tbPageWrap(M,3,TOT,'Memoria de cálculo',b));}
   /* 4. materiales */
   {const cols=[{h:'ÍTEM',w:60},{h:'DESCRIPCIÓN',w:760},{h:'CANT.',w:160,al:'end'},{h:'PRECIO UNIT.',w:200,al:'end'},{h:'TOTAL',w:220,al:'end'}];let tot=0;
