@@ -5,11 +5,12 @@ let tbSel=null,tbPanelFor=null,tbView='ed',tbDrag=null,tbS=null;
 const tbDev=(st,id)=>st.devs.find(d=>d.id===id);
 function tbNewLoad(n,q){const c=tbCarga(n)||{n,w:100,pf:1};return {id:uid(),n:c.n,w:c.w,q:q||1,pf:c.pf||1,on:true};}
 function tbNewDev(st,k,tipo){
-  const n=st.devs.filter(d=>d.k==='mcb').length+1,d={id:uid(),k,name:'',in:16,c:'C',p:1,ma:30,mm:2.5,len:10,m:'B1',g:1,v:0,up:'',ty:'A',ka:6,cont:false,hum:false,loads:[]};
+  const n=st.devs.filter(d=>d.k==='mcb').length+1,d={id:uid(),k,name:'',in:16,c:'C',p:1,ma:30,mm:2.5,len:10,m:'B1',g:1,v:0,up:'',ty:'A',ka:6,cont:false,hum:false,fa:0,ll:false,loads:[]};
   if(k==='main'){d.name='General';d.in=40;d.p=2;}
-  else if(k==='rcd'){d.name='Diferencial';d.in=40;d.p=2;}
+  else if(k==='rcd'){d.name='Diferencial';d.in=40;d.p=2;d.fa=st.devs.filter(x=>x.k==='rcd'&&!x.ll).length%(st.sup.legs||1);}
   else if(k==='spd'){d.name='Protector de sobretensión';d.p=2;}
-  else{d.name='Circuito '+n;const rc=st.devs.filter(x=>x.k==='rcd');if(rc.length){const cnt=r=>st.devs.filter(x=>x.up===r.id).length;d.up=rc.reduce((a,b)=>cnt(b)<cnt(a)?b:a).id;}
+  else{d.name='Circuito '+n;const Lg=st.sup.legs||1,p2=!!(tipo&&tipo.p===2),rc=st.devs.filter(x=>x.k==='rcd'&&(Lg<2||p2===!!x.ll));d.fa=st.devs.filter(x=>x.k==='mcb'&&x.p===1).length%Lg;
+    if(rc.length){const cnt=r=>st.devs.filter(x=>x.up===r.id).length,r0=rc.reduce((a,b)=>cnt(b)<cnt(a)?b:a);d.up=r0.id;if(Lg>1&&(!r0.ll||Lg>2))d.fa=r0.fa;}
     if(tipo){d.name=tipo.n;d.p=tipo.p;d.in=tipo.in;d.c=tipo.c;d.mm=tipo.mm;d.len=tipo.len;d.hum=!!tipo.hum;if(tipo.ll)d.v=tbVll(st.sup.v,st.sup);d.loads=tipo.loads.map(([nm,q])=>tbNewLoad(nm,q));}}
   return d;}
 /* acomoda el aparato en el primer riel con espacio; si no cabe, crea otro riel */
@@ -18,58 +19,61 @@ function tbPlace(st,d){const w=tbMods(d),used=r=>r.ids.reduce((a,id)=>a+tbMods(t
 function blankTablero(name,inst){
   const now=new Date(),MM=['Ene.','Feb.','Mar.','Abr.','May.','Jun.','Jul.','Ago.','Sep.','Oct.','Nov.','Dic.'];
   const st={kind:'tablero',v:1,meta:{proj:name||'',title:'Proyecto de tablero eléctrico',sub:'Tablero de distribución',code:'TAB-01',rev:'A',inst:inst||'',dir:'',elab:'',fecha:MM[now.getMonth()]+' '+now.getFullYear()},
-    sup:{v:120,temp:30,kd:.7,mon:'$',norma:'co',gw:0,gh:0,sis:'co240',vll:240},rows:[{id:uid(),mods:12,ids:[]}],devs:[],prices:{}};
+    sup:{v:120,temp:30,kd:.7,mon:'$',norma:'co',gw:0,gh:0,sis:'co240',vll:240,legs:2,area:0,isc:0,trkva:0,trz:0,lacom:0,ubic:'int',marca:'Genérica',t75:false},rows:[{id:uid(),mods:12,ids:[]}],devs:[],prices:{}};
   for(const k of ['main','rcd']){const d=tbNewDev(st,k);st.devs.push(d);tbPlace(st,d);}
   return st;}
 function tbExample(){
-  const st=blankTablero('Departamento de ejemplo','Familia Costa');st.sup.kd=.6;st.sup.norma='iec';st.meta.dir='Av. de las Flores 120';st.meta.elab='teste@ejemplo.com';
-  st.devs=[];st.rows=[{id:uid(),mods:12,ids:[]},{id:uid(),mods:12,ids:[]}];
+  const st=blankTablero('Departamento de ejemplo','Familia Costa');Object.assign(st.sup,{kd:.6,area:90,isc:4.5,lacom:12,norma:'iec'});st.meta.dir='Av. de las Flores 120';st.meta.elab='teste@ejemplo.com';
+  st.devs=[];st.rows=[{id:uid(),mods:12,ids:[]},{id:uid(),mods:18,ids:[]}];
   const add=(k,fn,row)=>{const d=tbNewDev(st,k);fn&&fn(d);st.devs.push(d);st.rows[row].ids.push(d.id);return d;};
   const lo=(n,q,on)=>{const l=tbNewLoad(n,q);if(on===false)l.on=false;return l;};
-  add('main',d=>{d.in=80;},0);add('spd',null,0);const i1=add('rcd',d=>{d.name='Diferencial 1';d.in=80;},0);
-  const c=(row,up,n,p,In,mm,len,loads,m)=>add('mcb',d=>{Object.assign(d,{name:n,p,in:In,mm,len,up:up.id,m:m||'B1',loads});if(p===2)d.v=tbVll(st.sup.v,st.sup);return d;},row);
-  c(0,i1,'Iluminación sala y dormitorios',1,10,1.5,20,[lo('Bombillo LED 9 W',10)]);
-  c(0,i1,'Iluminación cocina y baño',1,10,1.5,14,[lo('Bombillo LED 9 W',6)]);
-  c(0,i1,'Tomas sala y dormitorios',1,20,2.5,16,[lo('Toma de uso general (180 VA)',6),lo('Televisor',1),lo('Computador',1)]);
-  c(0,i1,'Tomas cocina',1,20,2.5,12,[lo('Microondas',1),lo('Licuadora',1)]);
-  c(0,i1,'Nevera (toma dedicada)',1,10,2.5,8,[lo('Nevera',1)]);
-  c(0,i1,'Lavadora',1,16,2.5,10,[lo('Lavadora',1)]);
-  const i2=add('rcd',d=>{d.name='Diferencial 2';d.in=80;},1);
-  c(1,i2,'Horno eléctrico',2,25,4,10,[lo('Horno eléctrico',1,false)],'C');
-  c(1,i2,'Ducha eléctrica',2,32,6,8,[lo('Ducha eléctrica',1,false)],'C');
-  c(1,i2,'Aire acondicionado',1,20,2.5,12,[lo('Aire acondicionado 12000 BTU',1)],'C').cont=true;
+  add('main',d=>{d.in=63;},0);add('spd',null,0);
+  const r1_=add('rcd',d=>{d.name='Diferencial 1 (fase L1)';d.in=63;d.fa=0;},0),r2_=add('rcd',d=>{d.name='Diferencial 2 (fase L2)';d.in=63;d.fa=1;},1);
+  const c=(row,up,n,p,In,mm,len,loads,m)=>add('mcb',d=>{Object.assign(d,{name:n,p,in:In,mm,len,up:up.id,m:m||'B1',loads,fa:up.fa});if(p===2)d.v=tbVll(st.sup.v,st.sup);return d;},row);
+  c(0,r1_,'Iluminación sala y dormitorios',1,10,1.5,20,[lo('Bombillo LED 9 W',10)]);
+  c(0,r1_,'Tomas sala y dormitorios',1,20,2.5,16,[lo('Toma de uso general (180 VA)',6),lo('Televisor',1),lo('Computador',1)]);
+  c(0,r1_,'Nevera (toma dedicada)',1,10,2.5,8,[lo('Nevera',1)]);
+  c(0,r1_,'Lavadora',1,16,2.5,10,[lo('Lavadora',1)]);
+  c(1,r2_,'Iluminación cocina y baño',1,10,1.5,14,[lo('Bombillo LED 9 W',6)]);
+  c(1,r2_,'Tomas cocina',1,20,2.5,12,[lo('Microondas',1),lo('Licuadora',1)]);
+  const ac=c(1,r2_,'Aire acondicionado',1,20,2.5,12,[lo('Aire acondicionado 12000 BTU',1)],'C');ac.cont=true;
+  const r3_=add('rcd',d=>{d.name='Diferencial 3 (240 V)';d.in=63;d.ll=true;},1);
+  c(1,r3_,'Horno eléctrico',2,25,4,10,[lo('Horno eléctrico',1,false)],'C');
+  c(1,r3_,'Ducha eléctrica',2,32,6,8,[lo('Ducha eléctrica',1,false)],'C').hum=true;
   st.sup.norma='co';tbConvNorma(st);return st;}
 /* asistente: arma el tablero con las salidas que dice la persona; después ella revisa y ajusta */
 function tbAsistente(name,inst,o){
   const st=blankTablero(name,inst);st.devs=[];st.rows=[{id:uid(),mods:12,ids:[]}];
-  const sp=TB_SIS[o.sis];st.sup.norma=o.norma==='iec'?'iec':'co';st.sup.sis=TB_SIS[o.sis]?o.sis:'co240';if(sp&&sp[0]){st.sup.v=sp[0];st.sup.vll=sp[1];}
+  const sp=TB_SIS[o.sis];st.sup.norma=o.norma==='iec'?'iec':'co';st.sup.sis=TB_SIS[o.sis]?o.sis:'co240';if(sp&&sp[0]){st.sup.v=sp[0];st.sup.vll=sp[1];}st.sup.legs=(TB_SIS[st.sup.sis]||TB_SIS.otro)[3];st.sup.area=Math.max(0,Math.min(2000,+o.area||0));const L=st.sup.legs;
   const co=tbCo(st.sup.norma),used=r=>r.ids.reduce((a,id)=>a+tbMods(tbDev(st,id)),0);
   const add=(k,fn)=>{const d=tbNewDev(st,k);d.up='';if(fn)fn(d);st.devs.push(d);let r=st.rows[st.rows.length-1];if(used(r)+tbMods(d)>r.mods){r={id:uid(),mods:r.mods,ids:[]};st.rows.push(r);}r.ids.push(d.id);return d;};
   const main=add('main'),rcds=[];add('spd');
   const plan=[['luz',o.luz],['tom',o.tom],['coc',o.coc],['nev',o.nev],['hum',o.hum],['lav',o.lav],['duc',o.duc],['hor',o.hor],['aac',o.aac],['veh',o.veh],['bom',o.bom],['vac',o.res]];
-  let rcd=null,cnt=0,sumI=0;
+  let rc={n:null,l:null},cn={n:0,l:0},nl=0,sumI=0;
   plan.forEach(([id,n])=>{const t=TB_TIPOS.find(x=>x.id===id),q=Math.max(0,Math.min(20,Math.round(+n||0)));
     for(let i=1;i<=q;i++){
-      if(!rcd||cnt>=5){rcd=add('rcd',d=>{d.name='Diferencial '+(rcds.length+1);d.ma=30;d.ty='A';});rcds.push(rcd);cnt=0;}
+      const g=t.ll&&L>1?'l':'n';
+      if(!rc[g]||cn[g]>=5){rc[g]=add('rcd',d=>{d.name='Diferencial '+(rcds.length+1)+(g==='l'?' (entre fases)':'');d.ma=30;d.ty='A';d.ll=g==='l';d.fa=g==='l'?0:(nl++)%Math.max(L,1);});rcds.push(rc[g]);cn[g]=0;}
+      const rcd=rc[g];
       const v=t.ll?tbVll(st.sup.v,st.sup):st.sup.v;
-      const d=add('mcb',d=>{d.name=t.n+(q>1?' '+i:'');d.p=t.p;d.in=t.in;d.c=t.c;d.mm=t.mm;d.len=t.len;d.hum=!!t.hum;if(t.ll)d.v=v;d.up=rcd.id;d.loads=t.loads.map(([nm,k])=>tbNewLoad(nm,k));d.cont=co&&(id==='aac'||id==='veh');});
+      const d=add('mcb',d=>{d.name=t.n+(q>1?' '+i:'');d.p=t.p;d.in=t.in;d.c=t.c;d.mm=t.mm;d.len=t.len;d.hum=!!t.hum;if(t.ll)d.v=v;d.up=rcd.id;d.fa=rcd.fa;d.loads=t.loads.map(([nm,k])=>tbNewLoad(nm,k));d.cont=co&&(id==='aac'||id==='veh');});
       const I=tbCorriente(d.loads,v,null,true).I,Ie=d.cont?I*1.25:I,In=tbInMin(d.cont?Ie:I*1.26,st.sup.norma);
       if(In){d.in=In;d.mm=tbCableMin(d,Ie,In,v,st.sup.temp,st.sup.norma)||tbAreas(st.sup.norma).slice(-1)[0];}
       else d.mm=tbAreas(st.sup.norma).slice(-1)[0];
-      sumI+=I;cnt++;}});
+      sumI+=I;cn[g]++;}});
   const Id=sumI*st.sup.kd,lst=co?TB_INCO:TB_IN.concat([125]);main.in=lst.find(x=>x>=Math.max(Id,32))||125;
   rcds.forEach(r=>{r.in=[25,40,63,80,100,125].find(x=>x>=main.in)||125;});
-  return normTablero(st);}
+  const out=normTablero(st);if(L>1)tbAutoBalance(out);return out;}
 function normTablero(d){
   const B=blankTablero('','');if(!d||typeof d!=='object'||d.kind!=='tablero')return B;
   const m=d.meta&&typeof d.meta==='object'?d.meta:{},o={kind:'tablero',v:1,meta:{}};
   for(const k in B.meta)o.meta[k]=str(m[k],B.meta[k],140);
   const s=d.sup&&typeof d.sup==='object'?d.sup:{};
-  o.sup={v:Math.min(480,Math.max(100,num(s.v,120))),temp:Math.min(60,Math.max(10,num(s.temp,30))),kd:Math.min(1,Math.max(.1,num(s.kd,.7))),mon:str(s.mon,'$',6),norma:s.norma==='co'?'co':'iec',sis:TB_SIS[s.sis]?s.sis:'otro',vll:num(s.vll,0)>=100&&num(s.vll,0)<=480?num(s.vll,0):0,gw:num(s.gw,0)>=150?Math.min(2000,num(s.gw,0)):0,gh:num(s.gh,0)>=150?Math.min(2000,num(s.gh,0)):0};
+  o.sup={v:Math.min(480,Math.max(100,num(s.v,120))),temp:Math.min(60,Math.max(10,num(s.temp,30))),kd:Math.min(1,Math.max(.1,num(s.kd,.7))),mon:str(s.mon,'$',6),norma:s.norma==='co'?'co':'iec',sis:TB_SIS[s.sis]?s.sis:'otro',vll:num(s.vll,0)>=100&&num(s.vll,0)<=480?num(s.vll,0):0,gw:num(s.gw,0)>=150?Math.min(2000,num(s.gw,0)):0,gh:num(s.gh,0)>=150?Math.min(2000,num(s.gh,0)):0,area:Math.min(2000,Math.max(0,num(s.area,0))),isc:Math.min(200,Math.max(0,num(s.isc,0))),trkva:Math.min(5000,Math.max(0,num(s.trkva,0))),trz:Math.min(15,Math.max(0,num(s.trz,0))),lacom:Math.min(500,Math.max(0,num(s.lacom,0))),ubic:TB_UBIC[s.ubic]?s.ubic:'int',marca:TB_MARCAS.includes(s.marca)?s.marca:'Genérica',t75:s.t75===true};o.sup.legs=(TB_SIS[o.sup.sis]||TB_SIS.otro)[3];
   const ids=new Set();
   o.devs=(Array.isArray(d.devs)?d.devs:[]).filter(x=>x&&TB_COMP[x.k]&&!ids.has(String(x.id||''))).map(x=>{const id=String(x.id||uid());ids.add(id);
     const p=x.k==='mcb'?(num(x.p,1)===2?2:1):2;
-    return {id,k:x.k,name:str(x.name,TB_COMP[x.k],60),in:Math.min(400,Math.max(1,num(x.in,16))),c:['B','C','D'].includes(x.c)?x.c:'C',p,ma:[5,10,30,100,300,500].includes(num(x.ma,30))?num(x.ma,30):30,ty:['AC','A','B'].includes(x.ty)?x.ty:'AC',ka:[3,4.5,6,10,15].includes(num(x.ka,6))?num(x.ka,6):6,cont:x.cont===true,hum:x.hum===true,
+    return {id,k:x.k,name:str(x.name,TB_COMP[x.k],60),in:Math.min(400,Math.max(1,num(x.in,16))),c:['B','C','D'].includes(x.c)?x.c:'C',p,ma:[5,10,30,100,300,500].includes(num(x.ma,30))?num(x.ma,30):30,ty:['AC','A','B'].includes(x.ty)?x.ty:'AC',ka:[3,4.5,6,10,15].includes(num(x.ka,6))?num(x.ka,6):6,cont:x.cont===true,hum:x.hum===true,fa:Math.min(2,Math.max(0,Math.round(num(x.fa,0)))),ll:x.ll===true,
       mm:tbAreas(o.sup.norma).includes(num(x.mm,0))?num(x.mm,0):tbAreas(o.sup.norma)[1],len:Math.min(500,Math.max(0,num(x.len,10))),m:x.m==='C'?'C':'B1',g:Math.min(20,Math.max(1,Math.round(num(x.g,1)))),v:num(x.v,0)>=50?Math.min(480,num(x.v,0)):0,up:str(x.up,'',20),
       loads:(Array.isArray(x.loads)?x.loads:[]).filter(Boolean).slice(0,40).map(l=>({id:String(l.id||uid()),n:str(l.n,'Carga',60),w:Math.min(100000,Math.max(0,num(l.w,0))),q:Math.min(999,Math.max(1,Math.round(num(l.q,1)))),pf:Math.min(1,Math.max(.3,num(l.pf,1))),on:l.on!==false}))};});
   const rcds=new Set(o.devs.filter(x=>x.k==='rcd').map(x=>x.id));o.devs.forEach(x=>{if(x.k!=='mcb'||!rcds.has(x.up))x.up='';});
@@ -78,6 +82,7 @@ function normTablero(d){
   if(!o.rows.length)o.rows=[{id:uid(),mods:12,ids:[]}];
   const main=o.devs.find(x=>x.k==='main');o.devs=o.devs.filter(x=>x.k!=='main'||x===main);o.devs.forEach(x=>{if(!seen.has(x.id)&&ids.has(x.id)){tbPlace(o,x);seen.add(x.id);}});
   o.prices={};if(d.prices&&typeof d.prices==='object')for(const k of Object.keys(d.prices).slice(0,200)){const v=num(d.prices[k],0);if(v>0)o.prices[k.slice(0,40)]=v;}
+  if(o.sup.legs>1&&!(Array.isArray(d.devs)&&d.devs.some(x=>x&&x.fa!=null)))tbAutoBalance(o);
   return o;}
 
 /* ---------- dibujo del frente (el mismo para el editor, el simulador, la miniatura y el PDF) ---------- */
@@ -230,6 +235,13 @@ new ResizeObserver(()=>{if(S.kind==='tablero'&&tbView==='ed')tbFit();}).observe(
 
 /* ---------- panel de propiedades ---------- */
 const tbPanel=$('#tbPanel');
+/* selector de fase del aparato (solo si el sistema tiene 2 o 3 fases) */
+function tbFaseSel(d){const L=S.sup.legs||1;if(L<2)return '';
+  if(d.k==='rcd')return `<div class="row"><label class="f" style="flex:1">${d.ll?'Fases':'Fase'}<select data-f="fa" data-n="1">${(d.ll?(L===2?[0]:[0,1,2]):[...Array(L).keys()]).map(i=>`<option value="${i}"${d.fa%L===i||(d.ll&&L===2&&i===0)?' selected':''}>${d.ll?tbFaseNom(L,i,2):'L'+(i+1)}</option>`).join('')}</select></label><label class="f" style="flex:1;flex-direction:row;gap:6px;align-items:center" title="Para circuitos de 240 V (entre dos fases). Los de 120 V van en un diferencial de fase y neutro"><input type="checkbox" data-f="ll"${d.ll?' checked':''}>Entre fases (240 V)</label></div>`;
+  if(d.p===2&&L===2)return '';
+  return `<div class="row"><label class="f" style="flex:1">${d.p===2?'Fases':'Fase'}<select data-f="fa" data-n="1">${[...Array(L).keys()].map(i=>`<option value="${i}"${d.fa%L===i?' selected':''}>${tbFaseNom(L,i,d.p)}</option>`).join('')}</select></label></div>`;}
+/* al cambiar el sistema: guarda cuántas fases tiene y reparte los circuitos */
+function tbLegsSync(st){st.sup.legs=(TB_SIS[st.sup.sis]||TB_SIS.otro)[3];if(st.sup.legs<2)st.devs.forEach(x=>{x.fa=0;x.ll=false;});else tbAutoBalance(st);}
 const tbOpt=(a,cur)=>a.includes(cur)?a:a.concat([cur]).sort((x,y)=>x-y);
 const tbSelOpts=(arr,cur,fmt)=>arr.map(v=>`<option value="${v}"${String(v)===String(cur)?' selected':''}>${fmt?fmt(v):v}</option>`).join('');
 function tbChecks(msgs){return msgs.length?msgs.map(m=>`<div class="pmsg ${m.k==='bad'?'warn':m.k==='warn'?'del':m.k==='info'?'inf':'ok'}">${esc(m.t)}</div>`).join(''):'<div class="pmsg ok">Todo en orden: el breaker, el cable y la caída de tensión cumplen.</div>';}
@@ -268,17 +280,29 @@ function tbRenderPanel(){
     <label class="f" style="flex:1">Moneda<input type="text" data-u="mon" maxlength="6" value="${esc(U.mon)}"></label></div>
     <div class="row"><label class="f" style="flex:1" title="Déjalo vacío para que se calcule solo según los rieles">Gabinete: ancho (mm)<input type="number" data-u="gw" data-n="1" min="150" max="2000" placeholder="${tbMMauto(S).w} (auto)" value="${U.gw||''}"></label>
     <label class="f" style="flex:1">Gabinete: alto (mm)<input type="number" data-u="gh" data-n="1" min="150" max="2000" placeholder="${tbMMauto(S).h} (auto)" value="${U.gh||''}"></label></div>
-    <p class="hint" style="margin:0;color:#475569">El factor de demanda es la parte de la potencia instalada que se usa a la vez (0,6–0,8 en vivienda). Cálculo monofásico, cobre con aislamiento PVC.</p>
+    <h3>Cortocircuito, carga y acometida</h3>
+     <div class="row"><label class="f" style="flex:1" title="Dato de la empresa de energía o del cálculo. Sirve para verificar el poder de corte">Cortocircuito disponible (kA)<input type="number" data-u="isc" data-n="1" min="0" max="200" step="0.1" placeholder="sin dato" value="${U.isc||''}"></label>
+     <label class="f" style="flex:1" title="Si no sabes el cortocircuito, se estima con el transformador que alimenta">Transformador (kVA)<input type="number" data-u="trkva" data-n="1" min="0" max="5000" placeholder="opcional" value="${U.trkva||''}"></label>
+     <label class="f" style="flex:1">Z del transformador (%)<input type="number" data-u="trz" data-n="1" min="0" max="15" step="0.1" placeholder="4" value="${U.trz||''}"></label></div>
+     ${tbIscA(U)>0?`<p class="hint" style="margin:0;color:#475569">Cortocircuito que se usa en el cálculo: <b>${r1(tbIscA(U)/1000)} kA</b>${U.isc>0?'':' (estimado con el transformador)'}.</p>`:''}
+     <div class="row"><label class="f" style="flex:1" title="Para la carga de diseño de la NTC 2050 (Art. 220): iluminación y tomas generales a 32 VA/m². Déjalo en blanco si no es vivienda">Área de la vivienda (m²)<input type="number" data-u="area" data-n="1" min="0" max="2000" placeholder="no aplica" value="${U.area||''}"></label>
+     <label class="f" style="flex:1" title="Distancia desde el contador hasta este tablero">Alimentador: largo (m)<input type="number" data-u="lacom" data-n="1" min="0" max="500" placeholder="0" value="${U.lacom||''}"></label></div>
+     <div class="row"><label class="f" style="flex:1">Ubicación del gabinete<select data-u="ubic">${Object.entries(TB_UBIC).map(([k,v])=>`<option value="${k}"${U.ubic===k?' selected':''}>${v[0]} · ${v[1]}</option>`).join('')}</select></label>
+     <label class="f" style="flex:1">Marca de los aparatos<select data-u="marca">${tbSelOpts(TB_MARCAS,U.marca)}</select></label></div>
+     ${tbCo(U.norma)?`<label class="f" style="flex-direction:row;gap:6px;align-items:center" title="Úsalo solo si los breakers y bornes están marcados para 75 °C (hoy es lo común)"><input type="checkbox" data-u="t75"${U.t75?' checked':''}>Terminales de 75 °C (más capacidad del cable)</label>`:''}
+     ${(U.legs||1)>1?`<button class="btn" type="button" id="tbBal">Balancear fases (${U.legs===2?'L1 y L2':'L1, L2 y L3'})</button>`:''}
+     <p class="hint" style="margin:0;color:#475569">El factor de demanda es la parte de la potencia instalada que se usa a la vez (0,6–0,8 en vivienda). Cálculo en cobre; sin circuitos trifásicos de 3 polos.</p>
     <h3>Rieles</h3>
     ${S.rows.map((r,i)=>`<div class="row" style="align-items:center"><span style="flex:1;font-size:14px">Riel ${i+1}</span><select data-r="${r.id}" aria-label="Módulos del riel ${i+1}" style="flex:1">${tbSelOpts([6,8,12,18,24,36],r.mods,v=>v+' módulos')}</select>${S.rows.length>1&&!r.ids.length?`<button class="btn danger" type="button" data-rdel="${r.id}">Quitar</button>`:''}</div>`).join('')}
     <button class="btn" type="button" id="tbRowAdd">+ Agregar riel</button>`;
     tbPanel.innerHTML=o;
     tbPanel.querySelectorAll('[data-m]').forEach(el=>{el.oninput=()=>{S.meta[el.dataset.m]=el.value;};el.onchange=()=>commit();});
-    tbPanel.querySelectorAll('[data-u]').forEach(el=>{const ap=()=>{const k=el.dataset.u,n=el.dataset.n;S.sup[k]=n?(el.value===''?0:num(el.value,S.sup[k]*(+n))/(+n)):el.value;};el.oninput=()=>{ap();tbRenderLive();};const prev=S.sup[el.dataset.u];el.onchange=()=>{ap();const k=el.dataset.u;if(k==='norma'&&prev!==S.sup.norma)tbConvNorma(S);
-      if(k==='sis'){const p=TB_SIS[S.sup.sis];if(p&&p[0]){S.sup.v=p[0];S.sup.vll=p[1];}tbSyncV(S);}
-      if(k==='v'&&prev!==S.sup.v){S.sup.vll=0;S.sup.sis='otro';tbSyncV(S);}tbPanelFor=null;commit();};});
+    tbPanel.querySelectorAll('[data-u]').forEach(el=>{const ap=()=>{const k=el.dataset.u,n=el.dataset.n;S.sup[k]=el.type==='checkbox'?el.checked:n?(el.value===''?0:num(el.value,S.sup[k]*(+n))/(+n)):el.value;};el.oninput=()=>{ap();tbRenderLive();};const prev=S.sup[el.dataset.u];el.onchange=()=>{ap();const k=el.dataset.u;if(k==='norma'&&prev!==S.sup.norma)tbConvNorma(S);
+      if(k==='sis'){const p=TB_SIS[S.sup.sis];if(p&&p[0]){S.sup.v=p[0];S.sup.vll=p[1];}tbSyncV(S);tbLegsSync(S);}
+      if(k==='v'&&prev!==S.sup.v){S.sup.vll=0;S.sup.sis='otro';tbSyncV(S);tbLegsSync(S);}tbPanelFor=null;commit();};});
     tbPanel.querySelectorAll('[data-r]').forEach(el=>el.onchange=()=>{const r=S.rows.find(x=>x.id===el.dataset.r),m=+el.value,used=r.ids.reduce((a,x)=>a+tbMods(tbDev(S,x)),0);if(m<used){toast('Hay aparatos que no caben en un riel tan corto.');tbPanelFor=null;tbRenderPanel();return;}r.mods=m;commit();});
     tbPanel.querySelectorAll('[data-rdel]').forEach(el=>el.onclick=()=>{S.rows=S.rows.filter(x=>x.id!==el.dataset.rdel);commit();});
+    const bl=tbPanel.querySelector('#tbBal');if(bl)bl.onclick=()=>{tbAutoBalance(S);tbPanelFor=null;commit();toast('Fases repartidas según la corriente de cada circuito.');};
     tbPanel.querySelector('#tbRowAdd').onclick=()=>{S.rows.push({id:uid(),mods:S.rows[S.rows.length-1].mods,ids:[]});commit();};
     tbPanel.querySelector('#tbClose').onclick=()=>{tbSel=null;tbRenderEd();tbRenderPanel();};tbRenderLive();return;}
   const d=tbDev(S,sel),rcds=S.devs.filter(x=>x.k==='rcd');
@@ -289,7 +313,8 @@ function tbRenderPanel(){
     const base=S.sup.v,vll=tbVll(base,S.sup);
     o+=`<div class="row"><label class="f" style="flex:1">Polos<select data-f="p" data-n="1" data-rb="1">${tbSelOpts([1,2],d.p,v=>v+'P')}</select></label><label class="f" style="flex:1">Corriente (A)<select data-f="in" data-n="1">${tbSelOpts(tbOpt(tbInList(S.sup.norma),d.in),d.in)}</select></label><label class="f" style="flex:1">Curva<select data-f="c">${tbSelOpts(['B','C','D'],d.c)}</select></label></div>
     <div class="row"><label class="f" style="flex:1">Tensión<select data-f="v" data-n="1"><option value="0"${!d.v?' selected':''}>${base} V (fase–neutro)</option>${vll!==base?`<option value="${vll}"${d.v===vll?' selected':''}>${vll} V (entre fases)</option>`:''}</select></label>
-    <label class="f" style="flex:1">Protegido por<select data-f="up"><option value="">Solo el general</option>${rcds.map(r=>`<option value="${r.id}"${d.up===r.id?' selected':''}>${esc(r.name)} (${r.in} A)</option>`).join('')}</select></label></div>
+    <label class="f" style="flex:1">Protegido por<select data-f="up"><option value="">Solo el general</option>${rcds.map(r=>`<option value="${r.id}"${d.up===r.id?' selected':''}>${esc(r.name)} (${r.in} A${r.ll?' · 240 V':''})</option>`).join('')}</select></label></div>
+    ${tbFaseSel(d)}
     <div class="row"><label class="f" style="flex:1">Poder de corte<select data-f="ka" data-n="1">${tbSelOpts([3,4.5,6,10,15],d.ka,v=>String(v).replace('.',',')+' kA')}</select></label></div>
     <div class="row"><label class="f" style="flex:1;flex-direction:row;gap:6px;align-items:center" title="Baño, lavadero, exterior: se exige diferencial de 30 mA o menos"><input type="checkbox" data-f="hum"${d.hum?' checked':''}>Zona húmeda / exterior</label>${tbCo(S.sup.norma)?`<label class="f" style="flex:1;flex-direction:row;gap:6px;align-items:center" title="Funciona 3 horas o más: el breaker y el cable se calculan al 125 %"><input type="checkbox" data-f="cont"${d.cont?' checked':''}>Carga continua</label>`:''}</div>
     <h3>Cable del circuito</h3>
@@ -301,7 +326,10 @@ function tbRenderPanel(){
     <div class="row"><select id="tbLoadSel" aria-label="Carga para agregar" style="flex:1">${TB_CARGAS.map(c=>`<option>${esc(c.n)}</option>`).join('')}</select><button class="btn" type="button" id="tbLoadAdd">+ Agregar</button></div>`;}
   o+=`<div id="tbChk"></div><h3>Posición</h3>${mv}`;
   tbPanel.innerHTML=o;
-  tbPanel.querySelectorAll('[data-f]').forEach(el=>{const ap=()=>{const f=el.dataset.f;d[f]=el.type==='checkbox'?el.checked:el.dataset.n?num(el.value,d[f]):el.value;};
+  tbPanel.querySelectorAll('[data-f]').forEach(el=>{const ap=()=>{const f=el.dataset.f;d[f]=el.type==='checkbox'?el.checked:el.dataset.n?num(el.value,d[f]):el.value;
+      if(f==='up'&&d.k==='mcb'){const r=tbDev(S,d.up);if(r&&(S.sup.legs||1)>1&&(!r.ll||S.sup.legs>2))d.fa=r.fa;}
+      if(f==='ll'||f==='up')tbPanelFor=null;
+      if(f==='fa'&&d.k==='rcd'&&!d.ll)S.devs.forEach(x=>{if(x.k==='mcb'&&x.up===d.id&&x.p===1)x.fa=d.fa;});};
     el.addEventListener('input',()=>{ap();tbRenderLive();});el.addEventListener('change',()=>{ap();if(el.dataset.rb){if(d.p===2&&!d.v&&false)d.v=0;const ri=S.rows.findIndex(r=>r.ids.includes(d.id)),used=S.rows[ri].ids.reduce((a,x)=>a+tbMods(tbDev(S,x)),0);if(used>S.rows[ri].mods){d.p=1;toast('No cabe un breaker de 2 polos en ese riel.');}tbPanelFor=null;}commit();});});
   tbPanel.querySelectorAll('[data-lf]').forEach(el=>{const row=el.closest('[data-lid]'),l=d.loads.find(x=>x.id===row.dataset.lid),f=el.dataset.lf;
     const ap=()=>{if(f==='on')l.on=el.checked;else if(f==='n')l.n=el.value.slice(0,60);else l[f]=Math.max(f==='q'?1:0,num(el.value,l[f]));};

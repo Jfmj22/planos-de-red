@@ -55,7 +55,8 @@
 <div id="nfAsis" hidden style="display:none;flex-direction:column;gap:10px;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--card)">
 <b style="font-size:14px">Cuéntame qué va a tener el tablero y lo armo</b>
 <label>Norma<select id="asNorma"><option value="co">Colombia (NTC 2050 / RETIE)</option><option value="iec">Internacional (IEC 60364)</option></select></label>
-<label>Sistema eléctrico<select id="asSis"><option value="co240">120/240 V monofásico trifilar (residencial)</option><option value="co208">120/208 V (edificios)</option><option value="co220">127/220 V</option></select></label>
+<label>Sistema eléctrico<select id="asSis"><option value="co240">120/240 V monofásico trifilar (residencial)</option><option value="co208">120/208 V (edificios)</option><option value="co220">127/220 V</option><option value="tri208">120/208 V trifásico (3F + N)</option><option value="tri220">127/220 V trifásico (3F + N)</option></select></label>
+<label>Área de la vivienda en m² (opcional, para la carga de diseño)<input type="number" id="as_area" min="0" max="2000" placeholder="Ej.: 90"></label>
 <p style="margin:0;font-size:13px;color:#475569">¿Cuántas salidas (circuitos) necesitas de cada una?</p>
 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px">
 <label>Iluminación<input type="number" id="as_luz" min="0" max="20" value="2"></label>
@@ -239,6 +240,7 @@
 <script src="js/rack.js"></script>
 <script src="js/rack-panel.js"></script>
 <script src="js/tablero-calculo.js"></script>
+<script src="js/tablero-norma.js"></script>
 <script src="js/tablero.js"></script>
 <script src="js/tablero-sim.js"></script>
 <script src="js/tablero-hoja.js"></script>
