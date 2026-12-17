@@ -73,9 +73,56 @@ function tbAcom(S,dem,main){
   return {I,fase:a[0],neutro:a[0],tierra:g,dvf};}
 /* reparte fases: cada diferencial con sus circuitos es un bloque; se asigna al la fase menos cargada */
 function tbAutoBalance(S){
-  const L=S.sup.legs||1;if(L<2)return false;const R=tbCalc(S),leg=Array(L).fill(0),units=[];
-  R.cir.forEach(c=>{if(c.d.p===2){const [a,b]=L===2?[0,1]:[[0,1],[1,2],[0,2]][c.d.fa%3];leg[a]+=c.I;leg[b]+=c.I;}});
-  R.rcds.forEach(r=>{if(r.d.ll)return;const cs=R.cir.filter(c=>c.rc===r.d&&c.d.p===1);units.push({rcd:r.d,cs:cs.map(c=>c.d),I:cs.reduce((a,c)=>a+c.I,0)});});
-  R.cir.filter(c=>c.d.p===1&&!c.rc).forEach(c=>units.push({rcd:null,cs:[c.d],I:c.I}));
-  units.sort((a,b)=>b.I-a.I).forEach(u=>{let m=0;for(let i=1;i<L;i++)if(leg[i]<leg[m])m=i;leg[m]+=u.I;if(u.rcd)u.rcd.fa=m;u.cs.forEach(d=>{d.fa=m;});});
+  const L=S.sup.legs||1;if(L<2)return false;const R=tbCalc(S),leg=Array(L).fill(0),units=[],pr=L===2?[[0,1]]:[[0,1],[1,2],[0,2]];
+  R.rcds.forEach(r=>{const cs=R.cir.filter(c=>c.rc===r.d);units.push({rcd:r.d,two:!!r.d.ll,cs:cs.map(c=>c.d),I:cs.reduce((a,c)=>a+c.I,0)});});
+  R.cir.filter(c=>!c.rc).forEach(c=>units.push({rcd:null,two:c.d.p===2,cs:[c.d],I:c.I}));
+  units.sort((a,b)=>b.I-a.I).forEach(u=>{
+    if(u.two){let b=0,bm=1e9;pr.forEach((q,k)=>{const t=leg.slice();t[q[0]]+=u.I;t[q[1]]+=u.I;const m=Math.max(...t)*1000+t.reduce((a,x)=>a+x,0)+k*.001;if(m<bm){bm=m;b=k;}});
+      leg[pr[b][0]]+=u.I;leg[pr[b][1]]+=u.I;if(u.rcd)u.rcd.fa=b;u.cs.forEach(d=>{d.fa=b;});}
+    else{let m=0;for(let i=1;i<L;i++)if(leg[i]<leg[m])m=i;leg[m]+=u.I;if(u.rcd)u.rcd.fa=m;u.cs.forEach(d=>{d.fa=m;});}});
   return true;}
+
+/* ---------- tablero existente: se arma desde una tabla (CSV, Excel pegado o texto) ----------
+   columnas: nombre ; polos ; amperios ; curva ; calibre ; largo (m) ; potencia (W) ; fase (opcional) */
+function tbCalibre(txt,nor){
+  const t=String(txt||'').trim().toLowerCase().replace(',','.');if(!t)return 0;
+  const m=t.match(/(\d+(?:\.\d+)?)(?:\s*\/\s*0)?/);if(!m)return 0;
+  const areas=tbAreas(nor);let a=0;
+  if(/mm/.test(t))a=+m[1];
+  else if(/\/0|0\s*awg|aught/.test(t)&&+m[1]===1)a=53.5;
+  else{const g=Math.round(+m[1]),w=TB_AWGX.find(x=>x[0]==='#'+g);if(w)a=w[1];else a=+m[1];}
+  if(!(a>0))return 0;return areas.reduce((b,x)=>Math.abs(x-a)<Math.abs(b-a)?x:b,areas[0]);}
+function tbDesdeCsv(name,inst,text,o){
+  o=o||{};const st=blankTablero(name,inst),co=o.norma!=='iec';st.sup.norma=co?'co':'iec';
+  const sis=TB_SIS[o.sis]?o.sis:'co240',sp=TB_SIS[sis];st.sup.sis=sis;st.sup.v=sp[0];st.sup.vll=sp[1];st.sup.legs=sp[3];
+  st.sup.area=Math.max(0,+o.area||0);st.sup.isc=Math.max(0,+o.isc||0);
+  const nor=st.sup.norma,L=sp[3],lines=String(text||'').split(/\r?\n/).map(l=>l.trim()).filter(Boolean).slice(0,120);
+  const sep=lines.some(l=>l.includes(';'))?';':lines.some(l=>l.includes('\t'))?'\t':',';
+  const rows=lines.map(l=>l.split(sep).map(c=>c.trim().replace(/^"|"$/g,''))).filter(r=>r[0]);
+  if(rows.length&&!/\d/.test(rows[0][1]||'')&&!/\d/.test(rows[0][2]||''))rows.shift();   /* encabezado */
+  const mk=[],bad=[];
+  rows.forEach((r,i)=>{
+    const nm=r[0].slice(0,60),p=/2/.test(r[1]||'')?2:1,w=Math.max(0,parseFloat(String(r[6]||'').replace(/\./g,'').replace(',','.'))||0),
+      cv=['B','C','D'].includes((r[3]||'').toUpperCase())?(r[3]||'').toUpperCase():'C',len=Math.min(500,Math.max(0,parseFloat(String(r[5]||'').replace(',','.'))||10)),
+      mm=tbCalibre(r[4],nor),fa=Math.max(0,Math.min(2,(parseInt(String(r[7]||'').replace(/\D/g,''),10)||1)-1));
+    let In=parseFloat(String(r[2]||'').replace(',','.'))||0;
+    if(!(In>0)){const I=w/(p===2?tbVll(st.sup.v,st.sup):st.sup.v);In=tbInMin(I*1.25,nor)||16;}
+    const lst=tbInList(nor);In=lst.reduce((b,x)=>Math.abs(x-In)<Math.abs(b-In)?x:b,lst[0]);
+    if(!mm)bad.push(`Línea ${i+1} (${nm}): no entendí el calibre; puse el mínimo recomendado, revísalo.`);
+    mk.push({nm,p,In,cv,len,mm,w,fa});});
+  const mkd=(k,fn)=>{const d=tbNewDev(st,k);d.up='';if(fn)fn(d);st.devs.push(d);return d;};
+  const Imax=mk.reduce((a,x)=>a+(x.w/(x.p===2?tbVll(st.sup.v,st.sup):st.sup.v)),0)*st.sup.kd;
+  const lst=co?TB_INCO:TB_IN.concat([125]),main=mkd('main',d=>{d.in=+o.main>0?+o.main:(lst.find(x=>x>=Math.max(Imax,32))||125);});mkd('spd');
+  const grp={n:null,l:null},cn={n:0,l:0};let nl=0;const rc=[];
+  mk.forEach(x=>{const g=x.p===2&&L>1?'l':'n';
+    if(!grp[g]||cn[g]>=(L>2&&g==="n"?3:5)){grp[g]=mkd('rcd',d=>{d.name='Diferencial '+(rc.length+1)+(g==='l'?' (entre fases)':'');d.ma=30;d.ty='A';d.ll=g==='l';d.fa=g==='l'?0:(nl++)%Math.max(L,1);d.in=[25,40,63,80,100,125].find(y=>y>=main.in)||125;});rc.push(grp[g]);cn[g]=0;}
+    const r=grp[g];cn[g]++;
+    const d=mkd('mcb',d=>{d.name=x.nm;d.p=x.p;d.in=x.In;d.c=x.cv;d.len=x.len;d.up=r.id;d.fa=L>1?(x.fa<L?x.fa:r.fa):0;if(L>1&&r.fa!==undefined&&!r.ll)d.fa=r.fa;if(x.p===2)d.v=tbVll(st.sup.v,st.sup);
+      d.loads=x.w>0?[{id:uid(),n:x.nm,w:x.w,q:1,pf:1,on:true}]:[];});
+    const V=x.p===2?tbVll(st.sup.v,st.sup):st.sup.v,I=x.w/V;
+    d.mm=x.mm||tbCableMin(d,I,d.in,V,st.sup.temp,nor)||tbAreas(nor)[1];});
+  /* acomodar en rieles de 18 módulos */
+  st.rows=[{id:uid(),mods:18,ids:[]}];const used=r=>r.ids.reduce((a,id)=>a+tbMods(tbDev(st,id)),0);
+  st.devs.forEach(d=>{let r=st.rows[st.rows.length-1];if(used(r)+tbMods(d)>r.mods){r={id:uid(),mods:18,ids:[]};st.rows.push(r);}r.ids.push(d.id);});
+  const out=normTablero(st);if(L>1&&!rows.some(r=>r[7]))tbAutoBalance(out);out.meta.sub='Tablero existente (datos importados)';
+  return {st:out,bad};}

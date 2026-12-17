@@ -89,7 +89,7 @@ function tbUnifilar(st,R){
   s+=`<g font-size="9" fill="#475569"><text x="14" y="${Y.tab+rows.length*rh+22}" font-weight="700">Simbología:</text><text x="78" y="${Y.tab+rows.length*rh+22}">× interruptor termomagnético · círculo con IΔ = diferencial · kWh = medidor · // = conductores (fase+neutro) · ${tbCo(st.sup.norma)?'verde = tierra · Cu = cobre THHN':'verde/amarillo = tierra · Cu = cobre PVC'}</text></g>`;
   return {s,w:W,h:Y.tab+rows.length*rh+34};}
 function tbSheetPages(){
-  const st=S,M=st.meta,R=tbCalc(st),G=R.gen,mem=tbMemoria(R),B=tbBom(st),TOT=5,pages=[];
+  const st=S,M=st.meta,R=tbCalc(st),G=R.gen,mem=tbMemoria(R),B=tbBom(st),TOT=7,pages=[],L=st.sup.legs||1;
   /* 1. portada y frente */
   {const {W,H}=tbDims(st),pw=780,ph=800,k=Math.min(pw/W,ph/H,1.1);
    let b=`<text x="64" y="150" font-size="12" font-weight="700" fill="#2563eb" letter-spacing="1.2">PROYECTO DE TABLERO ELÉCTRICO</text><text x="64" y="196" font-size="40" font-weight="700" fill="#0f172a">${esc(tbCut(M.proj||M.title,34))}</text><text x="64" y="226" font-size="17" fill="#475569">${esc(M.sub)}</text>`;
@@ -97,7 +97,7 @@ function tbSheetPages(){
    b+=kv(64,290,'PREPARADO PARA',M.inst)+kv(64,350,'DIRECCIÓN',M.dir)+kv(64,410,'RESPONSABLE TÉCNICO',M.elab)+kv(64,470,'FECHA',M.fecha);
    const kp=[[R.cir.length,'Circuitos'],[fm(G.P)+' W','Potencia instalada'],[fm(G.Pd)+' W','Demanda ('+Math.round(st.sup.kd*100)+' %)'],[G.d?G.d.in+' A':'—','Interruptor general'],[R.bad?R.bad+' problema(s)':R.warn?R.warn+' aviso(s)':'Todo en orden','Revisión del diseño']];
    kp.forEach((q,i)=>{const x=64+(i%2)*250,y=530+Math.floor(i/2)*98;b+=`<rect x="${x}" y="${y}" width="236" height="84" rx="10" fill="#f1f5f9" stroke="#cbd5e1"/><text x="${x+16}" y="${y+40}" font-size="22" font-weight="700" fill="${i===4?(R.bad?'#b91c1c':R.warn?'#b45309':'#15803d'):'#0f172a'}">${esc(String(q[0]))}</text><text x="${x+16}" y="${y+62}" font-size="11.5" fill="#475569">${q[1]}</text>`;});
-   b+=`<text x="64" y="870" font-size="10" font-weight="700" fill="#64748b" letter-spacing="1">CONTENIDO</text>`;['1 Portada y frente del tablero','2 Esquema unifilar y cuadro de cargas','3 Memoria de cálculo','4 Lista de materiales','5 Inspección y acta de entrega'].forEach((t,i)=>{b+=`<text x="64" y="${892+i*21}" font-size="13" fill="#0f172a">${t}</text>`;});
+   b+=`<text x="64" y="870" font-size="10" font-weight="700" fill="#64748b" letter-spacing="1">CONTENIDO</text>`;['1 Portada y frente del tablero','2 Esquema unifilar y cuadro de cargas','3 Memoria de cálculo','4 Cortocircuito, carga de diseño y acometida','5 Lista de materiales','6 Directorio de circuitos y documentación','7 Inspección, ensayos y acta de entrega'].forEach((t,i)=>{b+=`<text x="64" y="${850+i*20}" font-size="13" fill="#0f172a">${t}</text>`;});
    b+=`<rect x="810" y="100" width="${pw+20}" height="860" rx="14" fill="#fff" stroke="#cbd5e1"/><g transform="translate(${810+10+(pw-W*k)/2} ${100+(860-H*k)/2}) scale(${k})">${tbFront(st)}</g>`;
    pages.push(tbPageWrap(M,1,TOT,'Portada','<rect x="0" y="0" width="0" height="0"/>'+b,'Frente del tablero'));}
   /* 2. unifilar con cuadro alineado */
@@ -110,22 +110,38 @@ function tbSheetPages(){
    b+=`<text x="64" y="${y}" font-size="13" font-weight="700" fill="#0f172a">Interruptor general</text><text x="64" y="${y+22}" font-size="12.5" fill="#0f172a">Potencia instalada ${fm(G.P)} W · con demanda ${fm(G.Pd)} W · corriente de demanda ${r1(G.Id)} A ${G.d?(G.Id<=G.d.in?'≤':'>')+' '+G.d.in+' A (general)':''}</text>`;y+=56;
    const al=R.alerts.filter(a=>a.k!=='info').slice(0,9);b+=`<text x="64" y="${y}" font-size="13" font-weight="700" fill="${al.length?'#991b1b':'#166534'}">${al.length?'Observaciones':'Sin observaciones: el diseño cumple los criterios revisados.'}</text>`;
    al.forEach((a,i)=>{b+=`<text x="64" y="${y+22+i*20}" font-size="12" fill="#0f172a">• ${esc(tbCut(a.w+': '+a.t,205))}</text>`;});
-   b+=`<text x="64" y="980" font-size="10.5" fill="#64748b">${tbCo(st.sup.norma)?'Iz según NTC 2050 Tabla 310.15(B)(16), cobre THHN/THWN a 60 °C, × factor de temperatura y agrupamiento; carga continua al 125 %. Colores RETIE: fase negro/rojo, neutro blanco, tierra verde.':'Iz según IEC 60364-5-52 (cobre PVC, 2 conductores cargados) × factor de temperatura × factor de agrupamiento.'} Prediseño sin cortocircuito ni selectividad: validar con RETIE / NTC 2050 y un profesional habilitado.</text>`;
+   b+=`<text x="64" y="980" font-size="10.5" fill="#64748b">${tbCo(st.sup.norma)?'Iz según NTC 2050 Tabla 310.15(B)(16), cobre THHN/THWN a 60 °C, × factor de temperatura y agrupamiento; carga continua al 125 %. Colores RETIE: fase negro/rojo, neutro blanco, tierra verde.':'Iz según IEC 60364-5-52 (cobre PVC, 2 conductores cargados) × factor de temperatura × factor de agrupamiento.'} Prediseño: la verificación de cortocircuito está en la página 4. Validar con RETIE / NTC 2050 y un profesional habilitado.</text>`;
    pages.push(tbPageWrap(M,3,TOT,'Memoria de cálculo',b));}
-  /* 4. materiales */
+  /* 4. cortocircuito, carga de diseño y acometida */
+  {const I=tbIscA(st.sup),dm=R.dem,ac=R.acom,L=st.sup.legs||1;let b=`<text x="64" y="118" font-size="22" font-weight="700" fill="#0f172a">Cortocircuito, carga de diseño y acometida</text>`,y=150;
+   if(dm){const t=tbTabla(64,y,[{h:'CARGA DE DISEÑO (NTC 2050, ART. 220)',w:1000},{h:'VA',w:200,al:'end'},{h:'ARTÍCULO',w:220}],dm.rows.map(r=>[r[0],fm(r[1]),r[2]]).concat([['Carga de diseño total  ·  corriente '+r1(dm.I)+' A  ·  general mínimo '+dm.main+' A',fm(dm.VA),'']]),{rh:25});b+=t.s;y+=t.h+22;}
+   if(ac){b+=`<text x="64" y="${y}" font-size="13" font-weight="700" fill="#0f172a">Acometida y puesta a tierra</text><text x="64" y="${y+22}" font-size="12.5" fill="#0f172a">Fase y neutro #${ac.fase.replace('#','')} AWG Cu 75 °C (${L>2?'3F+N':L===2?'2F+N':'F+N'}) · tierra de equipos #${ac.tierra.replace('#','')} AWG${ac.dvf!=null?' · caída en el alimentador '+fx(ac.dvf,1)+' %':''} · la resistencia de puesta a tierra se mide en obra (ver acta).</text>`;y+=50;}
+   if(R.fas&&R.fas.L>1)b+=`<text x="64" y="${y}" font-size="12.5" fill="#0f172a">Corriente por fase: ${R.fas.leg.map((v,i)=>'L'+(i+1)+' '+r1(v)+' A').join(' · ')} · neutro ${r1(R.fas.n)} A.</text>`,y+=34;
+   const rows=R.cir.slice(0,16).map(c=>[c.tag+' '+c.d.name,String(c.d.ka).replace('.',',')+' kA',c.imin?fm(c.imin)+' A':'—',c.ims?fm(c.ims)+' A':'—',I&&c.d.ka*1000<I?'Poder de corte corto':(c.imin&&c.ims&&c.imin<c.ims?'Puede no disparar':'Cumple')]);
+   b+=tbTabla(64,y,[{h:'CORTOCIRCUITO  ·  CIRCUITO',w:560},{h:'PODER DE CORTE',w:200},{h:'Icc MÍN. AL FINAL',w:260},{h:'DISPARO MAGNÉTICO',w:260},{h:'RESULTADO',w:220}],rows,{rh:25}).s;
+   b+=`<text x="64" y="980" font-size="10.5" fill="#64748b">${I?'Cortocircuito disponible '+r1(I/1000)+' kA (dato del proyecto'+(st.sup.isc>0?'':' estimado con el transformador')+').':'Sin dato de cortocircuito disponible: pídelo a la empresa de energía o calcúlalo con el transformador.'} Valores de prediseño: validar con un profesional habilitado.</text>`;
+   pages.push(tbPageWrap(M,4,TOT,'Cortocircuito, carga de diseño y acometida',b));}
+  /* 5. materiales */
   {const cols=[{h:'ÍTEM',w:60},{h:'DESCRIPCIÓN',w:760},{h:'CANT.',w:160,al:'end'},{h:'PRECIO UNIT.',w:200,al:'end'},{h:'TOTAL',w:220,al:'end'}];let tot=0;
    const rows=B.map((r,i)=>{const p=st.prices[r.k]||0;tot+=p*r.q;return [String(i+1),r.d,r.q+' '+r.u,p?st.sup.mon+' '+fm(p,2):'—',p?st.sup.mon+' '+fm(p*r.q,2):'—'];});
    rows.push(['','Total general','','',st.sup.mon+' '+fm(tot,2)]);rows[rows.length-1].b=true;rows[rows.length-1].hl=true;
    let b=`<text x="64" y="118" font-size="22" font-weight="700" fill="#0f172a">Lista de materiales</text><text x="64" y="142" font-size="12.5" fill="#475569">Cables por estimación del recorrido de cada circuito (fase + neutro + tierra). Los precios son los que escribiste en el proyecto.</text>`;
-   b+=tbTabla(64,164,cols,rows.slice(0,28),{rh:26}).s;pages.push(tbPageWrap(M,4,TOT,'Lista de materiales',b));}
-  /* 5. inspección y acta */
-  {const items=['Apriete de bornes y conexiones del tablero','Continuidad del conductor de protección (tierra)','Resistencia de aislamiento entre fases, neutro y tierra','Polaridad correcta en tomacorrientes y breakers','Prueba del diferencial con su botón T','Prueba del diferencial con equipo (tiempo y corriente de disparo)','Identificación de circuitos en el tablero (rótulos)','Calibre de cables y breakers según esta memoria','Orden, tapas ciegas y cierre del tablero'];
-   let b=`<text x="64" y="118" font-size="22" font-weight="700" fill="#0f172a">Inspección y ensayos</text>`;
-   b+=tbTabla(64,140,[{h:'VERIFICACIÓN',w:1080},{h:'CUMPLE',w:110},{h:'NO CUMPLE',w:110},{h:'OBSERVACIÓN',w:300}],items.map(t=>[t,'☐','☐','']),{rh:30}).s;
-   const y=140+30*(items.length+1)+50;b+=`<text x="64" y="${y}" font-size="22" font-weight="700" fill="#0f172a">Acta de entrega</text><text x="64" y="${y+28}" font-size="13" fill="#0f172a">Se entrega a ${esc(M.inst||'__________________')} el tablero eléctrico de ${esc(M.dir||'__________________')}, instalado según este proyecto, con ${R.cir.length} circuito${R.cir.length===1?'':'s'} y ${fm(G.P)} W instalados.</text>`;
-   [[64,'Entrega (instalador)',M.elab],[600,'Recibe (cliente)',M.inst]].forEach(([x,t,n])=>{b+=`<line x1="${x}" y1="${y+120}" x2="${x+420}" y2="${y+120}" stroke="#0f172a"/><text x="${x}" y="${y+140}" font-size="12" font-weight="600" fill="#0f172a">${t}</text><text x="${x}" y="${y+158}" font-size="12" fill="#475569">${esc(n||'Nombre y firma')}</text>`;});
-   b+=`<text x="1100" y="${y+140}" font-size="12" font-weight="600" fill="#0f172a">Fecha de entrega</text><line x1="1100" y1="${y+120}" x2="1400" y2="${y+120}" stroke="#0f172a"/>`;
-   pages.push(tbPageWrap(M,5,TOT,'Inspección y acta de entrega',b));}
+   b+=tbTabla(64,164,cols,rows.slice(0,28),{rh:26}).s;pages.push(tbPageWrap(M,5,TOT,'Lista de materiales',b));}
+  /* 6. directorio de circuitos y documentación */
+  {let b=`<text x="64" y="118" font-size="22" font-weight="700" fill="#0f172a">Directorio de circuitos (para pegar en la puerta del tablero)</text>`;
+   b+=tbTabla(64,140,[{h:'N.º',w:80},{h:'CIRCUITO',w:520},{h:'FASE',w:140},{h:'BREAKER',w:200},{h:'CABLE',w:200},{h:'DIFERENCIAL',w:300}],R.cir.slice(0,22).map(c=>[c.tag,c.d.name,L>1?tbFaseNom(L,c.d.fa,c.d.p):'—',c.d.p+'P '+c.d.c+c.d.in+' A',tbLab(c.d.mm,st.sup.norma),c.rc?R.rcds.find(r=>r.d===c.rc).tag:'—']),{rh:26}).s;
+   const y=140+26*(Math.min(R.cir.length,22)+1)+44;
+   b+=`<text x="64" y="${y}" font-size="16" font-weight="700" fill="#0f172a">Documentación para la entrega (verifica lo que exige el RETIE vigente)</text>`;
+   ['Declaración de cumplimiento del RETIE firmada por el instalador','Dictamen de inspección (cuando aplique) por organismo acreditado','Matrícula profesional del responsable (técnico/ingeniero electricista) y copia','Memoria de cálculo y planos (este documento) firmados','Certificados de conformidad de los productos (breakers, diferenciales, cables)','Medición de la resistencia de puesta a tierra y de aislamiento (acta página 7)','Rotulado de circuitos y señalización de riesgo eléctrico en el gabinete'].forEach((t,i)=>{b+=`<text x="80" y="${y+30+i*26}" font-size="13" fill="#0f172a">☐  ${t}</text>`;});
+   pages.push(tbPageWrap(M,6,TOT,'Directorio de circuitos y documentación',b));}
+  /* 7. inspección y acta */
+  {const items=['Apriete de bornes y conexiones del tablero','Continuidad del conductor de protección (tierra)','Resistencia de aislamiento fase–neutro–tierra (Ω / MΩ)','Resistencia de puesta a tierra (Ω)','Polaridad correcta en tomacorrientes y breakers','Prueba del diferencial con su botón T','Disparo del diferencial con equipo (mA y ms)','Tensión medida en el tablero (V) y balance de fases','Identificación de circuitos en el tablero (rótulos)','Calibre de cables y breakers según esta memoria','Orden, tapas ciegas y cierre del tablero'];
+   let b=`<text x="64" y="118" font-size="22" font-weight="700" fill="#0f172a">Inspección, ensayos y acta</text>`;
+   b+=tbTabla(64,140,[{h:'VERIFICACIÓN',w:760},{h:'VALOR MEDIDO',w:240},{h:'CUMPLE',w:100},{h:'NO CUMPLE',w:110},{h:'OBSERVACIÓN',w:290}],items.map(t=>[t,'','☐','☐','']),{rh:28}).s;
+   const y=140+28*(items.length+1)+44;b+=`<text x="64" y="${y}" font-size="20" font-weight="700" fill="#0f172a">Acta de entrega</text><text x="64" y="${y+26}" font-size="13" fill="#0f172a">Se entrega a ${esc(M.inst||'__________________')} el tablero eléctrico de ${esc(M.dir||'__________________')}, instalado según este proyecto, con ${R.cir.length} circuito${R.cir.length===1?'':'s'} y ${fm(G.P)} W instalados.</text>`;
+   [[64,'Entrega (instalador)',M.elab],[600,'Recibe (cliente)',M.inst]].forEach(([x,t,n])=>{b+=`<line x1="${x}" y1="${y+100}" x2="${x+420}" y2="${y+100}" stroke="#0f172a"/><text x="${x}" y="${y+120}" font-size="12" font-weight="600" fill="#0f172a">${t}</text><text x="${x}" y="${y+138}" font-size="12" fill="#475569">${esc(n||'Nombre y firma')}</text>`;});
+   b+=`<text x="1100" y="${y+120}" font-size="12" font-weight="600" fill="#0f172a">Fecha de entrega</text><line x1="1100" y1="${y+100}" x2="1400" y2="${y+100}" stroke="#0f172a"/>`;
+   pages.push(tbPageWrap(M,7,TOT,'Inspección, ensayos y acta de entrega',b));}
   return pages;}
 
 /* botones de descarga del resumen: usan los mismos del plano */

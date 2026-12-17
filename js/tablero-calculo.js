@@ -138,15 +138,16 @@ function tbOrden(S){const out=[];for(const r of S.rows)for(const id of r.ids){co
 /* lista de materiales: [{k, d, q, u}] con precio opcional guardado en S.prices[k] */
 function tbBom(S){
   const rows=[],add=(k,d,q,u)=>{const r=rows.find(x=>x.k===k);if(r)r.q+=q;else rows.push({k,d,q,u:u||'u'});};
-  {const m=Math.max(...S.rows.map(r=>r.mods));add('gab',`Gabinete de distribución ${S.sup.gw||S.sup.gh?'':'(medidas aprox.) '}${S.sup.gw||m*18+94}×${S.sup.gh||S.rows.length*125+143} mm · ${S.rows.length} fila${S.rows.length>1?'s':''} (${S.rows.map(r=>r.mods).join('+')} módulos)`,1);}
+  const mk=S.sup.marca&&S.sup.marca!=='Genérica'?' '+S.sup.marca:'',ub=(typeof TB_UBIC!=='undefined'&&TB_UBIC[S.sup.ubic])||['','IP41'],L=S.sup.legs||1;
+  {const m=Math.max(...S.rows.map(r=>r.mods));add('gab',`Gabinete de distribución ${S.sup.gw||S.sup.gh?'':'(medidas aprox.) '}${S.sup.gw||m*18+94}×${S.sup.gh||S.rows.length*125+143} mm · ${S.rows.length} fila${S.rows.length>1?'s':''} (${S.rows.map(r=>r.mods).join('+')} módulos) · ${ub[1]}${ub[0]?' ('+ub[0].toLowerCase()+')':''}`,1);}
   add('riel','Riel DIN 35 mm',S.rows.length);
   for(const d of tbOrden(S)){
-    if(d.k==='main')add('main'+d.in,`Interruptor general 2P ${d.in} A`,1);
-    else if(d.k==='rcd')add('rcd'+d.in+'-'+d.ma+d.ty,`Interruptor diferencial 2P ${d.in} A / ${d.ma} mA tipo ${d.ty}`,1);
-    else if(d.k==='spd')add('spd','Protector de sobretensión 1P+N',1);
-    else if(d.k==='mcb')add('mcb'+d.p+d.c+d.in+'-'+d.ka,`Interruptor termomagnético ${d.p}P ${d.c}${d.in} · ${String(d.ka).replace('.',',')} kA`,1);}
+    if(d.k==='main')add('main'+d.in,`Interruptor general ${L>2?'4P (3F+N)':'2P'} ${d.in} A${mk}`,1);
+    else if(d.k==='rcd')add('rcd'+d.in+'-'+d.ma+d.ty,`Interruptor diferencial 2P ${d.in} A / ${d.ma} mA tipo ${d.ty}${mk}`,1);
+    else if(d.k==='spd'){add('spd','Protector de sobretensión 1P+N, clase II'+mk,1);add('spdb','Interruptor de respaldo del protector de sobretensión 2P 40 A (si el fabricante lo pide)',1);}
+    else if(d.k==='mcb')add('mcb'+d.p+d.c+d.in+'-'+d.ka,`Interruptor termomagnético ${d.p}P ${d.c}${d.in} · ${String(d.ka).replace('.',',')} kA${mk}`,1);}
   const cs=S.devs.filter(d=>d.k==='mcb');
   if(cs.length){const co=tbCo(S.sup.norma);add('bn','Barra / borne de neutro'+(co?' (blanco)':''),cs.length);add('bt','Barra / borne de tierra'+(co?' (verde)':' (verde-amarillo)'),cs.length);}
   const cab={};cs.forEach(d=>{cab[d.mm]=(cab[d.mm]||0)+(d.len||0)*3;});
-  Object.keys(cab).map(Number).sort((a,b)=>a-b).forEach(mm=>add('cab'+mm,tbCo(S.sup.norma)?`Cable THHN/THWN ${tbLab(mm,'co')} (fase negra/roja + neutro blanco + tierra verde)`:`Cable ${tbLab(mm)} (fase + neutro + tierra)`,Math.ceil(cab[mm]),'m'));
+  Object.keys(cab).map(Number).sort((a,b)=>a-b).forEach(mm=>add('cab'+mm,tbCo(S.sup.norma)?`Cable THHN/THWN ${tbLab(mm,'co')} (fase${L>2?' amarilla/azul/roja':' negra/roja'} + neutro blanco + tierra verde)`:`Cable ${tbLab(mm)} (fase + neutro + tierra)`,Math.ceil(cab[mm]),'m'));
   return rows;}

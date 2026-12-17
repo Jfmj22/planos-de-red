@@ -53,3 +53,10 @@
 - Simulador: corriente animada en los bornes (azul normal, ámbar cerca del límite, rojo sobrecarga) y chispazo en aparatos disparados o con falla. No calcula cortocircuito ni selectividad.
 - Sistema eléctrico (`sup.sis`, `sup.vll`): 120/240, 120/208, 127/220 u otro; cambia la tensión de los circuitos de 2 polos.
 - Asistente al crear un tablero (`tbAsistente`): pregunta norma, sistema y cuántas salidas de cada tipo; arma diferenciales, breakers y cables solos, y la persona revisa y ajusta.
+
+### Tablero: paquete "profesional" (dic 2026)
+- `js/tablero-norma.js` (se carga después de calculo): `tbCirExtra`/`tbGenExtra` (poder de corte vs `sup.isc`/transformador, Icc mínima vs disparo magnético B5/C10/D20, arranque de motores `ar`, desbalance de fases, selectividad 1,6, peine 63 A, reserva de espacio, caída total alimentador+circuito), `tbDemanda` (NTC 2050 Art. 220), `tbAcom` (acometida y tierra), `tbAutoBalance`, `tbDesdeCsv` (tablero existente).
+- Fases: `sup.legs` (1/2/3, sale de `TB_SIS[sis][3]`), cada aparato `fa` (0..2) y diferencial `ll` (entre fases, para 2P). Colores de fase RETIE por `tbFaseCol`. Terminales 75 °C (`sup.t75`), ubicación/IP (`sup.ubic`), marca (`sup.marca`).
+- Resumen: tarjetas de fases, cortocircuito, carga de diseño, acometida y botón CSV (Excel, `;` + BOM). PDF de 7 hojas (cortocircuito/carga de diseño, directorio de circuitos, lista RETIE, acta con valores medidos).
+- Nuevo proyecto → "Tablero existente": pega/sube líneas `nombre;polos;amperios;curva;calibre;largo;potencia;fase`.
+- No hecho: circuitos trifásicos de 3 polos, tablas de selectividad por fabricante, exportar DXF/DWG, reconocer foto del tablero.

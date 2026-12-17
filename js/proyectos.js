@@ -101,12 +101,13 @@ $('#pgrid').addEventListener('click',async e=>{
     const id=del.dataset.del,it0=store.items.get(id),bref=it0&&((itemState(it0)||{}).bg||{}).ref;try{await storeRemove(id);if(bref)bgGc(bref);if(curId===id)curId=null;renderHome();status('Proyecto eliminado');}catch(er){status('No se pudo eliminar el proyecto');}}
 });
 function fillTpl(){const k=$('#nfKind').value,same=[...store.items.entries()].filter(([,it])=>{const s=itemState(it);return s&&(s.kind==='rack'||s.kind==='tablero'?s.kind:'plano')===k;});
-  $('#nfTpl').innerHTML=(k==='tablero'?'<option value="__asis">Asistente: lo armo con mis salidas (recomendado)</option><option value="__ej">Ejemplo: departamento con 9 circuitos</option><option value="">Tablero en blanco (general y diferencial)</option>':k==='rack'?'<option value="__ej">Ejemplo: MikroTik + switches + patch panel</option><option value="">Rack en blanco (solo el router)</option>':'<option value="__ej">Ejemplo: colegio con 2 pisos, racks y access points</option><option value="">Plano en blanco</option>')+same.map(([id,it])=>`<option value="${esc(id)}">Copia de: ${esc(it.name||'Proyecto')}</option>`).join('');}
+  $('#nfTpl').innerHTML=(k==='tablero'?'<option value="__asis">Asistente: lo armo con mis salidas (recomendado)</option><option value="__csv">Tablero existente: pego o subo mi lista de circuitos</option><option value="__ej">Ejemplo: departamento con 9 circuitos</option><option value="">Tablero en blanco (general y diferencial)</option>':k==='rack'?'<option value="__ej">Ejemplo: MikroTik + switches + patch panel</option><option value="">Rack en blanco (solo el router)</option>':'<option value="__ej">Ejemplo: colegio con 2 pisos, racks y access points</option><option value="">Plano en blanco</option>')+same.map(([id,it])=>`<option value="${esc(id)}">Copia de: ${esc(it.name||'Proyecto')}</option>`).join('');}
 function openNew(){
   $('#nfName').value='';$('#nfInst').value='';$('#nfMsg').textContent='';fillTpl();asShow();
   $('#modal').hidden=false;$('#nfName').focus();
 }
-function asShow(){const a=$('#nfAsis'),on=$('#nfKind').value==='tablero'&&$('#nfTpl').value==='__asis';a.hidden=!on;a.style.display=on?'flex':'none';}
+function asShow(){const a=$('#nfAsis'),on=$('#nfKind').value==='tablero'&&$('#nfTpl').value==='__asis',c=$('#nfCsv'),oc=$('#nfKind').value==='tablero'&&$('#nfTpl').value==='__csv';a.hidden=!on;a.style.display=on?'flex':'none';c.hidden=!oc;c.style.display=oc?'flex':'none';}
+$('#csFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{$('#csTxt').value=String(r.result).slice(0,60000);};r.readAsText(f);};
 $('#nfKind').addEventListener('change',()=>{fillTpl();asShow();});$('#nfTpl').addEventListener('change',asShow);
 $('#newP').onclick=openNew;
 $('#nfCancel').onclick=()=>{$('#modal').hidden=true;};
@@ -116,6 +117,8 @@ $('#mForm').addEventListener('submit',async e=>{e.preventDefault();
   const name=$('#nfName').value.trim(),inst=$('#nfInst').value.trim(),tpl=$('#nfTpl').value;if(!name){$('#nfName').focus();return;}
   const kind=$('#nfKind').value;let st;
   if(tpl==='__asis'&&kind==='tablero'){const g=k=>+$('#as_'+k).value||0;st=tbAsistente(name,inst,{norma:$('#asNorma').value,sis:$('#asSis').value,area:+$('#as_area').value||0,luz:g('luz'),tom:g('tom'),coc:g('coc'),hum:g('hum'),lav:g('lav'),duc:g('duc'),hor:g('hor'),aac:g('aac'),veh:g('veh'),bom:g('bom'),res:g('res'),nev:g('nev')});}
+  else if(tpl==='__csv'&&kind==='tablero'){const R0=tbDesdeCsv(name,inst,$('#csTxt').value,{norma:$('#csNorma').value,sis:$('#csSis').value,main:+$('#csMain').value||0,isc:+$('#csIsc').value||0});
+    if(!R0.st.devs.some(d=>d.k==='mcb')){$('#nfMsg').textContent='No encontré circuitos en el texto. Revisa el formato (una línea por circuito).';return;}st=R0.st;if(R0.bad.length)toast(R0.bad[0]);}
   else if(tpl==='__ej'&&kind==='plano'){const d=defaults0();const now=new Date(),MM=['Ene.','Feb.','Mar.','Abr.','May.','Jun.','Jul.','Ago.','Sep.','Oct.','Nov.','Dic.'];d.meta={...META0,proj:name,inst:inst,fecha:MM[now.getMonth()]+' '+now.getFullYear()};st=norm(d);}
   else if(tpl==='__ej'&&kind==='tablero'){st=tbExample();st.meta.proj=name;st.meta.inst=inst||st.meta.inst;}
   else if(tpl==='__ej'){st=rackExample();st.meta.proj=name;st.meta.inst=inst;const now=new Date(),MM=['Ene.','Feb.','Mar.','Abr.','May.','Jun.','Jul.','Ago.','Sep.','Oct.','Nov.','Dic.'];st.meta.fecha=MM[now.getMonth()]+' '+now.getFullYear();}
