@@ -36,9 +36,9 @@ const TB_TIPOS=[
   {id:'nev',n:'Nevera (toma dedicada)',p:1,in:10,c:'C',mm:2.5,len:10,loads:[['Nevera',1]]},
   {id:'lav',n:'Lavadora',p:1,in:16,c:'C',mm:2.5,len:10,loads:[['Lavadora',1]]},
   {id:'hor',n:'Horno eléctrico',p:2,in:25,c:'C',mm:4,len:10,ll:1,loads:[['Horno eléctrico',1]]},
-  {id:'duc',n:'Ducha eléctrica',p:2,in:32,c:'C',mm:6,len:8,ll:1,loads:[['Ducha eléctrica',1]]},
+  {id:'duc',hum:1,n:'Ducha eléctrica',p:2,in:32,c:'C',mm:6,len:8,ll:1,loads:[['Ducha eléctrica',1]]},
   {id:'aac',n:'Aire acondicionado',p:1,in:16,c:'C',mm:2.5,len:12,loads:[['Aire acondicionado 12000 BTU',1]]},
-  {id:'hum',n:'Baño y zona húmeda',p:1,in:20,c:'C',mm:2.5,len:12,loads:[['Toma de uso general (180 VA)',4]]},
+  {id:'hum',hum:1,n:'Baño y zona húmeda',p:1,in:20,c:'C',mm:2.5,len:12,loads:[['Toma de uso general (180 VA)',4]]},
   {id:'veh',n:'Cargador de carro eléctrico',p:2,in:32,c:'C',mm:6,len:15,ll:1,loads:[['Cargador de carro eléctrico',1]]},
   {id:'bom',n:'Bomba de agua',p:1,in:16,c:'C',mm:2.5,len:15,loads:[['Bomba de agua',1]]},
   {id:'vac',n:'Circuito vacío',p:1,in:16,c:'C',mm:2.5,len:10,loads:[]}];
@@ -92,12 +92,13 @@ function tbCalc(S,ex){
     const v=d.v||V,ls=d.loads.concat((ex.extra&&ex.extra[d.id])||[]),{P,I}=tbCorriente(ls,v,ex.ld,ex.all===undefined?!ex.ld:ex.all),Pi=tbCorriente(ls,v,null,true).P;
     const co=tbCo(S.sup.norma),Ie=co&&d.cont?I*1.25:I,cab=tbLab(d.mm,S.sup.norma),Iz=tbIz(d.mm,d.m,temp,d.g,S.sup.norma),dv=tbDV(d,I,v),rc=d.up&&rcds.find(r=>r.id===d.up)||null,msgs=[];
     const ratio=d.in?I/d.in:0,uso=Iz?I/Iz:0;
-    if(!ls.length)msgs.push({k:'info',t:'Todavía no tiene cargas conectadas.'});
+    if(!ls.length)msgs.push(/vac[ií]o|reserva/i.test(d.name)?{k:'info',t:'Circuito de reserva sin cargas.'}:{k:'warn',t:'Indica la potencia de la carga para calcular corriente y caída de tensión: agrega una carga abajo.'});
     const lim=co?tbLimCo(d.mm,Iz):Iz,cm=tbCableMin({...d},Math.max(Ie,0),d.in,v,temp,S.sup.norma),cmt=cm?tbLab(cm,S.sup.norma):'uno más grueso';
-    if(Iz&&d.in>lim)msgs.push({k:'bad',t:co?`El breaker de ${d.in} A es mayor que lo que permite el cable ${cab} (${r1(Iz)} A; máx. ${lim} A de protección según NTC 2050 240.4). Usa un breaker de ${tbInMax(lim,S.sup.norma)} A o menos, o un cable ${cmt}.`:`El breaker de ${d.in} A es mayor que lo que aguanta el cable de ${cab} (${r1(Iz)} A). Si hay sobrecarga, el cable se calienta antes de que el breaker dispare. Usa un breaker de ${tbInMax(Iz)} A o menos, o un cable de ${cmt}.`});
+    if(Iz&&d.in>lim)msgs.push({k:'bad',t:co?`El cable ${cab} admite solo ${r1(Iz)} A (ya corregido por temperatura y agrupamiento) y permite un breaker de ${lim} A como máximo (NTC 2050 240.4); el interruptor es de ${d.in} A. Aumenta la sección (${cmt}) o usa un breaker de ${tbInMax(lim,S.sup.norma)} A o menos.`:`El cable de ${cab} admite solo ${r1(Iz)} A (ya corregido por temperatura y agrupamiento), menos que el interruptor de ${d.in} A: si hay sobrecarga se calienta antes de que el breaker dispare. Aumenta la sección (${cmt}) o usa un breaker de ${tbInMax(Iz)} A o menos.`});
     if(Iz&&Ie>Iz)msgs.push({k:'bad',t:`La carga${Ie>I?' continua (×125 %)':''} (${r1(Ie)} A) pasa de lo que soporta el cable (${r1(Iz)} A): se sobrecalienta.`});
     if(co&&d.cont&&d.in<Ie&&d.in>=I)msgs.push({k:'warn',t:`Carga continua (3 h o más): el breaker debe ser de al menos ${r1(Ie)} A (125 % de ${r1(I)} A).`});
-    if(co&&/ba[ñn]o|ducha|cocina|lavader|exterior|garaj|terraza|patio/i.test(d.name)&&!(rc&&rc.ma<=5))msgs.push({k:'info',t:'Zona húmeda: la NTC 2050 (210.8) pide protección GFCI/diferencial en estas tomas. Verifica con el reglamento vigente.'});
+    if(d.hum){if(!rc||rc.ma>30)msgs.push({k:'bad',t:'Zona húmeda o exterior: debe estar protegido por un diferencial de 30 mA o menos.'});}
+    else if(co&&/ba[ñn]o|ducha|cocina|lavader|exterior|garaj|terraza|patio/i.test(d.name)&&!(rc&&rc.ma<=30))msgs.push({k:'info',t:'Parece zona húmeda: la NTC 2050 (210.8) pide protección GFCI/diferencial en estas tomas. Márcalo como "Zona húmeda / exterior" para que se verifique.'});
     if(I>d.in*1.13)msgs.push({k:'bad',t:`La carga (${r1(I)} A) es mayor que el breaker de ${d.in} A: va a disparar (${tbTrip(ratio,d.c).txt}).`});
     else if(I>d.in)msgs.push({k:'warn',t:`La carga (${r1(I)} A) supera los ${d.in} A del breaker; aún no dispara pero está al límite.`});
     else if(I>=d.in*.8)msgs.push({k:'warn',t:`Trabaja al ${Math.round(ratio*100)} % del breaker. Conviene dejar margen (80 % o menos si la carga es continua).`});

@@ -5,12 +5,12 @@ let tbSel=null,tbPanelFor=null,tbView='ed',tbDrag=null,tbS=null;
 const tbDev=(st,id)=>st.devs.find(d=>d.id===id);
 function tbNewLoad(n,q){const c=tbCarga(n)||{n,w:100,pf:1};return {id:uid(),n:c.n,w:c.w,q:q||1,pf:c.pf||1,on:true};}
 function tbNewDev(st,k,tipo){
-  const n=st.devs.filter(d=>d.k==='mcb').length+1,d={id:uid(),k,name:'',in:16,c:'C',p:1,ma:30,mm:2.5,len:10,m:'B1',g:1,v:0,up:'',ty:'A',ka:6,cont:false,loads:[]};
+  const n=st.devs.filter(d=>d.k==='mcb').length+1,d={id:uid(),k,name:'',in:16,c:'C',p:1,ma:30,mm:2.5,len:10,m:'B1',g:1,v:0,up:'',ty:'A',ka:6,cont:false,hum:false,loads:[]};
   if(k==='main'){d.name='General';d.in=40;d.p=2;}
   else if(k==='rcd'){d.name='Diferencial';d.in=40;d.p=2;}
   else if(k==='spd'){d.name='Protector de sobretensión';d.p=2;}
   else{d.name='Circuito '+n;const rc=st.devs.filter(x=>x.k==='rcd');if(rc.length){const cnt=r=>st.devs.filter(x=>x.up===r.id).length;d.up=rc.reduce((a,b)=>cnt(b)<cnt(a)?b:a).id;}
-    if(tipo){d.name=tipo.n;d.p=tipo.p;d.in=tipo.in;d.c=tipo.c;d.mm=tipo.mm;d.len=tipo.len;if(tipo.ll)d.v=tbVll(st.sup.v,st.sup);d.loads=tipo.loads.map(([nm,q])=>tbNewLoad(nm,q));}}
+    if(tipo){d.name=tipo.n;d.p=tipo.p;d.in=tipo.in;d.c=tipo.c;d.mm=tipo.mm;d.len=tipo.len;d.hum=!!tipo.hum;if(tipo.ll)d.v=tbVll(st.sup.v,st.sup);d.loads=tipo.loads.map(([nm,q])=>tbNewLoad(nm,q));}}
   return d;}
 /* acomoda el aparato en el primer riel con espacio; si no cabe, crea otro riel */
 function tbPlace(st,d){const w=tbMods(d),used=r=>r.ids.reduce((a,id)=>a+tbMods(tbDev(st,id)||{k:'mcb'}),0);
@@ -52,7 +52,7 @@ function tbAsistente(name,inst,o){
     for(let i=1;i<=q;i++){
       if(!rcd||cnt>=5){rcd=add('rcd',d=>{d.name='Diferencial '+(rcds.length+1);d.ma=30;d.ty='A';});rcds.push(rcd);cnt=0;}
       const v=t.ll?tbVll(st.sup.v,st.sup):st.sup.v;
-      const d=add('mcb',d=>{d.name=t.n+(q>1?' '+i:'');d.p=t.p;d.in=t.in;d.c=t.c;d.mm=t.mm;d.len=t.len;if(t.ll)d.v=v;d.up=rcd.id;d.loads=t.loads.map(([nm,k])=>tbNewLoad(nm,k));d.cont=co&&(id==='aac'||id==='veh');});
+      const d=add('mcb',d=>{d.name=t.n+(q>1?' '+i:'');d.p=t.p;d.in=t.in;d.c=t.c;d.mm=t.mm;d.len=t.len;d.hum=!!t.hum;if(t.ll)d.v=v;d.up=rcd.id;d.loads=t.loads.map(([nm,k])=>tbNewLoad(nm,k));d.cont=co&&(id==='aac'||id==='veh');});
       const I=tbCorriente(d.loads,v,null,true).I,Ie=d.cont?I*1.25:I,In=tbInMin(d.cont?Ie:I*1.26,st.sup.norma);
       if(In){d.in=In;d.mm=tbCableMin(d,Ie,In,v,st.sup.temp,st.sup.norma)||tbAreas(st.sup.norma).slice(-1)[0];}
       else d.mm=tbAreas(st.sup.norma).slice(-1)[0];
@@ -69,7 +69,7 @@ function normTablero(d){
   const ids=new Set();
   o.devs=(Array.isArray(d.devs)?d.devs:[]).filter(x=>x&&TB_COMP[x.k]&&!ids.has(String(x.id||''))).map(x=>{const id=String(x.id||uid());ids.add(id);
     const p=x.k==='mcb'?(num(x.p,1)===2?2:1):2;
-    return {id,k:x.k,name:str(x.name,TB_COMP[x.k],60),in:Math.min(400,Math.max(1,num(x.in,16))),c:['B','C','D'].includes(x.c)?x.c:'C',p,ma:[5,10,30,100,300,500].includes(num(x.ma,30))?num(x.ma,30):30,ty:['AC','A','B'].includes(x.ty)?x.ty:'AC',ka:[3,4.5,6,10,15].includes(num(x.ka,6))?num(x.ka,6):6,cont:x.cont===true,
+    return {id,k:x.k,name:str(x.name,TB_COMP[x.k],60),in:Math.min(400,Math.max(1,num(x.in,16))),c:['B','C','D'].includes(x.c)?x.c:'C',p,ma:[5,10,30,100,300,500].includes(num(x.ma,30))?num(x.ma,30):30,ty:['AC','A','B'].includes(x.ty)?x.ty:'AC',ka:[3,4.5,6,10,15].includes(num(x.ka,6))?num(x.ka,6):6,cont:x.cont===true,hum:x.hum===true,
       mm:tbAreas(o.sup.norma).includes(num(x.mm,0))?num(x.mm,0):tbAreas(o.sup.norma)[1],len:Math.min(500,Math.max(0,num(x.len,10))),m:x.m==='C'?'C':'B1',g:Math.min(20,Math.max(1,Math.round(num(x.g,1)))),v:num(x.v,0)>=50?Math.min(480,num(x.v,0)):0,up:str(x.up,'',20),
       loads:(Array.isArray(x.loads)?x.loads:[]).filter(Boolean).slice(0,40).map(l=>({id:String(l.id||uid()),n:str(l.n,'Carga',60),w:Math.min(100000,Math.max(0,num(l.w,0))),q:Math.min(999,Math.max(1,Math.round(num(l.q,1)))),pf:Math.min(1,Math.max(.3,num(l.pf,1))),on:l.on!==false}))};});
   const rcds=new Set(o.devs.filter(x=>x.k==='rcd').map(x=>x.id));o.devs.forEach(x=>{if(x.k!=='mcb'||!rcds.has(x.up))x.up='';});
@@ -236,7 +236,7 @@ function tbChecks(msgs){return msgs.length?msgs.map(m=>`<div class="pmsg ${m.k==
 function tbRenderLive(){tbRenderEd();const R=tbCalc(S);tbRenderAlerts(R);const c=$('#tbChk');if(!c||!tbSel||tbSel==='proj')return;const d=tbDev(S,tbSel);if(!d)return;
   const r=d.k==='mcb'?R.cir.find(x=>x.d===d):d.k==='rcd'?R.rcds.find(x=>x.d===d):d.k==='main'?R.gen:null;
   if(!r){c.innerHTML='';return;}
-  let o='';if(d.k==='mcb')o=`<div class="tbk"><div><b>${r1(r.P)} W</b><span>Potencia</span></div><div><b>${r1(r.I)} A</b><span>Corriente</span></div><div><b>${r1(r.Iz)} A</b><span>Soporta el cable</span></div><div><b>${fx(r.dv.p,1)} %</b><span>Caída de tensión</span></div></div>`;
+  let o='';if(d.k==='mcb')o=`<div class="tbk"><div><b>${r1(r.P)} W</b><span>Potencia</span></div><div><b>${r1(r.I)} A</b><span>Corriente (Ib)</span></div><div><b>${d.in} A</b><span>Breaker (In)</span></div><div><b>${r1(r.Iz)} A</b><span>Soporta el cable</span></div><div><b>${fx(r.dv.p,1)} %</b><span>Caída de tensión</span></div></div>`;
   else if(d.k==='rcd')o=`<div class="tbk"><div><b>${r.n}</b><span>Circuitos</span></div><div><b>${r1(r.I)} A</b><span>Todo prendido</span></div><div><b>${r1(r.Id)} A</b><span>Con demanda</span></div></div>`;
   else if(d.k==='main')o=`<div class="tbk"><div><b>${r1(r.P)} W</b><span>Instalada</span></div><div><b>${r1(r.I)} A</b><span>Todo prendido</span></div><div><b>${r1(r.Id)} A</b><span>Con demanda (${Math.round(S.sup.kd*100)} %)</span></div></div>`;
   c.innerHTML=o+tbChecks(r.msgs);}
@@ -290,7 +290,8 @@ function tbRenderPanel(){
     o+=`<div class="row"><label class="f" style="flex:1">Polos<select data-f="p" data-n="1" data-rb="1">${tbSelOpts([1,2],d.p,v=>v+'P')}</select></label><label class="f" style="flex:1">Corriente (A)<select data-f="in" data-n="1">${tbSelOpts(tbOpt(tbInList(S.sup.norma),d.in),d.in)}</select></label><label class="f" style="flex:1">Curva<select data-f="c">${tbSelOpts(['B','C','D'],d.c)}</select></label></div>
     <div class="row"><label class="f" style="flex:1">Tensión<select data-f="v" data-n="1"><option value="0"${!d.v?' selected':''}>${base} V (fase–neutro)</option>${vll!==base?`<option value="${vll}"${d.v===vll?' selected':''}>${vll} V (entre fases)</option>`:''}</select></label>
     <label class="f" style="flex:1">Protegido por<select data-f="up"><option value="">Solo el general</option>${rcds.map(r=>`<option value="${r.id}"${d.up===r.id?' selected':''}>${esc(r.name)} (${r.in} A)</option>`).join('')}</select></label></div>
-    <div class="row"><label class="f" style="flex:1">Poder de corte<select data-f="ka" data-n="1">${tbSelOpts([3,4.5,6,10,15],d.ka,v=>String(v).replace('.',',')+' kA')}</select></label>${tbCo(S.sup.norma)?`<label class="f" style="flex:1;flex-direction:row;gap:6px;align-items:center" title="Funciona 3 horas o más: el breaker y el cable se calculan al 125 %"><input type="checkbox" data-f="cont"${d.cont?' checked':''}>Carga continua</label>`:''}</div>
+    <div class="row"><label class="f" style="flex:1">Poder de corte<select data-f="ka" data-n="1">${tbSelOpts([3,4.5,6,10,15],d.ka,v=>String(v).replace('.',',')+' kA')}</select></label></div>
+    <div class="row"><label class="f" style="flex:1;flex-direction:row;gap:6px;align-items:center" title="Baño, lavadero, exterior: se exige diferencial de 30 mA o menos"><input type="checkbox" data-f="hum"${d.hum?' checked':''}>Zona húmeda / exterior</label>${tbCo(S.sup.norma)?`<label class="f" style="flex:1;flex-direction:row;gap:6px;align-items:center" title="Funciona 3 horas o más: el breaker y el cable se calculan al 125 %"><input type="checkbox" data-f="cont"${d.cont?' checked':''}>Carga continua</label>`:''}</div>
     <h3>Cable del circuito</h3>
     <div class="row"><label class="f" style="flex:1">Sección<select data-f="mm" data-n="1">${tbSelOpts(tbOpt(tbAreas(S.sup.norma),d.mm),d.mm,v=>tbLab(v,S.sup.norma))}</select></label><label class="f" style="flex:1">Largo (m)<input type="number" data-f="len" data-n="1" min="0" max="500" step="1" value="${d.len}"></label></div>
     <div class="row"><label class="f" style="flex:2">Instalación<select data-f="m">${Object.entries(TB_METODOS).map(([k,v])=>`<option value="${k}"${d.m===k?' selected':''}>${v}</option>`).join('')}</select></label><label class="f" style="flex:1" title="Circuitos juntos en el mismo tubo o canaleta">Agrupados<input type="number" data-f="g" data-n="1" min="1" max="20" value="${d.g}"></label></div>
