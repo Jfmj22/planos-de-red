@@ -73,3 +73,4 @@
 - Dibujo: numeración de bornes (1/2/N), bandera del breaker, símbolo de onda del diferencial, canaletas "40×40", peine rotulado con patitas naranja, riel activo con contorno punteado.
 - Simulador: barra oscura de estado (#tsBar) con circuitos encendidos, W y A.
 - Cables curvos de cada breaker a su bornera de fase (detrás de canaletas y aparatos); en celular (≤700px) las pestañas Tablero/Simulador/Resumen van como barra inferior fija.
+- Protector de sobretensión con varias fases: 3 terminales (L1+L2+N) en 120/240 y 4 (3F+N) en trifásico; BOM actualizado.

@@ -145,7 +145,7 @@ function tbBom(S){
   for(const d of tbOrden(S)){
     if(d.k==='main')add('main'+d.in,`Interruptor general ${L>2?'4P (3F+N)':'2P'} ${d.in} A${mk}`,1);
     else if(d.k==='rcd')add('rcd'+d.in+'-'+d.ma+d.ty+(d.tri?'t':''),`Interruptor diferencial ${d.tri?'4P':'2P'} ${d.in} A / ${d.ma} mA tipo ${d.ty}${mk}`,1);
-    else if(d.k==='spd'){add('spd','Protector de sobretensión 1P+N, clase II'+mk,1);add('spdb','Interruptor de respaldo del protector de sobretensión 2P 40 A (si el fabricante lo pide)',1);}
+    else if(d.k==='spd'){add('spd','Protector de sobretensión '+(L>2?'3F+N':L>1?'L1+L2+N':'1P+N')+', clase II'+mk,1);add('spdb','Interruptor de respaldo del protector de sobretensión '+(L>2?'3P':'2P')+' 40 A (si el fabricante lo pide)',1);}
     else if(d.k==='mcb')add('mcb'+d.p+d.c+d.in+'-'+d.ka,`Interruptor termomagnético ${d.p}P ${d.c}${d.in} · ${String(d.ka).replace('.',',')} kA${mk}`,1);}
   const cs=S.devs.filter(d=>d.k==='mcb');
   if(cs.length){const co=tbCo(S.sup.norma);add('bn','Barra / borne de neutro'+(co?' (blanco)':''),cs.length);add('bt','Barra / borne de tierra'+(co?' (verde)':' (verde-amarillo)'),cs.length);}

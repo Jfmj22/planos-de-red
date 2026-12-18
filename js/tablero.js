@@ -110,11 +110,12 @@ function tbDevSVG(d,x,y,o){
   o=o||{};const PAL=tbPal();const w=tbMods(d)*TBM-3,cx=x+w/2,pos=o.pos||'on',two=tbMods(d)>1;
   const screw=(px,py)=>`<circle cx="${px}" cy="${py+.8}" r="4.2" fill="#000" opacity=".22"/><circle cx="${px}" cy="${py}" r="3.7" fill="url(#tgS)" stroke="#5b6471" stroke-width=".7"/><path d="M${px-2.5} ${py}H${px+2.5}M${px} ${py-2.5}V${py+2.5}" stroke="#2f3640" stroke-width="1"/>`;
   const wire=(px,c,top)=>{const yy=top?y-14:y+TBD;return `<rect x="${px-2.3}" y="${yy}" width="4.6" height="14" rx="1.4" fill="${c}"/><rect x="${px-2.9}" y="${top?y-4:y+TBD}" width="5.8" height="${top?4:5}" rx="1" fill="#9aa1ac"/>`;};
-  const np=d.k==='mcb'&&d.p===3?3:d.k==='rcd'&&d.tri?4:two?2:1,pxs=np>1?[...Array(np).keys()].map(i=>x+w*(i+.5)/np):[cx],px1=pxs[0],px2=pxs[1];
+  const np=d.k==='mcb'&&d.p===3?3:d.k==='rcd'&&d.tri?4:d.k==='spd'&&(TBSUP.legs||1)>1?(TBSUP.legs>2?4:3):two?2:1,pxs=np>1?[...Array(np).keys()].map(i=>x+w*(i+.5)/np):[cx],px1=pxs[0],px2=pxs[1];
   let s=`<g data-d="${d.id}" class="tbd${o.cls?' '+o.cls:''}"${o.drag?' opacity=".3"':''}>`;
   const L=TBSUP.legs||1;let c1=PAL.ph,c2=TBN==='co'&&d.k==='mcb'&&d.p===2?'#b91c1c':PAL.ne,cs=null;
   if(L>1){const fc=i=>tbFaseCol(TBSUP,i),pr=L===2?[0,1]:[[0,1],[1,2],[0,2]][(d.fa||0)%3];
-    if(np>2){cs=[fc(0),fc(1),fc(2)];if(np===4)cs.push(PAL.ne);}
+    if(d.k==='spd')cs=L>2?[fc(0),fc(1),fc(2),PAL.ne]:[fc(0),fc(1),PAL.ne];
+    else if(np>2){cs=[fc(0),fc(1),fc(2)];if(np===4)cs.push(PAL.ne);}
     else if(d.k==='main'){c1=fc(0);c2=fc(1);}else if(d.k==='mcb'&&d.p===2||d.k==='rcd'&&d.ll){c1=fc(pr[0]);c2=fc(pr[1]);}else{c1=fc((d.fa||0)%L);c2=PAL.ne;}}
   if(!cs)cs=[c1,c2,c2,c2];
   pxs.forEach((px,i)=>{if(!o.noTop)s+=wire(px,cs[i],true);s+=wire(px,cs[i],false);});
