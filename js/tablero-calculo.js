@@ -117,6 +117,8 @@ function tbCalc(S,ex){
     if(Id>d.in)msgs.push({k:'bad',t:`Con la demanda estimada pasan ${r1(Id)} A por este diferencial de ${d.in} A.`,fx:(x=>x?{op:'rcdIn',id:d.id,v:x,lab:'Diferencial de '+x+' A'}:null)([25,40,63,80,100,125].find(x=>x>=Id))});
     else if(I>d.in)msgs.push({k:'warn',t:`Con todo prendido pasarían ${r1(I)} A por un diferencial de ${d.in} A.`});
     if(main&&main.in>d.in)msgs.push({k:'warn',t:`El general (${main.in} A) es mayor que este diferencial (${d.in} A): una sobrecarga puede dañar el diferencial sin que el general dispare. Usa un diferencial de ${main.in} A o más.`,fx:{op:'rcdIn',id:d.id,v:[25,40,63,80,100,125].find(x=>x>=main.in)||125,lab:'Diferencial de '+([25,40,63,80,100,125].find(x=>x>=main.in)||125)+' A'}});
+    {const Lg=S.sup.legs||1,lg=Array(Lg).fill(0);cs.forEach(c=>{if(c.d.p===1)lg[(c.d.fa||0)%Lg]+=c.I;});const pk=Math.max(...lg)*kd;
+     if(pk>63)msgs.push({k:'warn',t:`El peine de conexión estándar aguanta 63 A y por él pasarían unos ${r1(pk)} A (con la demanda estimada) en una misma fase. Reparte los circuitos entre fases o entre más diferenciales.`});}
     if(d.ma>30)msgs.push({k:'warn',t:`Sensibilidad de ${d.ma} mA: para proteger personas en tomas y baños se usa 30 mA.`,fx:{op:'rcdMa',id:d.id,v:30,lab:'Cambiar a 30 mA'}});
     return {d,tag:'ID'+(i+1),I,Id,P:sumP(cs),n:cs.length,msgs,st:msgs.some(m=>m.k==='bad')?'bad':msgs.length?'warn':'ok'};});
   const Pt=sumP(cir),It=tbItot(cir,S),Pd=Pt*kd,Id=It*kd,mm=[];

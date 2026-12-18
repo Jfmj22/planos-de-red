@@ -76,3 +76,4 @@
 - Protector de sobretensión con varias fases: 3 terminales (L1+L2+N) en 120/240 y 4 (3F+N) en trifásico; BOM actualizado.
 - Revisión de coherencia eléctrica/visual: general 4P (3F+N) en trifásico (dibujo, acometida con 4 cables y unifilar); los breakers 2P/3P no pasan por el peine (llevan sus propios cables de fase arriba); el peine se corta al cambiar de diferencial; borneras con la 3.ª fase de los circuitos 3P; al bajar de sistema trifásico los diferenciales 4P se vuelven 2P; aviso de circuito entre fases detrás de un diferencial de otro par de fases.
 - Orden del tablero: aviso si un circuito queda a la izquierda de su diferencial o el general no es el primero; botón 'Ajustar orden' (tbOrdenar: general, protector, cada diferencial con sus circuitos a la derecha, por fase) y los circuitos nuevos se colocan junto a su diferencial (tbPlace).
+- Aviso de peine: por diferencial y por fase, si la corriente con demanda pasa de 63 A (peine estándar).
