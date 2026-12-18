@@ -183,13 +183,14 @@
 </section>
 
 <section id="vTab" hidden>
+<div id="tbPal" class="tbpal" aria-label="Catálogo de equipos"></div>
 <div class="tools">
 <div class="grp"><span>Protecciones</span><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" id="tbAddMain">+ General</button><button class="btn" type="button" id="tbAddRcd">+ Diferencial</button><button class="btn" type="button" id="tbAddSpd">+ Sobretensión</button></div></div>
 <div class="grp"><span>Circuito</span><div style="display:flex;gap:8px;flex-wrap:wrap"><select id="tbTipo" aria-label="Circuito tipo" style="background:var(--card);color:var(--ink);border-color:var(--line);width:auto"></select><button class="btn pri" type="button" id="tbAddMcb">+ Agregar</button></div></div>
 <div class="grp"><span>Tablero</span><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" id="tbRow">+ Riel</button><button class="btn" type="button" id="tbProj">Datos y cálculo</button><button class="btn" type="button" id="tbUndo">Deshacer</button><button class="btn" type="button" id="tbRedo">Rehacer</button></div></div>
 </div>
 <div class="tbsum" id="tbSum"></div>
-<p class="hint">Toca un aparato para editarlo y arrástralo para cambiarlo de lugar. Cada circuito se revisa solo: breaker, cable y caída de tensión.</p>
+<p class="hint">Elige un equipo del catálogo (tócalo para agregarlo, o arrástralo al riel en el computador). Toca un aparato del tablero para editarlo y arrástralo para cambiarlo de lugar. Cada circuito se revisa solo: breaker, cable y caída de tensión.</p>
 <div class="sgrid tbgrid">
 <div class="card" style="padding:12px"><div id="tbScroll" style="overflow:auto"><svg id="tbSvg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Frente del tablero eléctrico, editable" font-family="Inter, system-ui, sans-serif"></svg></div></div>
 <div class="rcol"><div class="card tbp" id="tbPanel"></div><div class="card"><div class="ctitle">REVISIÓN DEL DISEÑO</div><div id="tbAl"></div></div></div>

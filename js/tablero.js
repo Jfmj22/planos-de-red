@@ -169,12 +169,14 @@ function tbFront(st,o){
     for(let i=0;i<Math.floor((rw-50)/26);i++)s+=`<rect x="${26+i*26}" y="${ry+5}" width="14" height="6" rx="3" fill="#2b3340" opacity=".85"/>`;
     let col=0;const dr=o.drag;const runs=[];let run=null;
     r.ids.forEach(id=>{const d=tbDev(st,id);if(!d)return;const w=tbMods(d),xx=TBP+col*TBM,st0=o.state?o.state(d):{};
-      if(d.k==='mcb'){if(!run){run={a:xx,b:xx+w*TBM-3,ids:[]};runs.push(run);}run.b=xx+w*TBM-3;run.ids.push(id);}else run=null;
+      if(d.k==='mcb'){const L0=st.sup.legs||1,lg=d.p===1&&L0>1?(d.fa||0)%L0:-1;
+        if(run&&lg>=0&&run.lg>=0&&run.lg!==lg)run=null;
+        if(!run){run={a:xx,b:xx+w*TBM-3,ids:[],lg:lg};runs.push(run);}else if(run.lg<0&&lg>=0)run.lg=lg;run.b=xx+w*TBM-3;run.ids.push(id);}else run=null;
       if(d.k==='main'){const ww=w*TBM-3,pa=w>1?[xx+ww*.27,xx+ww*.73]:[xx+ww/2],pc=(st.sup.legs||1)>1?[tbFaseCol(st.sup,0),tbFaseCol(st.sup,1)]:[tbPal().ph,TBN==='co'?'#e5e7eb':tbPal().ne];pa.forEach((px,i)=>{s+=`<rect x="${px-2.3}" y="2" width="4.6" height="${dy-2}" rx="1.4" fill="${pc[i]}"/>${st0.fl?`<line x1="${px}" y1="4" x2="${px}" y2="${dy-6}" stroke="${st0.fl==='bad'?'#ef4444':st0.fl==='hot'?'#f59e0b':'#38bdf8'}" stroke-width="2.4" stroke-dasharray="3 4" class="flow" style="animation-duration:.8s"/>`:''}`;});s+=`<text x="${xx+ww+6}" y="26" font-size="8" font-weight="700" fill="#64748b">ACOMETIDA</text>`;}
       s+=tbDevSVG(d,xx,dy,{...st0,tag:o.tags===false?undefined:tagOf[id],sel:o.sel===id,drag:dr&&dr.id===id,noTop:d.k==='mcb'&&true});col+=w;});
     /* peine de conexión sobre los termomagnéticos seguidos */
     runs.forEach(q=>{if(q.b-q.a<20)return;s+=`<rect x="${q.a-1}" y="${dy+2}" width="${q.b-q.a+2}" height="12" rx="2" fill="#b83a3a" stroke="#7a1f1f" stroke-width=".8"/>`;for(let t=q.a+5;t<q.b-2;t+=TBM)s+=`<rect x="${t}" y="${dy+11}" width="${Math.min(TBM-10,q.b-t-4)}" height="5" fill="#8f2a2a"/>`;
-      s+=`<rect x="${q.a+q.b>0?(q.a+q.b)/2-3:0}" y="${dy-12}" width="6" height="14" rx="1.6" fill="${tbPal().ph}"/>`;});
+      s+=`<rect x="${q.a+q.b>0?(q.a+q.b)/2-3:0}" y="${dy-12}" width="6" height="14" rx="1.6" fill="${(st.sup.legs||1)>1?tbFaseCol(st.sup,Math.max(0,q.lg)):tbPal().ph}"/>`;});
     for(let c=col;c<r.mods;c++)s+=`<rect x="${TBP+c*TBM}" y="${dy}" width="${TBM-3}" height="${TBD}" rx="4" fill="none" stroke="#a8a290" stroke-width="1" stroke-dasharray="3 4" opacity=".8"/>`;
     if(dr&&dr.mark&&dr.mark.ri===ri){const others=r.ids.filter(i=>i!==dr.id);let c2=0;for(let i=0;i<dr.mark.idx;i++)c2+=tbMods(tbDev(st,others[i]));
       s+=`<rect x="${TBP+c2*TBM-3}" y="${dy-12}" width="4" height="${TBD+24}" rx="2" fill="${dr.ok?'#2563eb':'#dc2626'}"/>`;}});
@@ -210,10 +212,10 @@ function tbDropAt(p,id){
 function tbMove(id,ri,idx){for(const r of S.rows){const i=r.ids.indexOf(id);if(i>=0)r.ids.splice(i,1);}S.rows[ri].ids.splice(idx,0,id);}
 tbSvg.addEventListener('pointerdown',e=>{const g=e.target.closest('[data-d]');if(!g){tbSelect(null);return;}
   const d=tbDev(S,g.dataset.d);if(!d)return;tbSelect(d.id);tbDrag={id:d.id,sx:e.clientX,sy:e.clientY,on:false};try{tbSvg.setPointerCapture(e.pointerId);}catch(er){}});
-tbSvg.addEventListener('pointermove',e=>{if(!tbDrag)return;
+tbSvg.addEventListener('pointermove',e=>{if(!tbDrag||tbDrag.isNew)return;
   if(!tbDrag.on){if(Math.hypot(e.clientX-tbDrag.sx,e.clientY-tbDrag.sy)<7)return;tbDrag.on=true;}
   const p=tbPt(e),m=tbDropAt(p,tbDrag.id);tbDrag.x=p.x;tbDrag.y=p.y;tbDrag.mark=m;tbDrag.ok=m.ok;tbRenderEd();});
-function tbEndDrag(e,cancel){if(!tbDrag)return;const dr=tbDrag;tbDrag=null;
+function tbEndDrag(e,cancel){if(!tbDrag||tbDrag.isNew)return;const dr=tbDrag;tbDrag=null;
   if(dr.on&&!cancel&&dr.mark){if(dr.mark.ok){tbMove(dr.id,dr.mark.ri,dr.mark.idx);commit();return;}toast('No cabe en ese riel: faltan módulos libres.');}
   tbRenderEd();}
 tbSvg.addEventListener('pointerup',e=>tbEndDrag(e,false));tbSvg.addEventListener('pointercancel',e=>tbEndDrag(e,true));
@@ -241,6 +243,31 @@ $('#tbUndo').onclick=undo;$('#tbRedo').onclick=redo;
 $('#tbProj').onclick=()=>{tbSel=tbSel==='proj'?null:'proj';tbPanelFor=null;tbRenderEd();tbRenderPanel();tbGo();};
 $('#tbTipo').innerHTML=TB_TIPOS.map(t=>`<option value="${t.id}">${esc(t.n)}${t.in?' · '+t.p+'P '+t.in+' A':''}</option>`).join('');
 new ResizeObserver(()=>{if(S.kind==='tablero'&&tbView==='ed')tbFit();}).observe($('#tbScroll'));
+
+/* ---------- catálogo visual: tocar agrega al final; en computador también se arrastra al riel ---------- */
+const tbPalEl=$('#tbPal');
+const TB_CAT=[['Protecciones',[['main','General','Interruptor del tablero'],['rcd','Diferencial','Protege a las personas'],['spd','Sobretensión','Protege los equipos']]],['Circuitos',TB_TIPOS.map(t=>['mcb:'+t.id,t.n,t.in?t.p+'P '+t.in+' A':''])]];
+function tbCatDev(key){const [k,id]=key.split(':'),t=id&&TB_TIPOS.find(x=>x.id===id);return {k,t};}
+function tbPalBuild(){
+  TBN=S.sup.norma==='co'?'co':'iec';TBSUP=S.sup;let n=0;
+  tbPalEl.innerHTML=TB_CAT.map(([g,it])=>`<div class="tbcg"><span class="tbcgt">${g}</span><div class="tbcrow">${it.map(([key,nm,sub])=>{const {k,t}=tbCatDev(key),d=tbNewDev(S,k,t);d.id='x';d.name='';const w=tbMods(d)*TBM;
+    const svg=(TB_DEFS+tbDevSVG(d,6,16,{noTop:true})).replace(/(id="|url\(#)tg/g,'$1pc'+(n++)+'_');
+    return `<button type="button" class="tbcard" data-cat="${key}" title="Tocar para agregar${innerWidth>700?' o arrastrar al riel':''}"><svg viewBox="0 0 ${w+12} ${TBD+22}" width="${Math.round((w+12)*.7)}" height="${Math.round((TBD+22)*.7)}" aria-hidden="true">${svg}</svg><b>${esc(nm)}</b><small>${esc(sub)}</small></button>`;}).join('')}</div></div>`).join('');}
+let tbPalDrag=null;
+tbPalEl.addEventListener('click',e=>{const b=e.target.closest('[data-cat]');if(!b||tbPalDrag==='did')return;const {k,t}=tbCatDev(b.dataset.cat);tbAdd(k,t);});
+tbPalEl.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'||e.button)return;const b=e.target.closest('[data-cat]');if(!b)return;tbPalDrag={key:b.dataset.cat,sx:e.clientX,sy:e.clientY,on:false};});
+window.addEventListener('pointermove',e=>{const pd=tbPalDrag;if(!pd||pd==='did')return;
+  if(!pd.on){if(Math.hypot(e.clientX-pd.sx,e.clientY-pd.sy)<8)return;const {k,t}=tbCatDev(pd.key);if(k==='main'&&S.devs.some(d=>d.k==='main')){tbPalDrag=null;toast('El tablero ya tiene interruptor general.');return;}
+    const d=tbNewDev(S,k,t);S.devs.push(d);pd.on=true;pd.id=d.id;tbDrag={id:d.id,on:true,isNew:true};}
+  const r=tbSvg.getBoundingClientRect(),inside=e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom;
+  if(inside){const p=tbPt(e),m=tbDropAt(p,pd.id);tbDrag.x=p.x;tbDrag.y=p.y;tbDrag.mark=m;tbDrag.ok=m.ok;}else{tbDrag.mark=null;tbDrag.x=-999;tbDrag.y=-999;}
+  tbRenderEd();});
+window.addEventListener('pointerup',e=>{const pd=tbPalDrag;if(!pd)return;if(pd==='did'){tbPalDrag=null;return;}if(!pd.on){tbPalDrag=null;return;}
+  const m=tbDrag&&tbDrag.mark;tbDrag=null;tbPalDrag='did';setTimeout(()=>{tbPalDrag=null;},50);
+  if(m&&m.ok){tbMove(pd.id,m.ri,m.idx);tbSel=pd.id;tbPanelFor=null;commit();tbGo();}
+  else{S.devs=S.devs.filter(d=>d.id!==pd.id);if(m)toast('No cabe en ese riel: faltan módulos libres.');tbRenderEd();}});
+window.addEventListener('pointercancel',()=>{const pd=tbPalDrag;if(pd&&pd!=='did'&&pd.on){S.devs=S.devs.filter(d=>d.id!==pd.id);tbDrag=null;tbRenderEd();}tbPalDrag=null;});
+['#tbAddMain','#tbTipo'].forEach(q=>{const g=$(q).closest('.grp');if(g)g.style.display='none';});
 
 /* ---------- panel de propiedades ---------- */
 const tbPanel=$('#tbPanel');
@@ -358,6 +385,7 @@ function tbRenderPanel(){
   tbPanel.querySelector('#tbClose').onclick=()=>{tbSel=null;tbRenderEd();tbRenderPanel();};
   tbRenderLive();}
 function tbRenderAll(){if(S.kind!=='tablero')return;
+  {const sg=S.sup.norma+S.sup.legs+S.sup.sis;if(tbPalEl.dataset.sg!==sg||!tbPalEl.firstChild){tbPalEl.dataset.sg=sg;tbPalBuild();}}
   $('#edName').textContent=S.meta.proj||S.meta.title;{const t=tbStats(S);$('#edSt').innerHTML=`<span>${t.circ} circuitos</span><span>${t.kw} kW</span><span>General ${t.main}</span>${t.bad?`<span style="background:#fee2e2;border-color:#f87171;color:#991b1b">${t.bad} problema${t.bad>1?'s':''}</span>`:''}`;}
   if(tbView==='ed'){tbRenderEd();const want=tbSel&&(tbSel==='proj'||tbDev(S,tbSel))?tbSel:'none';if(tbPanelFor!==want||!tbPanel.contains(document.activeElement))tbRenderPanel();else tbRenderLive();}
   else if(tbView==='sim')tsRender();else tbResRender();}

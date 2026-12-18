@@ -293,3 +293,15 @@ input[type=color]{width:44px;height:44px;border:1px solid #cbd5e1;border-radius:
   #vTab.sheet{padding-bottom:52vh}
 }
 #mForm{max-height:calc(100vh - 24px);overflow-y:auto}#nfAsis input,#nfAsis select{width:100%}
+
+/* catálogo visual de equipos del tablero */
+.tbpal{display:flex;gap:14px;overflow-x:auto;padding:4px 2px 10px;margin-bottom:6px;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity}
+.tbcg{display:flex;flex-direction:column;gap:6px;flex:none}
+.tbcgt{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#94a3b8}
+.tbcrow{display:flex;gap:8px}
+.tbcard{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:92px;max-width:112px;padding:8px 6px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);cursor:grab;scroll-snap-align:start;touch-action:pan-x}
+.tbcard:hover,.tbcard:focus-visible{border-color:#2563eb;box-shadow:0 0 0 2px rgba(37,99,235,.25)}
+.tbcard b{font-size:12.5px;line-height:1.15;text-align:center}
+.tbcard small{font-size:11px;color:#64748b}
+.tbcard svg{pointer-events:none}
+@media (max-width:700px){.tbpal{gap:10px}.tbcard{min-width:78px;padding:6px 4px}.tbcard svg{width:auto;height:74px}.tbcard small{display:none}.tbcgt{font-size:11px}}
