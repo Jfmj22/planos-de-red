@@ -66,6 +66,9 @@ function tsRender(){
   o+=`<div class="tsg ${!R.mainOn?'dead':''}"><div><b>QG · ${esc(m?m.name:'Sin general')}</b><span>${m?m.in+' A':''}</span></div>${m?tsGauge(R.total,m.in):''}<p>${R.mainOn?`Pasan <b>${r1(R.total)} A</b> (${Math.round(R.cir.reduce((a,c)=>a+(c.live?c.P:0),0))} W)`:sim.tr[m&&m.id]?'<b class="rd">DISPARÓ</b>':sim.acom?'Apagado':'Sin tensión de la red'}</p></div>`;
   R.rcds.forEach(r=>{o+=`<div class="tsg ${!r.alive?'dead':''}"><div><b>${r.tag} · ${esc(r.d.name)}</b><span>${r.d.in} A · ${r.d.ma} mA</span></div>${tsGauge(r.Ie,r.d.in)}<p>${r.alive?`Pasan <b>${r1(r.Ie)} A</b>`:sim.tr[r.d.id]?'<b class="rd">DISPARÓ</b>':'Sin tensión'}</p></div>`;});
   $('#tsGauges').innerHTML=o;
+  {const on=R.cir.filter(c=>c.live).length,W=Math.round(R.cir.reduce((q,c)=>q+(c.live?c.P:0),0)),tr=Object.keys(sim.tr).length,bar=$('#tsBar');
+   bar.className='tsbar'+(!sim.acom||!R.mainOn?' off':tr?' warn':'');
+   bar.innerHTML=`<b>${!sim.acom?'Red cortada':!R.mainOn?'Tablero apagado':'Tablero energizado'}</b><span>${on}/${R.cir.length} circuitos encendidos</span><span>${fm(W)} W ≈ ${r1(R.total)} A</span>${tr?`<span>${tr} disparo${tr>1?'s':''}</span>`:''}<em>Toca un breaker del tablero para prenderlo o apagarlo.</em>`;}
   $('#tsLog').innerHTML=sim.log.length?sim.log.map(l=>`<div class="tbal bad"><span>${esc(l.t)}</span></div>`).join(''):'<p class="hint" style="margin:0;color:#475569">Aquí aparece lo que pase: disparos, fugas y sobrecargas.</p>';
   let c='';
   for(const x of R.cir){const d=x.d,cl=tsCls(x),ex=sim.extra[d.id]||[],ls=d.loads.concat(ex),flow=x.live&&x.I>0,mmw=1.5+Math.log2(d.mm+1)*.8;

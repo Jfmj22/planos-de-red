@@ -71,3 +71,4 @@
 - Cada mensaje de revisión puede traer `fx:{op,id,v,lab}` (cable, breaker, poder de corte, diferencial compatible, sensibilidad, general, balancear). `tbFix`/`tbFixAll` en `tablero.js` los aplican; botón 🔧 en el panel del aparato y en la lista de alertas ("Arreglar todo lo rojo").
 - `tbCirRcd` busca un diferencial compatible (4P, entre fases, misma fase) o crea uno nuevo.
 - Dibujo: numeración de bornes (1/2/N), bandera del breaker, símbolo de onda del diferencial, canaletas "40×40", peine rotulado con patitas naranja, riel activo con contorno punteado.
+- Simulador: barra oscura de estado (#tsBar) con circuitos encendidos, W y A.
