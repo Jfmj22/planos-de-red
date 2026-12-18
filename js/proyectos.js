@@ -117,8 +117,9 @@ $('#mForm').addEventListener('submit',async e=>{e.preventDefault();
   const name=$('#nfName').value.trim(),inst=$('#nfInst').value.trim(),tpl=$('#nfTpl').value;if(!name){$('#nfName').focus();return;}
   const kind=$('#nfKind').value;let st;
   if(tpl==='__asis'&&kind==='tablero'){const g=k=>+$('#as_'+k).value||0;st=tbAsistente(name,inst,{norma:$('#asNorma').value,sis:$('#asSis').value,area:+$('#as_area').value||0,luz:g('luz'),tom:g('tom'),coc:g('coc'),hum:g('hum'),lav:g('lav'),duc:g('duc'),hor:g('hor'),aac:g('aac'),veh:g('veh'),bom:g('bom'),res:g('res'),nev:g('nev')});}
-  else if(tpl==='__csv'&&kind==='tablero'){const R0=tbDesdeCsv(name,inst,$('#csTxt').value,{norma:$('#csNorma').value,sis:$('#csSis').value,main:+$('#csMain').value||0,isc:+$('#csIsc').value||0});
-    if(!R0.st.devs.some(d=>d.k==='mcb')){$('#nfMsg').textContent='No encontré circuitos en el texto. Revisa el formato (una línea por circuito).';return;}st=R0.st;if(R0.bad.length)toast(R0.bad[0]);}
+  else if(tpl==='__csv'&&kind==='tablero'){if(!csDat){$('#nfMsg').textContent='Leyendo…';const ok=await csLeer();$('#nfMsg').textContent=ok?'Revisa la vista previa y pulsa de nuevo "Crear proyecto".':'';return;}
+    const its=csDat.items.filter(x=>!x.off);if(!its.length){$('#nfMsg').textContent='Marca al menos un circuito.';return;}
+    const R0=tbArmar(name,inst,{items:its,groups:csDat.groups,main:csDat.main,bad:[]},{norma:$('#csNorma').value,sis:$('#csSis').value,main:+$('#csMain').value||0,isc:+$('#csIsc').value||0});st=R0.st;if(R0.bad.length)toast(R0.bad[0]);csDat=null;csRender();}
   else if(tpl==='__ej'&&kind==='plano'){const d=defaults0();const now=new Date(),MM=['Ene.','Feb.','Mar.','Abr.','May.','Jun.','Jul.','Ago.','Sep.','Oct.','Nov.','Dic.'];d.meta={...META0,proj:name,inst:inst,fecha:MM[now.getMonth()]+' '+now.getFullYear()};st=norm(d);}
   else if(tpl==='__ej'&&kind==='tablero'){st=tbExample();st.meta.proj=name;st.meta.inst=inst||st.meta.inst;}
   else if(tpl==='__ej'){st=rackExample();st.meta.proj=name;st.meta.inst=inst;const now=new Date(),MM=['Ene.','Feb.','Mar.','Abr.','May.','Jun.','Jul.','Ago.','Sep.','Oct.','Nov.','Dic.'];st.meta.fecha=MM[now.getMonth()]+' '+now.getFullYear();}

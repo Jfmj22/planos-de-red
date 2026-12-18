@@ -74,14 +74,15 @@
 </div></div>
 <div id="nfCsv" hidden style="display:none;flex-direction:column;gap:10px;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--card)">
 <b style="font-size:14px">Pega o sube la lista de circuitos de tu tablero</b>
-<p style="margin:0;font-size:13px;color:#475569">Una línea por circuito, separado por punto y coma, coma o tabulador (puedes copiar desde Excel):<br><code>nombre ; polos ; amperios ; curva ; calibre ; largo (m) ; potencia (W) ; fase</code><br>Ejemplo: <code>Tomas sala ; 1 ; 20 ; C ; 12 AWG ; 15 ; 1800 ; L1</code>. Curva, calibre, largo y fase son opcionales.</p>
+<p style="margin:0;font-size:13px;color:#475569">Sirve un cuadro de cargas o memoria de otro programa (PDF), una foto legible, o texto pegado. El programa trata de reconocer diferenciales y circuitos y te muestra una vista previa para corregir. Formato exacto (opcional), una línea por circuito, separado por punto y coma o tabulador:<br><code>nombre ; polos ; amperios ; curva ; calibre ; largo (m) ; potencia (W) ; fase</code><br>Ejemplo: <code>Tomas sala ; 1 ; 20 ; C ; 12 AWG ; 15 ; 1800 ; L1</code>. Curva, calibre, largo y fase son opcionales.</p>
 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px">
 <label>Norma<select id="csNorma"><option value="co">Colombia (NTC 2050 / RETIE)</option><option value="iec">Internacional (IEC 60364)</option></select></label>
 <label>Sistema<select id="csSis"><option value="co240">120/240 V monofásico</option><option value="co208">120/208 V</option><option value="co220">127/220 V</option><option value="tri208">120/208 V trifásico</option><option value="tri220">127/220 V trifásico</option></select></label>
 <label>Interruptor general (A)<input type="number" id="csMain" min="0" max="400" placeholder="auto"></label>
 <label>Cortocircuito (kA)<input type="number" id="csIsc" min="0" max="200" step="0.1" placeholder="opcional"></label></div>
 <textarea id="csTxt" rows="7" style="width:100%;font-family:ui-monospace,monospace;font-size:13px" placeholder="Tomas sala ; 1 ; 20 ; C ; 12 AWG ; 15 ; 1800&#10;Ducha ; 2 ; 30 ; C ; 10 ; 8 ; 5500"></textarea>
-<label>O sube un archivo .csv / .txt<input type="file" id="csFile" accept=".csv,.txt,text/csv,text/plain"></label></div>
+<label>O sube un archivo: PDF, foto/imagen del cuadro de cargas, .csv o .txt<input type="file" id="csFile" accept=".pdf,.csv,.txt,image/*,application/pdf,text/csv,text/plain"></label>
+<button class="btn" type="button" id="csLeer">Leer y mostrar vista previa</button><p class="hint" id="csEst" style="margin:0;color:#475569"></p><div id="csPrev" style="display:flex;flex-direction:column;gap:8px"></div></div>
 <p class="hint" id="nfMsg" style="margin:0;color:#475569"></p>
 <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap"><button class="btn" type="button" id="nfCancel">Cancelar</button><button class="btn pri" type="submit">Crear proyecto</button></div>
 </form></div>
@@ -254,6 +255,7 @@
 <script src="js/tablero.js"></script>
 <script src="js/tablero-sim.js"></script>
 <script src="js/tablero-hoja.js"></script>
+<script src="js/tablero-importar.js"></script>
 <script src="js/proyectos.js"></script>
 <script src="js/fondo.js"></script>
 <script src="js/interfaz.js"></script>

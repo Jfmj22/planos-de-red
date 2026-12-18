@@ -60,3 +60,9 @@
 - Resumen: tarjetas de fases, cortocircuito, carga de diseño, acometida y botón CSV (Excel, `;` + BOM). PDF de 7 hojas (cortocircuito/carga de diseño, directorio de circuitos, lista RETIE, acta con valores medidos).
 - Nuevo proyecto → "Tablero existente": pega/sube líneas `nombre;polos;amperios;curva;calibre;largo;potencia;fase`.
 - No hecho: circuitos trifásicos de 3 polos, tablas de selectividad por fabricante, exportar DXF/DWG, reconocer foto del tablero.
+
+### Tablero: 3 polos, importación inteligente y DXF (dic 2026)
+- Circuitos de 3 polos (`d.p===3`, solo sistema trifásico): I = P/(√3·Vll·fp), caída ×1,5 sobre el cálculo monofásico, cargan las 3 fases; deben ir detrás de un diferencial trifásico `rcd.tri` (4P, 4 módulos). Tipo «Motor trifásico».
+- Selectividad: check por corriente (Icc disponible vs disparo magnético del general) + relación 1,6. No hay tablas de fabricante (son datos propios de cada marca).
+- `js/tablero-importar.js`: PDF (pdf.js de `fondo.js`), imagen (OCR tesseract.js desde CDN) o texto → `tbLeerTexto` (norma.js) → vista previa editable → `tbArmar`. Reconoce líneas de diferencial (A, mA, 4P, 240 V) y asigna los circuitos siguientes a ese diferencial. `tbDxf(S)`: DXF R12 de gabinete, rieles, aparatos y cuadro de cargas.
+- El OCR/PDF solo se probó con texto (CDN bloqueado en el entorno de pruebas).

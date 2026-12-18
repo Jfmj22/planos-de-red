@@ -29,7 +29,7 @@ const TB_CARGAS=[
   {n:'Nevera',w:250,pf:.8,ar:6},{n:'Microondas',w:1200,pf:1},{n:'Licuadora',w:500,pf:.85,ar:4},{n:'Lavadora',w:1000,pf:.9,ar:5},{n:'Plancha',w:1200,pf:1},
   {n:'Hervidor eléctrico',w:1800,pf:1},{n:'Secador de pelo',w:1800,pf:1},{n:'Horno eléctrico',w:3500,pf:1},{n:'Estufa de inducción',w:3500,pf:1},
   {n:'Ducha eléctrica',w:5500,pf:1,ll:true},{n:'Calentador de agua',w:3000,pf:1,ll:true},{n:'Aire acondicionado 12000 BTU',w:1500,pf:.85,ar:6},
-  {n:'Bomba de agua',w:750,pf:.8,ar:6},{n:'Cargador de carro eléctrico',w:3300,pf:1,ll:true},{n:'Toma de uso general (180 VA)',w:180,pf:1}];
+  {n:'Bomba de agua',w:750,pf:.8,ar:6},{n:'Cargador de carro eléctrico',w:3300,pf:1,ll:true},{n:'Motor trifásico 3 HP',w:2240,pf:.85,ar:6,tri:true},{n:'Toma de uso general (180 VA)',w:180,pf:1}];
 /* circuitos tipo para agregar rápido */
 const TB_TIPOS=[
   {id:'luz',n:'Iluminación',p:1,in:10,c:'C',mm:1.5,len:15,loads:[['Bombillo LED 9 W',8]]},
@@ -43,6 +43,7 @@ const TB_TIPOS=[
   {id:'hum',hum:1,n:'Baño y zona húmeda',p:1,in:20,c:'C',mm:2.5,len:12,loads:[['Toma de uso general (180 VA)',4]]},
   {id:'veh',n:'Cargador de carro eléctrico',p:2,in:32,c:'C',mm:6,len:15,ll:1,loads:[['Cargador de carro eléctrico',1]]},
   {id:'bom',n:'Bomba de agua',p:1,in:16,c:'C',mm:2.5,len:15,loads:[['Bomba de agua',1]]},
+  {id:'mot',n:'Motor trifásico',p:3,in:16,c:'D',mm:2.5,len:15,loads:[['Motor trifásico 3 HP',1]]},
   {id:'vac',n:'Circuito vacío',p:1,in:16,c:'C',mm:2.5,len:10,loads:[]}];
 const tbCarga=n=>TB_CARGAS.find(c=>c.n===n);
 /* tensión entre fases: la del sistema elegido, o el doble de la de fase si es de 120/127 V */
@@ -50,7 +51,7 @@ const tbVll=(v,sup)=>sup&&sup.vll>0?sup.vll:(v<=130?v*2:v);
 /* sistemas de distribución: [fase–neutro, entre fases, nombre] */
 const TB_SIS={co240:[120,240,'120/240 V monofásico trifilar (residencial en Colombia)',2],co208:[120,208,'120/208 V, 2 fases de una red trifásica',2],co220:[127,220,'127/220 V, 2 fases de una red trifásica',2],tri208:[120,208,'120/208 V trifásico 4 hilos (edificios)',3],tri220:[127,220,'127/220 V trifásico 4 hilos',3],otro:[0,0,'Otro (elijo la tensión, una fase y neutro)',1]};
 /* al cambiar el sistema, los circuitos de 2 polos pasan a la tensión entre fases nueva */
-function tbSyncV(st){const ll=tbVll(st.sup.v,st.sup);st.devs.forEach(d=>{if(d.k==='mcb'&&d.v)d.v=d.p===2?ll:0;});}
+function tbSyncV(st){const ll=tbVll(st.sup.v,st.sup);st.devs.forEach(d=>{if(d.k==='mcb'&&d.v)d.v=d.p===2?ll:0;if(d.p===3)d.v=0;});}
 const tbAcomTxt=sup=>`${sup.v>0&&sup.v<=130?sup.v+'/'+tbVll(sup.v,sup):sup.v} V · 60 Hz · ${sup.legs>=3?'3F + N + T':sup.legs===2||sup.v<=130?'2F + N + T':'1F + N + T'}`;
 const r1=x=>String(Math.round(x*10)/10).replace('.',',');
 const fx=(x,n)=>Number(x).toFixed(n).replace('.',',');
@@ -70,7 +71,7 @@ function tbTrip(ratio,curva){
   return {s:.05,txt:'dispara al instante (magnético)'};}
 function fmtT(s){if(s>=5400)return Math.round(s/3600)+' h';if(s>=90)return Math.round(s/60)+' min';if(s>=1)return Math.round(s)+' s';return '<1 s';}
 /* poles de un dispositivo y módulos que ocupa */
-const tbMods=d=>d.k==='mcb'?(d.p===2?2:1):2;
+const tbMods=d=>d.k==='mcb'?(d.p===3?3:d.p===2?2:1):d.k==='rcd'&&d.tri?4:2;
 /* corriente (A) de un circuito: suma de cargas encendidas / tensión (con factor de potencia).
    ld = {idCarga:true|false} fuerza una carga prendida o apagada (simulador); all = cuenta todo lo instalado */
 function tbCorriente(loads,V,ld,all){let P=0,S=0;
@@ -91,8 +92,8 @@ function tbCalc(S,ex){
   const all=tbOrden(S),main=all.find(d=>d.k==='main')||null,rcds=all.filter(d=>d.k==='rcd'),mcbs=all.filter(d=>d.k==='mcb');
   const num=new Map();mcbs.forEach((d,i)=>num.set(d.id,i+1));
   const cir=mcbs.map(d=>{
-    const v=d.v||V,ls=d.loads.concat((ex.extra&&ex.extra[d.id])||[]),{P,I}=tbCorriente(ls,v,ex.ld,ex.all===undefined?!ex.ld:ex.all),Pi=tbCorriente(ls,v,null,true).P;
-    const co=tbCo(S.sup.norma),mt=ls.filter(l=>(tbCarga(l.n)||{}).ar).map(l=>({Im:l.w*l.q/(l.pf||1)/v,ar:tbCarga(l.n).ar})).sort((a,b)=>b.Im-a.Im)[0],Im=mt&&I>0?mt.Im:0,ist=Im?I+(mt.ar-1)*Im:0,Ie=co?(d.cont?I*1.25:I+.25*Im):I,cab=tbLab(d.mm,S.sup.norma),Iz=tbIz(d.mm,d.m,temp,d.g,S.sup.norma),dv=tbDV(d,I,v),rc=d.up&&rcds.find(r=>r.id===d.up)||null,msgs=[];
+    const t3=d.p===3&&(S.sup.legs||1)>2,v=t3?tbVll(V,S.sup):(d.v||V),vE=t3?v*Math.sqrt(3):v,ls=d.loads.concat((ex.extra&&ex.extra[d.id])||[]),{P,I}=tbCorriente(ls,vE,ex.ld,ex.all===undefined?!ex.ld:ex.all),Pi=tbCorriente(ls,vE,null,true).P;
+    const co=tbCo(S.sup.norma),mt=ls.filter(l=>(tbCarga(l.n)||{}).ar).map(l=>({Im:l.w*l.q/(l.pf||1)/vE,ar:tbCarga(l.n).ar})).sort((a,b)=>b.Im-a.Im)[0],Im=mt&&I>0?mt.Im:0,ist=Im?I+(mt.ar-1)*Im:0,Ie=co?(d.cont?I*1.25:I+.25*Im):I,cab=tbLab(d.mm,S.sup.norma),Iz=tbIz(d.mm,d.m,temp,d.g,S.sup.norma),dv=t3?(x=>({v:x.v*1.5,p:x.p*1.5}))(tbDV(d,I,vE)):tbDV(d,I,v),rc=d.up&&rcds.find(r=>r.id===d.up)||null,msgs=[];
     const ratio=d.in?I/d.in:0,uso=Iz?I/Iz:0;
     if(!ls.length)msgs.push(/vac[ií]o|reserva/i.test(d.name)?{k:'info',t:'Circuito de reserva sin cargas.'}:{k:'warn',t:'Indica la potencia de la carga para calcular corriente y caída de tensión: agrega una carga abajo.'});
     const lim=co?tbLimCo(d.mm,Iz):Iz,cm=tbCableMin({...d},Math.max(Ie,0),d.in,v,temp,S.sup.norma),cmt=cm?tbLab(cm,S.sup.norma):'uno más grueso';
@@ -143,7 +144,7 @@ function tbBom(S){
   add('riel','Riel DIN 35 mm',S.rows.length);
   for(const d of tbOrden(S)){
     if(d.k==='main')add('main'+d.in,`Interruptor general ${L>2?'4P (3F+N)':'2P'} ${d.in} A${mk}`,1);
-    else if(d.k==='rcd')add('rcd'+d.in+'-'+d.ma+d.ty,`Interruptor diferencial 2P ${d.in} A / ${d.ma} mA tipo ${d.ty}${mk}`,1);
+    else if(d.k==='rcd')add('rcd'+d.in+'-'+d.ma+d.ty+(d.tri?'t':''),`Interruptor diferencial ${d.tri?'4P':'2P'} ${d.in} A / ${d.ma} mA tipo ${d.ty}${mk}`,1);
     else if(d.k==='spd'){add('spd','Protector de sobretensión 1P+N, clase II'+mk,1);add('spdb','Interruptor de respaldo del protector de sobretensión 2P 40 A (si el fabricante lo pide)',1);}
     else if(d.k==='mcb')add('mcb'+d.p+d.c+d.in+'-'+d.ka,`Interruptor termomagnético ${d.p}P ${d.c}${d.in} · ${String(d.ka).replace('.',',')} kA${mk}`,1);}
   const cs=S.devs.filter(d=>d.k==='mcb');

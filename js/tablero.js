@@ -9,7 +9,7 @@ function tbNewDev(st,k,tipo){
   if(k==='main'){d.name='General';d.in=40;d.p=2;}
   else if(k==='rcd'){d.name='Diferencial';d.in=40;d.p=2;d.fa=st.devs.filter(x=>x.k==='rcd'&&!x.ll).length%(st.sup.legs||1);}
   else if(k==='spd'){d.name='Protector de sobretensión';d.p=2;}
-  else{d.name='Circuito '+n;const Lg=st.sup.legs||1,p2=!!(tipo&&tipo.p===2),rc=st.devs.filter(x=>x.k==='rcd'&&(Lg<2||p2===!!x.ll));d.fa=st.devs.filter(x=>x.k==='mcb'&&x.p===1).length%Lg;
+  else{d.name='Circuito '+n;const Lg=st.sup.legs||1,p2=!!(tipo&&tipo.p===2),p3=!!(tipo&&tipo.p===3),rc=st.devs.filter(x=>x.k==='rcd'&&(p3?!!x.tri:(!x.tri&&(Lg<2||p2===!!x.ll))));d.fa=st.devs.filter(x=>x.k==='mcb'&&x.p===1).length%Lg;
     if(rc.length){const cnt=r=>st.devs.filter(x=>x.up===r.id).length,r0=rc.reduce((a,b)=>cnt(b)<cnt(a)?b:a);d.up=r0.id;if(Lg>1&&(!r0.ll||Lg>2))d.fa=r0.fa;}
     if(tipo){d.name=tipo.n;d.p=tipo.p;d.in=tipo.in;d.c=tipo.c;d.mm=tipo.mm;d.len=tipo.len;d.hum=!!tipo.hum;if(tipo.ll)d.v=tbVll(st.sup.v,st.sup);d.loads=tipo.loads.map(([nm,q])=>tbNewLoad(nm,q));}}
   return d;}
@@ -72,8 +72,8 @@ function normTablero(d){
   o.sup={v:Math.min(480,Math.max(100,num(s.v,120))),temp:Math.min(60,Math.max(10,num(s.temp,30))),kd:Math.min(1,Math.max(.1,num(s.kd,.7))),mon:str(s.mon,'$',6),norma:s.norma==='co'?'co':'iec',sis:TB_SIS[s.sis]?s.sis:'otro',vll:num(s.vll,0)>=100&&num(s.vll,0)<=480?num(s.vll,0):0,gw:num(s.gw,0)>=150?Math.min(2000,num(s.gw,0)):0,gh:num(s.gh,0)>=150?Math.min(2000,num(s.gh,0)):0,area:Math.min(2000,Math.max(0,num(s.area,0))),isc:Math.min(200,Math.max(0,num(s.isc,0))),trkva:Math.min(5000,Math.max(0,num(s.trkva,0))),trz:Math.min(15,Math.max(0,num(s.trz,0))),lacom:Math.min(500,Math.max(0,num(s.lacom,0))),ubic:TB_UBIC[s.ubic]?s.ubic:'int',marca:TB_MARCAS.includes(s.marca)?s.marca:'Genérica',t75:s.t75===true};o.sup.legs=(TB_SIS[o.sup.sis]||TB_SIS.otro)[3];
   const ids=new Set();
   o.devs=(Array.isArray(d.devs)?d.devs:[]).filter(x=>x&&TB_COMP[x.k]&&!ids.has(String(x.id||''))).map(x=>{const id=String(x.id||uid());ids.add(id);
-    const p=x.k==='mcb'?(num(x.p,1)===2?2:1):2;
-    return {id,k:x.k,name:str(x.name,TB_COMP[x.k],60),in:Math.min(400,Math.max(1,num(x.in,16))),c:['B','C','D'].includes(x.c)?x.c:'C',p,ma:[5,10,30,100,300,500].includes(num(x.ma,30))?num(x.ma,30):30,ty:['AC','A','B'].includes(x.ty)?x.ty:'AC',ka:[3,4.5,6,10,15].includes(num(x.ka,6))?num(x.ka,6):6,cont:x.cont===true,hum:x.hum===true,fa:Math.min(2,Math.max(0,Math.round(num(x.fa,0)))),ll:x.ll===true,
+    const p=x.k==='mcb'?(num(x.p,1)===3?3:num(x.p,1)===2?2:1):2;
+    return {id,k:x.k,name:str(x.name,TB_COMP[x.k],60),in:Math.min(400,Math.max(1,num(x.in,16))),c:['B','C','D'].includes(x.c)?x.c:'C',p,ma:[5,10,30,100,300,500].includes(num(x.ma,30))?num(x.ma,30):30,ty:['AC','A','B'].includes(x.ty)?x.ty:'AC',ka:[3,4.5,6,10,15].includes(num(x.ka,6))?num(x.ka,6):6,cont:x.cont===true,hum:x.hum===true,fa:Math.min(2,Math.max(0,Math.round(num(x.fa,0)))),ll:x.ll===true,tri:x.k==='rcd'&&x.tri===true,
       mm:tbAreas(o.sup.norma).includes(num(x.mm,0))?num(x.mm,0):tbAreas(o.sup.norma)[1],len:Math.min(500,Math.max(0,num(x.len,10))),m:x.m==='C'?'C':'B1',g:Math.min(20,Math.max(1,Math.round(num(x.g,1)))),v:num(x.v,0)>=50?Math.min(480,num(x.v,0)):0,up:str(x.up,'',20),
       loads:(Array.isArray(x.loads)?x.loads:[]).filter(Boolean).slice(0,40).map(l=>({id:String(l.id||uid()),n:str(l.n,'Carga',60),w:Math.min(100000,Math.max(0,num(l.w,0))),q:Math.min(999,Math.max(1,Math.round(num(l.q,1)))),pf:Math.min(1,Math.max(.3,num(l.pf,1))),on:l.on!==false}))};});
   const rcds=new Set(o.devs.filter(x=>x.k==='rcd').map(x=>x.id));o.devs.forEach(x=>{if(x.k!=='mcb'||!rcds.has(x.up))x.up='';});
@@ -110,28 +110,29 @@ function tbDevSVG(d,x,y,o){
   o=o||{};const PAL=tbPal();const w=tbMods(d)*TBM-3,cx=x+w/2,pos=o.pos||'on',two=tbMods(d)>1;
   const screw=(px,py)=>`<circle cx="${px}" cy="${py+.8}" r="4.2" fill="#000" opacity=".22"/><circle cx="${px}" cy="${py}" r="3.7" fill="url(#tgS)" stroke="#5b6471" stroke-width=".7"/><path d="M${px-2.5} ${py}H${px+2.5}M${px} ${py-2.5}V${py+2.5}" stroke="#2f3640" stroke-width="1"/>`;
   const wire=(px,c,top)=>{const yy=top?y-14:y+TBD;return `<rect x="${px-2.3}" y="${yy}" width="4.6" height="14" rx="1.4" fill="${c}"/><rect x="${px-2.9}" y="${top?y-4:y+TBD}" width="5.8" height="${top?4:5}" rx="1" fill="#9aa1ac"/>`;};
-  const px1=two?x+w*.27:cx,px2=two?x+w*.73:cx;
+  const np=d.k==='mcb'&&d.p===3?3:d.k==='rcd'&&d.tri?4:two?2:1,pxs=np>1?[...Array(np).keys()].map(i=>x+w*(i+.5)/np):[cx],px1=pxs[0],px2=pxs[1];
   let s=`<g data-d="${d.id}" class="tbd${o.cls?' '+o.cls:''}"${o.drag?' opacity=".3"':''}>`;
-  const L=TBSUP.legs||1;let c1=PAL.ph,c2=TBN==='co'&&d.k==='mcb'&&d.p===2?'#b91c1c':PAL.ne;
+  const L=TBSUP.legs||1;let c1=PAL.ph,c2=TBN==='co'&&d.k==='mcb'&&d.p===2?'#b91c1c':PAL.ne,cs=null;
   if(L>1){const fc=i=>tbFaseCol(TBSUP,i),pr=L===2?[0,1]:[[0,1],[1,2],[0,2]][(d.fa||0)%3];
-    if(d.k==='main'){c1=fc(0);c2=fc(1);}else if(d.k==='mcb'&&d.p===2||d.k==='rcd'&&d.ll){c1=fc(pr[0]);c2=fc(pr[1]);}else{c1=fc((d.fa||0)%L);c2=PAL.ne;}}
-  if(!o.noTop)s+=wire(px1,c1,true)+(two?wire(px2,c2,true):'');
-  s+=wire(px1,c1,false)+(two?wire(px2,c2,false):'');
+    if(np>2){cs=[fc(0),fc(1),fc(2)];if(np===4)cs.push(PAL.ne);}
+    else if(d.k==='main'){c1=fc(0);c2=fc(1);}else if(d.k==='mcb'&&d.p===2||d.k==='rcd'&&d.ll){c1=fc(pr[0]);c2=fc(pr[1]);}else{c1=fc((d.fa||0)%L);c2=PAL.ne;}}
+  if(!cs)cs=[c1,c2,c2,c2];
+  pxs.forEach((px,i)=>{if(!o.noTop)s+=wire(px,cs[i],true);s+=wire(px,cs[i],false);});
   if(o.fl){const col=o.fl==='bad'?'#ef4444':o.fl==='hot'?'#f59e0b':o.fl==='spark'?'#fde047':'#38bdf8',ys=[y-14,y+TBD];
-    [px1].concat(two?[px2]:[]).forEach((px,i)=>{ys.forEach((yy,j)=>{if(o.fl==='spark'&&j===0)return;
+    pxs.forEach((px,i)=>{ys.forEach((yy,j)=>{if(o.fl==='spark'&&j===0)return;
       s+=`<rect x="${px-4.5}" y="${yy-1}" width="9" height="16" rx="4" fill="${col}" opacity=".28"/><line x1="${px}" y1="${yy}" x2="${px}" y2="${yy+14}" stroke="${col}" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="3 4" class="flow" style="animation-duration:${o.fl==='bad'?'.35s':o.fl==='hot'?'.6s':'1s'}"/>`;});});
     if(o.fl==='spark'||o.fl==='bad'){const sx=px1,sy=y+TBD+(o.fl==='spark'?8:4);
       s+=`<g class="tbspark" style="transform-origin:${sx}px ${sy}px"><path d="M${sx} ${sy-13}l3 8 8 -3 -6 6 7 5 -9 -1 -1 9 -4 -8 -8 4 5 -7 -8 -3 9 -1z" fill="#fde047" stroke="#f97316" stroke-width=".8"/><circle cx="${sx}" cy="${sy}" r="3" fill="#fff"/></g>`;}}
   s+=`<rect x="${x+1.5}" y="${y+2}" width="${w}" height="${TBD}" rx="5" fill="#000" opacity=".16"/><rect x="${x}" y="${y}" width="${w}" height="${TBD}" rx="4.5" fill="url(#tgB)" stroke="#7d8694" stroke-width="1.1"/>`;
   s+=`<rect x="${x+1}" y="${y+1}" width="${w-2}" height="19" rx="3.5" fill="url(#tgC)" stroke="#6e7886" stroke-width=".6"/><rect x="${x+1}" y="${y+TBD-20}" width="${w-2}" height="19" rx="3.5" fill="url(#tgC)" stroke="#6e7886" stroke-width=".6"/>`;
-  s+=(two?screw(px1,y+10)+screw(px2,y+10)+screw(px1,y+TBD-10)+screw(px2,y+TBD-10):screw(cx,y+10)+screw(cx,y+TBD-10));
+  s+=pxs.map(px=>screw(px,y+10)+screw(px,y+TBD-10)).join('');
   s+=`<rect x="${x}" y="${y}" width="${w}" height="${TBD}" rx="4.5" fill="url(#tgH)" pointer-events="none"/>`;
   const acc=d.k==='main'?'#c1272d':d.k==='rcd'?'#1d4ed8':d.k==='spd'?'#b8860b':'#4b5563';
   s+=`<rect x="${x+4}" y="${y+23}" width="${w-8}" height="${d.k==='rcd'?30:22}" rx="2" fill="#fff" stroke="#c4cad3" stroke-width=".7"/><rect x="${x+4}" y="${y+23}" width="${w-8}" height="3" rx="1.5" fill="${acc}"/>`;
   const lab=d.k==='mcb'?d.c+d.in:d.k==='main'?d.in+' A':d.k==='rcd'?d.in+' A':'SPD';
   s+=`<text x="${cx}" y="${y+40}" text-anchor="middle" font-size="${two?12.5:11}" font-weight="800" fill="#0f172a">${esc(lab)}</text>`;
   if(d.k==='rcd')s+=`<text x="${cx}" y="${y+50}" text-anchor="middle" font-size="8.5" font-weight="700" fill="#1e3a8a">${d.ma} mA · tipo ${d.ty}</text>`;
-  if(d.k==='mcb')s+=`<text x="${cx}" y="${y+TBD-26}" text-anchor="middle" font-size="7" fill="#4b5563">${two?'2P · ':''}${String(d.ka).replace('.',',')}kA</text><text x="${cx}" y="${y+TBD-33}" text-anchor="middle" font-size="4.8" fill="#6b7280">${tbCo(TBSUP.norma)?'UL 489':'IEC 60898'}</text>`;
+  if(d.k==='mcb')s+=`<text x="${cx}" y="${y+TBD-26}" text-anchor="middle" font-size="7" fill="#4b5563">${np>1?np+'P · ':''}${String(d.ka).replace('.',',')}kA</text><text x="${cx}" y="${y+TBD-33}" text-anchor="middle" font-size="4.8" fill="#6b7280">${tbCo(TBSUP.norma)?'UL 489':'IEC 60898'}</text>`;
   if(d.k==='spd'){const ok=o.led!=='#dc2626';s+=`<rect x="${x+6}" y="${y+58}" width="${w-12}" height="26" rx="3" fill="#1f2937"/><rect x="${x+9}" y="${y+61}" width="${(w-18)/2-1}" height="20" rx="2" fill="${ok?'#22c55e':'#ef4444'}"/><rect x="${x+9+(w-18)/2+1}" y="${y+61}" width="${(w-18)/2-1}" height="20" rx="2" fill="${ok?'#22c55e':'#ef4444'}"/><text x="${cx}" y="${y+TBD-30}" text-anchor="middle" font-size="7.5" font-weight="700" fill="#374151">CLASE II</text>`;}
   else{const ww=two?w-22:w-14,wx=cx-ww/2,wy=y+(d.k==='rcd'?58:52),wh=d.k==='rcd'?36:44,kh=wh*.52,ky=pos==='on'?wy+2:pos==='off'?wy+wh-kh-2:wy+(wh-kh)/2;
     const kg=pos==='trip'?'url(#tgKr)':d.k==='main'?'url(#tgKr)':d.k==='rcd'?'url(#tgKb)':'url(#tgK)';
@@ -244,9 +245,11 @@ new ResizeObserver(()=>{if(S.kind==='tablero'&&tbView==='ed')tbFit();}).observe(
 /* ---------- panel de propiedades ---------- */
 const tbPanel=$('#tbPanel');
 /* selector de fase del aparato (solo si el sistema tiene 2 o 3 fases) */
+function tbRowFits(d){const r=S.rows.find(x=>x.ids.includes(d.id));return !r||r.ids.reduce((a,x)=>a+tbMods(tbDev(S,x)),0)<=r.mods;}
 function tbFaseSel(d){const L=S.sup.legs||1;if(L<2)return '';
-  if(d.k==='rcd')return `<div class="row"><label class="f" style="flex:1">${d.ll?'Fases':'Fase'}<select data-f="fa" data-n="1">${(d.ll?(L===2?[0]:[0,1,2]):[...Array(L).keys()]).map(i=>`<option value="${i}"${d.fa%L===i||(d.ll&&L===2&&i===0)?' selected':''}>${d.ll?tbFaseNom(L,i,2):'L'+(i+1)}</option>`).join('')}</select></label><label class="f" style="flex:1;flex-direction:row;gap:6px;align-items:center" title="Para circuitos de 240 V (entre dos fases). Los de 120 V van en un diferencial de fase y neutro"><input type="checkbox" data-f="ll"${d.ll?' checked':''}>Entre fases (240 V)</label></div>`;
-  if(d.p===2&&L===2)return '';
+  if(d.k==='rcd'&&d.tri)return `<div class="row"><label class="f" style="flex:1;flex-direction:row;gap:6px;align-items:center"><input type="checkbox" data-f="tri" checked>Trifásico 4P (3F+N)</label></div>`;
+  if(d.k==='rcd')return `<div class="row"><label class="f" style="flex:1">${d.ll?'Fases':'Fase'}<select data-f="fa" data-n="1">${(d.ll?(L===2?[0]:[0,1,2]):[...Array(L).keys()]).map(i=>`<option value="${i}"${d.fa%L===i||(d.ll&&L===2&&i===0)?' selected':''}>${d.ll?tbFaseNom(L,i,2):'L'+(i+1)}</option>`).join('')}</select></label><label class="f" style="flex:1;flex-direction:row;gap:6px;align-items:center" title="Para circuitos de 240 V (entre dos fases). Los de 120 V van en un diferencial de fase y neutro"><input type="checkbox" data-f="ll"${d.ll?' checked':''}>Entre fases (240 V)</label>${L>2?`<label class="f" style="flex:1;flex-direction:row;gap:6px;align-items:center"><input type="checkbox" data-f="tri">Trifásico 4P</label>`:''}</div>`;
+  if((d.p===2&&L===2)||d.p===3)return '';
   return `<div class="row"><label class="f" style="flex:1">${d.p===2?'Fases':'Fase'}<select data-f="fa" data-n="1">${[...Array(L).keys()].map(i=>`<option value="${i}"${d.fa%L===i?' selected':''}>${tbFaseNom(L,i,d.p)}</option>`).join('')}</select></label></div>`;}
 /* al cambiar el sistema: guarda cuántas fases tiene y reparte los circuitos */
 function tbLegsSync(st){st.sup.legs=(TB_SIS[st.sup.sis]||TB_SIS.otro)[3];if(st.sup.legs<2)st.devs.forEach(x=>{x.fa=0;x.ll=false;});else tbAutoBalance(st);}
@@ -319,8 +322,8 @@ function tbRenderPanel(){
   if(d.k==='main'||d.k==='rcd')o+=`<div class="row"><label class="f" style="flex:1">Corriente (A)<select data-f="in" data-n="1">${tbSelOpts(tbOpt(d.k==='rcd'?[25,40,63,80,100,125]:tbCo(S.sup.norma)?TB_INCO:TB_IN.concat([125]),d.in),d.in)}</select></label>${d.k==='rcd'?`<label class="f" style="flex:1">Sensibilidad<select data-f="ma" data-n="1">${tbSelOpts(tbOpt(tbCo(S.sup.norma)?[5,10,30,100,300]:[10,30,100,300],d.ma),d.ma,v=>v+' mA')}</select></label><label class="f" style="flex:1">Tipo<select data-f="ty">${tbSelOpts(['AC','A','B'],d.ty)}</select></label>`:''}</div>`;
   if(d.k==='mcb'){
     const base=S.sup.v,vll=tbVll(base,S.sup);
-    o+=`<div class="row"><label class="f" style="flex:1">Polos<select data-f="p" data-n="1" data-rb="1">${tbSelOpts([1,2],d.p,v=>v+'P')}</select></label><label class="f" style="flex:1">Corriente (A)<select data-f="in" data-n="1">${tbSelOpts(tbOpt(tbInList(S.sup.norma),d.in),d.in)}</select></label><label class="f" style="flex:1">Curva<select data-f="c">${tbSelOpts(['B','C','D'],d.c)}</select></label></div>
-    <div class="row"><label class="f" style="flex:1">Tensión<select data-f="v" data-n="1"><option value="0"${!d.v?' selected':''}>${base} V (fase–neutro)</option>${vll!==base?`<option value="${vll}"${d.v===vll?' selected':''}>${vll} V (entre fases)</option>`:''}</select></label>
+    o+=`<div class="row"><label class="f" style="flex:1">Polos<select data-f="p" data-n="1" data-rb="1">${tbSelOpts((S.sup.legs||1)>2?[1,2,3]:[1,2],d.p,v=>v+'P')}</select></label><label class="f" style="flex:1">Corriente (A)<select data-f="in" data-n="1">${tbSelOpts(tbOpt(tbInList(S.sup.norma),d.in),d.in)}</select></label><label class="f" style="flex:1">Curva<select data-f="c">${tbSelOpts(['B','C','D'],d.c)}</select></label></div>
+    <div class="row">${d.p===3?`<div class="f" style="flex:1">Tensión<div style="padding:10px 0">${vll} V entre fases (trifásico)</div></div>`:''}<label class="f" style="flex:1${d.p===3?';display:none':''}">Tensión<select data-f="v" data-n="1"><option value="0"${!d.v?' selected':''}>${base} V (fase–neutro)</option>${vll!==base?`<option value="${vll}"${d.v===vll?' selected':''}>${vll} V (entre fases)</option>`:''}</select></label>
     <label class="f" style="flex:1">Protegido por<select data-f="up"><option value="">Solo el general</option>${rcds.map(r=>`<option value="${r.id}"${d.up===r.id?' selected':''}>${esc(r.name)} (${r.in} A${r.ll?' · 240 V':''})</option>`).join('')}</select></label></div>
     ${tbFaseSel(d)}
     <div class="row"><label class="f" style="flex:1">Poder de corte<select data-f="ka" data-n="1">${tbSelOpts([3,4.5,6,10,15],d.ka,v=>String(v).replace('.',',')+' kA')}</select></label></div>
@@ -336,7 +339,8 @@ function tbRenderPanel(){
   tbPanel.innerHTML=o;
   tbPanel.querySelectorAll('[data-f]').forEach(el=>{const ap=()=>{const f=el.dataset.f;d[f]=el.type==='checkbox'?el.checked:el.dataset.n?num(el.value,d[f]):el.value;
       if(f==='up'&&d.k==='mcb'){const r=tbDev(S,d.up);if(r&&(S.sup.legs||1)>1&&(!r.ll||S.sup.legs>2))d.fa=r.fa;}
-      if(f==='ll'||f==='up')tbPanelFor=null;
+      if(f==='ll'||f==='up'||f==='tri')tbPanelFor=null;
+      if(f==='tri'&&d.tri){d.ll=false;if(tbRowFits&&!tbRowFits(d))d.tri=false;}
       if(f==='fa'&&d.k==='rcd'&&!d.ll)S.devs.forEach(x=>{if(x.k==='mcb'&&x.up===d.id&&x.p===1)x.fa=d.fa;});};
     el.addEventListener('input',()=>{ap();tbRenderLive();});el.addEventListener('change',()=>{ap();if(el.dataset.rb){if(d.p===2&&!d.v&&false)d.v=0;const ri=S.rows.findIndex(r=>r.ids.includes(d.id)),used=S.rows[ri].ids.reduce((a,x)=>a+tbMods(tbDev(S,x)),0);if(used>S.rows[ri].mods){d.p=1;toast('No cabe un breaker de 2 polos en ese riel.');}tbPanelFor=null;}commit();});});
   tbPanel.querySelectorAll('[data-lf]').forEach(el=>{const row=el.closest('[data-lid]'),l=d.loads.find(x=>x.id===row.dataset.lid),f=el.dataset.lf;

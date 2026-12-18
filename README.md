@@ -42,6 +42,7 @@ App publicada en Claude: https://claude.ai/artifact/Q9Xh5JsoqmdSqtPkRTcmXo
   - `interfaz.js`: barra de herramientas vertical y hoja inferior en celular.
   - `tablero-calculo.js`: catálogo y cálculo eléctrico (sin pantalla).
   - `tablero-norma.js`: fases, cortocircuito, carga de diseño NTC 220, acometida, balanceo e importación de tablero existente.
+  - `tablero-importar.js`: leer PDF/foto/texto de otro programa con vista previa y exportar DXF.
   - `tablero.js`: datos, dibujo del frente y editor del tablero.
   - `tablero-sim.js`: simulador y resumen.
   - `tablero-hoja.js`: hojas del PDF/PNG.
