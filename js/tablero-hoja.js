@@ -89,7 +89,7 @@ function tbUnifilar(st,R){
   s+=`<g font-size="9" fill="#475569"><text x="14" y="${Y.tab+rows.length*rh+22}" font-weight="700">Simbología:</text><text x="78" y="${Y.tab+rows.length*rh+22}">× interruptor termomagnético · círculo con IΔ = diferencial · kWh = medidor · // = conductores (fase+neutro) · ${tbCo(st.sup.norma)?'verde = tierra · Cu = cobre THHN':'verde/amarillo = tierra · Cu = cobre PVC'}</text></g>`;
   return {s,w:W,h:Y.tab+rows.length*rh+34};}
 function tbSheetPages(){
-  const st=S,M=st.meta,R=tbCalc(st),G=R.gen,mem=tbMemoria(R),B=tbBom(st),TOT=7,pages=[],L=st.sup.legs||1;
+  const st=S,M=st.meta,R=tbCalc(st),G=R.gen,mem=tbMemoria(R),B=tbBom(st),SF=typeof tbSimPdf!=='undefined'&&tbSimPdf?tbSimFilas():[],TOT=7+(SF.length?1:0),pages=[],L=st.sup.legs||1;
   /* 1. portada y frente */
   {const {W,H}=tbDims(st),pw=780,ph=800,k=Math.min(pw/W,ph/H,1.1);
    let b=`<text x="64" y="150" font-size="12" font-weight="700" fill="#2563eb" letter-spacing="1.2">PROYECTO DE TABLERO ELÉCTRICO</text><text x="64" y="196" font-size="40" font-weight="700" fill="#0f172a">${esc(tbCut(M.proj||M.title,34))}</text><text x="64" y="226" font-size="17" fill="#475569">${esc(M.sub)}</text>`;
@@ -142,6 +142,9 @@ function tbSheetPages(){
    [[64,'Entrega (instalador)',M.elab],[600,'Recibe (cliente)',M.inst]].forEach(([x,t,n])=>{b+=`<line x1="${x}" y1="${y+100}" x2="${x+420}" y2="${y+100}" stroke="#0f172a"/><text x="${x}" y="${y+120}" font-size="12" font-weight="600" fill="#0f172a">${t}</text><text x="${x}" y="${y+138}" font-size="12" fill="#475569">${esc(n||'Nombre y firma')}</text>`;});
    b+=`<text x="1100" y="${y+120}" font-size="12" font-weight="600" fill="#0f172a">Fecha de entrega</text><line x1="1100" y1="${y+100}" x2="1400" y2="${y+100}" stroke="#0f172a"/>`;
    pages.push(tbPageWrap(M,7,TOT,'Inspección, ensayos y acta de entrega',b));}
+  if(SF.length){let b=`<text x="64" y="118" font-size="22" font-weight="700" fill="#0f172a">Pruebas del simulador</text><text x="64" y="142" font-size="12.5" fill="#475569">Pruebas de estrés hechas en el simulador el ${new Date().toLocaleDateString('es-CO')}. Son solo pruebas: no cambian el diseño ni la memoria de cálculo.</text>`;
+   b+=tbTabla(64,164,[{h:'PRUEBA',w:380},{h:'QUÉ PASÓ',w:620},{h:'QUÉ SIGNIFICA',w:600}],SF.slice(0,16).map(r=>[tbCut(r[0],40),tbCut(r[1],70),tbCut(r[2],68)]),{rh:30}).s;
+   pages.push(tbPageWrap(M,8,TOT,'Pruebas del simulador',b));}
   return pages;}
 
 /* botones de descarga del resumen: usan los mismos del plano */

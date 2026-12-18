@@ -1,6 +1,17 @@
 /* ---------- tablero eléctrico: simulador y resumen ---------- */
-function tbReset(){tbS={acom:true,open:{},tr:{},leak:{},ld:{},extra:{},log:[]};tbSel=null;tbPanelFor=null;tbDrag=null;}
+function tbReset(){tbS={acom:true,open:{},tr:{},leak:{},ld:{},extra:{},log:[],ev:{}};tbSel=null;tbPanelFor=null;tbDrag=null;}
 tbReset();
+/* pruebas que mostraron un problema: se juntan las repeticiones; el Resumen puede incluirlas en el PDF */
+let tbSimPdf=false;
+function tsEv(key,r){const e=tbS.ev,o=e[key];if(o){o.n++;o.I=Math.max(o.I||0,r.I||0);}else e[key]={...r,n:1};}
+function tbSimFilas(){const e=Object.values(tbS.ev||{}),tr=new Set(e.filter(x=>x.tipo!=='over').map(x=>x.id));
+  return e.filter(x=>x.tipo!=='over'||!tr.has(x.id)).map(x=>{const q=x.n>1?` (${x.n} veces)`:'',I=r1(x.I||0);
+    if(x.tipo==='trip')return [x.tag+' '+x.name,`Disparó el breaker de ${x.In} A con ${I} A${q}.${x.Iz&&x.I>x.Iz?` El cable ${x.lab} solo soporta ${r1(x.Iz)} A.`:''}`,'La carga no cabe en ese circuito: sube breaker y cable o reparte la carga.'];
+    if(x.tipo==='main')return ['Interruptor general',`Disparó con ${I} A en un general de ${x.In} A${q}.`,'Se quedó sin luz todo el tablero: sube el general o reduce cargas.'];
+    if(x.tipo==='fuga')return [x.tag+' '+x.name,`Fuga a tierra: disparó el diferencial ${x.rcd}${q}.`,'La protección diferencial funcionó como debe.'];
+    if(x.tipo==='short')return [x.tag+' '+x.name,`Cortocircuito simulado: disparó el magnético${q}.`,'La protección contra cortocircuito funcionó.'];
+    return [x.tag+' '+x.name,`Pasaron ${I} A por una protección de ${x.In} A (${Math.round((x.I||0)/x.In*100)} %)${q}.`,'No disparó, pero trabaja sin margen: baja la carga o sube la protección (y el cable si hace falta).'];});}
+function tsPk(key,r){const e=tbS.ev,o=e[key];if(!o)e[key]={...r,n:1};else o.I=Math.max(o.I,r.I);}
 function tsLog(t,k){tbS.log.unshift({t,k:k||'bad'});tbS.log.length=Math.min(tbS.log.length,8);}
 /* qué está pasando ahora: quién tiene tensión, cuánto pasa por cada aparato y qué dispara */
 function tsEval(){
@@ -11,15 +22,19 @@ function tsEval(){
     R.cir.forEach(c=>{const r=c.rc&&rs.get(c.rc.id);c.fed=R.mainOn&&(!r||r.alive);c.closed=!sim.open[c.d.id]&&!sim.tr[c.d.id];c.live=c.fed&&c.closed;c.Ie=c.live?c.I:0;});
     let ch=false;
     for(const c of R.cir)if(c.live&&c.I>c.d.in*1.13){sim.tr[c.d.id]='over';ch=true;
+      tsEv('t'+c.d.id,{tipo:'trip',id:c.d.id,tag:c.tag,name:c.d.name,I:c.I,In:c.d.in,Iz:c.Iz,lab:tbLab(c.d.mm,S.sup.norma)});
       tsLog(`${c.tag} · ${c.d.name} disparó: pasaban ${r1(c.I)} A por un breaker de ${c.d.in} A (${tbTrip(c.ratio,c.d.c).txt}).${c.I>c.Iz?` El cable ${tbLab(c.d.mm,S.sup.norma)} solo soporta ${r1(c.Iz)} A y estuvo sobrecargado hasta ese momento.`:''}`);}
     if(ch)continue;
-    for(const c of R.cir)if(c.live&&sim.leak[c.d.id]&&c.rc){const r=rs.get(c.rc.id);if(r&&r.alive){sim.tr[r.d.id]='fuga';ch=true;tsLog(`${r.tag} · ${r.d.name} disparó por la fuga a tierra en ${c.tag} (${c.d.name}). Cortó todos sus circuitos en milisegundos.`);break;}}
+    for(const c of R.cir)if(c.live&&sim.leak[c.d.id]&&c.rc){const r=rs.get(c.rc.id);if(r&&r.alive){sim.tr[r.d.id]='fuga';ch=true;tsEv('f'+r.d.id+c.d.id,{tipo:'fuga',id:c.d.id,tag:c.tag,name:c.d.name,rcd:r.tag});tsLog(`${r.tag} · ${r.d.name} disparó por la fuga a tierra en ${c.tag} (${c.d.name}). Cortó todos sus circuitos en milisegundos.`);break;}}
     if(ch)continue;
     const tot=tbItot(R.cir,S,'Ie');
-    if(R.mainOn&&tot>main.in*1.13){sim.tr[main.id]='over';ch=true;tsLog(`QG · ${main.name} disparó: sumando todo pasaban ${r1(tot)} A y el general es de ${main.in} A (${tbTrip(tot/main.in,'C').txt}). Se quedó todo el tablero sin luz.`);}
+    if(R.mainOn&&tot>main.in*1.13){sim.tr[main.id]='over';ch=true;tsEv('m',{tipo:'main',id:main.id,I:tot,In:main.in});tsLog(`QG · ${main.name} disparó: sumando todo pasaban ${r1(tot)} A y el general es de ${main.in} A (${tbTrip(tot/main.in,'C').txt}). Se quedó todo el tablero sin luz.`);}
     if(!ch)break;}
   R.rcds.forEach(r=>{r.Ie=tbItot(R.cir.filter(c=>c.rc===r.d),S,'Ie');});
-  R.total=tbItot(R.cir,S,'Ie');return R;}
+  R.total=tbItot(R.cir,S,'Ie');
+  R.cir.forEach(c=>{if(c.live&&c.I>c.d.in)tsPk('o'+c.d.id,{tipo:'over',id:c.d.id,tag:c.tag,name:c.d.name,I:c.I,In:c.d.in});});
+  if(R.mainOn&&main&&R.total>main.in)tsPk('om',{tipo:'over',id:main.id,tag:'',name:'Interruptor general',I:R.total,In:main.in});
+  return R;}
 function tsCls(c){const sim=tbS,d=c.d;
   if(sim.tr[d.id])return {k:'trip',t:'DISPARÓ'};if(sim.open[d.id])return {k:'off',t:'Apagado'};if(!c.fed)return {k:'dead',t:'Sin tensión'};
   if(sim.leak[d.id]&&!c.rc)return {k:'bad',t:'¡FUGA SIN DIFERENCIAL!'};
@@ -78,7 +93,7 @@ $('#tsCards').addEventListener('click',e=>{const art=e.target.closest('[data-c]'
   if(a==='tog')tsToggle(id);
   else if(a==='xadd'){const n=art.querySelector('[data-xs]').value;(sim.extra[id]=sim.extra[id]||[]).push(tbNewLoad(n));tsRender();}
   else if(a==='leak'){sim.leak[id]=!sim.leak[id];if(!sim.leak[id])delete sim.leak[id];tsRender();}
-  else if(a==='short'){if(!sim.tr[id]&&!sim.open[id]){sim.tr[id]='short';tsLog(`${tbCalc(S).cir.find(c=>c.d===d).tag} · ${d.name} disparó al instante por cortocircuito (magnético). Solo se quedó sin luz ese circuito.`);}tsRender();}
+  else if(a==='short'){if(!sim.tr[id]&&!sim.open[id]){sim.tr[id]='short';tsEv('s'+id,{tipo:'short',id,tag:tbCalc(S).cir.find(c=>c.d===d).tag,name:d.name,I:0,In:d.in});tsLog(`${tbCalc(S).cir.find(c=>c.d===d).tag} · ${d.name} disparó al instante por cortocircuito (magnético). Solo se quedó sin luz ese circuito.`);}tsRender();}
   else if(a==='keep'){d.loads.push(...(sim.extra[id]||[]));delete sim.extra[id];commit();}});
 $('#tsCards').addEventListener('change',e=>{const el=e.target.closest('[data-ld]');if(!el)return;tbS.ld[el.dataset.ld]=el.checked;tsRender();});
 $('#tsAcom').onclick=()=>{tbS.acom=!tbS.acom;tsRender();};
@@ -120,9 +135,11 @@ function tbResRender(){
   o+=`<div class="card invc"><div class="ctitle">CUADRO DE CARGAS</div><div style="overflow-x:auto"><table><thead><tr><th>Circuito</th><th>Descripción</th><th>Protección</th><th>Cable</th><th>Largo</th><th>Potencia</th><th>Corriente</th><th>Soporta</th><th>Caída</th><th>Estado</th></tr></thead><tbody>${R.cir.map(c=>`<tr><td><b>${c.tag}</b></td><td>${esc(c.d.name)}</td><td>${c.d.p}P ${c.d.c}${c.d.in} A${c.rc?' · '+R.rcds.find(r=>r.d===c.rc).tag:''}</td><td>${tbLab(c.d.mm,S.sup.norma)}</td><td>${c.d.len} m</td><td>${fm(c.P)} W</td><td>${r1(c.I)} A</td><td>${r1(c.Iz)} A</td><td>${fx(c.dv.p,1)} %</td><td>${chip(c.st)}</td></tr>`).join('')||'<tr><td colspan="10">Aún no hay circuitos.</td></tr>'}</tbody><tfoot><tr><td colspan="5"><b>Total instalado</b></td><td><b>${fm(G.P)} W</b></td><td><b>${r1(G.I)} A</b></td><td colspan="3"></td></tr></tfoot></table></div></div>`;
   o+=`<div class="card invc"><div class="ctitle">MEMORIA DE CÁLCULO</div><div style="overflow-x:auto"><table><thead><tr><th>Circuito</th><th>Corriente (Ib)</th><th>Capacidad del cable (Iz)</th><th>Ib ≤ In ≤ Iz</th><th>Caída de tensión</th></tr></thead><tbody>${tbMemoria(R).map(m=>`<tr><td><b>${m.tag}</b> ${esc(m.name)}</td><td>${m.I}</td><td>${m.Iz}</td><td>${m.chk} ${m.ok?'✓':'✗'}</td><td>${m.dv}</td></tr>`).join('')}</tbody></table></div><p class="hint" style="margin:10px 10px 0;color:#475569">${tbCo(S.sup.norma)?`Iz = ampacidad de tabla (NTC 2050 Tabla 310.15(B)(16), cobre THHN/THWN, columna de 60 °C) × factor de temperatura (${S.sup.temp} °C) × factor de agrupamiento (310.15(C)(1)). Carga continua al 125 %. Protección máxima por calibre: #14→15 A, #12→20 A, #10→30 A (240.4(D)).`:`Iz = corriente de tabla (IEC 60364-5-52, cobre PVC, ${S.sup.temp} °C) × factor de temperatura × factor de agrupamiento.`} Cálculo de prediseño sin cortocircuito ni selectividad: valídalo con RETIE / NTC 2050 vigentes y un profesional habilitado.</p></div>`;
   o+=`<div class="card invc"><div class="ctitle">LISTA DE MATERIALES</div><div style="overflow-x:auto"><table><thead><tr><th>Descripción</th><th>Cant.</th><th>Precio unit. (${esc(S.sup.mon)})</th><th>Total</th></tr></thead><tbody>${B.map(r=>`<tr><td>${esc(r.d)}</td><td>${r.q} ${r.u}</td><td><input type="number" min="0" step="any" data-pk="${esc(r.k)}" value="${S.prices[r.k]||''}" placeholder="0" aria-label="Precio de ${esc(r.d)}" style="width:110px;min-height:34px"></td><td data-sub="${esc(r.k)}">0</td></tr>`).join('')}</tbody><tfoot><tr><td colspan="3"><b>Total general (${esc(S.sup.mon)})</b></td><td id="tbTot"><b></b></td></tr></tfoot></table></div></div>`;
+  {const F=tbSimFilas();o+=`<div class="card"><div class="ctitle">PRUEBAS DEL SIMULADOR</div><div style="padding:6px 10px 10px">${F.length?`<table style="font-size:13px"><thead><tr><th>Prueba</th><th>Qué pasó</th><th>Qué significa</th></tr></thead><tbody>${F.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('')}</tbody></table><label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="tbSimPdf"${tbSimPdf?' checked':''}>Incluir estas pruebas en el PDF (hoja 8)</label><p class="hint" style="margin:4px 0 0;color:#475569">Son pruebas de estrés hechas en el simulador: no cambian el diseño ni la memoria de cálculo. Se borran con «Reiniciar» o al cerrar la página.</p>`:'<p class="hint" style="margin:0;color:#475569">Aquí aparecerán las pruebas del simulador que mostraron un problema (disparos, sobrecargas, fugas) para que puedas incluirlas en el PDF. Aún no hay ninguna.</p>'}</div></div>`;}
   o+=`<div class="card"><button class=\"btn\" type=\"button\" id=\"tbCsv\">Descargar cuadro de cargas y materiales (Excel / CSV)</button> <button class=\"btn\" type=\"button\" id=\"tbDxf\">Descargar plano del tablero (DXF para AutoCAD)</button></div>`;
   o+=`<details class="card"><summary style="font-weight:700">Guía rápida: breaker y cable típicos por aparato (a ${S.sup.v} V)</summary><div style="overflow-x:auto;margin-top:10px"><table><thead><tr><th>Aparato</th><th>Potencia</th><th>Corriente</th><th>Breaker</th><th>Cable</th></tr></thead><tbody>${TB_CARGAS.filter(c=>c.w>=500).map(c=>{const v=c.ll?tbVll(S.sup.v,S.sup):S.sup.v,I=c.w/c.pf/v,In=tbInMin(I*1.25,S.sup.norma)||tbInMin(I,S.sup.norma),mm=In&&tbCableMin({len:10,m:'B1',g:1},I,In,v,S.sup.temp,S.sup.norma);return `<tr><td>${esc(c.n)}${c.ll?' ('+v+' V)':''}</td><td>${fm(c.w)} W</td><td>${r1(I)} A</td><td>${In?In+' A':'—'}</td><td>${mm?tbLab(mm,S.sup.norma):'—'}</td></tr>`;}).join('')}</tbody></table></div><p class="hint" style="margin:10px 0 0;color:#475569">Breaker con 25 % de margen y cable de 10 m instalado en tubo empotrado.</p></details>`;
   $('#tbResBody').innerHTML=o;tbResTotals(R);
+  {const cb=$('#tbSimPdf');if(cb)cb.onchange=()=>{tbSimPdf=cb.checked;};}
   $('#tbDxf').onclick=()=>{if(dl)save('tablero.dxf',tbDxf(S),'Plano DXF descargado (ábrelo en AutoCAD, LibreCAD o similar).');};
   $('#tbCsv').onclick=()=>{if(dl)save('tablero-cuadro-de-cargas.csv',tbCsv(R,B),'Archivo CSV descargado (se abre en Excel).');};
   $('#tbResBody').querySelectorAll('[data-pk]').forEach(el=>{el.addEventListener('input',()=>{const v=num(el.value,0);if(v>0)S.prices[el.dataset.pk]=v;else delete S.prices[el.dataset.pk];tbResTotals();});el.addEventListener('change',()=>commit());});
