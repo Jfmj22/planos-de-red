@@ -49,7 +49,7 @@ function tbUnifilar(st,R){
   s+=`<line x1="${xm}" y1="${Y.top+30}" x2="${xm}" y2="${Y.kwh-16}" stroke="#0f172a" stroke-width="1.8"/><circle cx="${xm}" cy="${Y.kwh}" r="16" fill="#fff" stroke="#0f172a" stroke-width="1.7"/><text x="${xm}" y="${Y.kwh+4}" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">kWh</text><text x="${xm+26}" y="${Y.kwh+4}" font-size="10" fill="#475569">Medidor (operador)</text>`;
   const m=R.gen.d;
   s+=`<line x1="${xm}" y1="${Y.kwh+16}" x2="${xm}" y2="${Y.main}" stroke="#0f172a" stroke-width="1.8"/>`;
-  if(m){s+=tbSymBreaker(xm,Y.main,2,false)+`<text x="${xm+22}" y="${Y.main+28}" font-size="12" font-weight="800" fill="#b91c1c">QG</text><text x="${xm+22}" y="${Y.main+43}" font-size="10.5" fill="#0f172a">${esc(tbCut(m.name,26))}</text><text x="${xm+22}" y="${Y.main+57}" font-size="10.5" font-weight="700" fill="#0f172a">${m.in} A · 2P · curva C</text>`;
+  if(m){s+=tbSymBreaker(xm,Y.main,2,false)+`<text x="${xm+22}" y="${Y.main+28}" font-size="12" font-weight="800" fill="#b91c1c">QG</text><text x="${xm+22}" y="${Y.main+43}" font-size="10.5" fill="#0f172a">${esc(tbCut(m.name,26))}</text><text x="${xm+22}" y="${Y.main+57}" font-size="10.5" font-weight="700" fill="#0f172a">${m.in} A · ${(st.sup.legs||1)>2?'4P':'2P'} · curva C</text>`;
     s+=`<line x1="${xm}" y1="${Y.main+62}" x2="${xm}" y2="${Y.bus}" stroke="#0f172a" stroke-width="1.8"/>`;}
   else s+=`<line x1="${xm}" y1="${Y.main}" x2="${xm}" y2="${Y.bus}" stroke="#0f172a" stroke-width="1.8"/>`;
   /* barra general */

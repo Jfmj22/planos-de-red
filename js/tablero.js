@@ -110,7 +110,7 @@ function tbDevSVG(d,x,y,o){
   o=o||{};const PAL=tbPal();const w=tbMods(d)*TBM-3,cx=x+w/2,pos=o.pos||'on',two=tbMods(d)>1;
   const screw=(px,py)=>`<circle cx="${px}" cy="${py+.8}" r="4.2" fill="#000" opacity=".22"/><circle cx="${px}" cy="${py}" r="3.7" fill="url(#tgS)" stroke="#5b6471" stroke-width=".7"/><path d="M${px-2.5} ${py}H${px+2.5}M${px} ${py-2.5}V${py+2.5}" stroke="#2f3640" stroke-width="1"/>`;
   const wire=(px,c,top)=>{const yy=top?y-14:y+TBD;return `<rect x="${px-2.3}" y="${yy}" width="4.6" height="14" rx="1.4" fill="${c}"/><rect x="${px-2.9}" y="${top?y-4:y+TBD}" width="5.8" height="${top?4:5}" rx="1" fill="#9aa1ac"/>`;};
-  const np=d.k==='mcb'&&d.p===3?3:d.k==='rcd'&&d.tri?4:d.k==='spd'&&(TBSUP.legs||1)>1?(TBSUP.legs>2?4:3):two?2:1,pxs=np>1?[...Array(np).keys()].map(i=>x+w*(i+.5)/np):[cx],px1=pxs[0],px2=pxs[1];
+  const np=d.k==='main'&&(TBSUP.legs||1)>2?4:d.k==='mcb'&&d.p===3?3:d.k==='rcd'&&d.tri?4:d.k==='spd'&&(TBSUP.legs||1)>1?(TBSUP.legs>2?4:3):two?2:1,pxs=np>1?[...Array(np).keys()].map(i=>x+w*(i+.5)/np):[cx],px1=pxs[0],px2=pxs[1];
   let s=`<g data-d="${d.id}" class="tbd${o.cls?' '+o.cls:''}"${o.drag?' opacity=".3"':''}>`;
   const L=TBSUP.legs||1;let c1=PAL.ph,c2=TBN==='co'&&d.k==='mcb'&&d.p===2?'#b91c1c':PAL.ne,cs=null;
   if(L>1){const fc=i=>tbFaseCol(TBSUP,i),pr=L===2?[0,1]:[[0,1],[1,2],[0,2]][(d.fa||0)%3];
@@ -174,12 +174,12 @@ function tbFront(st,o){
     for(let i=0;i<Math.floor((rw-50)/26);i++)s+=`<rect x="${26+i*26}" y="${ry+5}" width="14" height="6" rx="3" fill="#2b3340" opacity=".85"/>`;
     let col=0;const dr=o.drag;const runs=[];let run=null;
     r.ids.forEach(id=>{const d=tbDev(st,id);if(!d)return;const w=tbMods(d),xx=TBP+col*TBM,st0=o.state?o.state(d):{};
-      if(d.k==='mcb'){const L0=st.sup.legs||1,lg=d.p===1&&L0>1?(d.fa||0)%L0:-1;
-        if(run&&lg>=0&&run.lg>=0&&run.lg!==lg)run=null;
-        if(!run){run={a:xx,b:xx+w*TBM-3,ids:[],lg:lg};runs.push(run);}else if(run.lg<0&&lg>=0)run.lg=lg;run.b=xx+w*TBM-3;run.ids.push(id);}else run=null;
-      if(d.k==='main'){const ww=w*TBM-3,pa=w>1?[xx+ww*.27,xx+ww*.73]:[xx+ww/2],pc=(st.sup.legs||1)>1?[tbFaseCol(st.sup,0),tbFaseCol(st.sup,1)]:[tbPal().ph,TBN==='co'?'#e5e7eb':tbPal().ne];pa.forEach((px,i)=>{s+=`<rect x="${px-2.3}" y="2" width="4.6" height="${dy-2}" rx="1.4" fill="${pc[i]}"/>${st0.fl?`<line x1="${px}" y1="4" x2="${px}" y2="${dy-6}" stroke="${st0.fl==='bad'?'#ef4444':st0.fl==='hot'?'#f59e0b':'#38bdf8'}" stroke-width="2.4" stroke-dasharray="3 4" class="flow" style="animation-duration:.8s"/>`:''}`;});s+=`<text x="${xx+ww+6}" y="26" font-size="8" font-weight="700" fill="#64748b">ACOMETIDA</text>`;}
+      if(d.k==='mcb'&&d.p===1){const L0=st.sup.legs||1,lg=L0>1?(d.fa||0)%L0:-1;
+        if(run&&(run.up!==d.up||(lg>=0&&run.lg>=0&&run.lg!==lg)))run=null;
+        if(!run){run={a:xx,b:xx+w*TBM-3,ids:[],lg:lg,up:d.up};runs.push(run);}else if(run.lg<0&&lg>=0)run.lg=lg;run.b=xx+w*TBM-3;run.ids.push(id);}else run=null;
+      if(d.k==='main'){const ww=w*TBM-3,pa=(st.sup.legs||1)>2?[0,1,2,3].map(i=>xx+ww*(i+.5)/4):w>1?[xx+ww*.27,xx+ww*.73]:[xx+ww/2],pc=(st.sup.legs||1)>2?[tbFaseCol(st.sup,0),tbFaseCol(st.sup,1),tbFaseCol(st.sup,2),tbPal().ne]:(st.sup.legs||1)>1?[tbFaseCol(st.sup,0),tbFaseCol(st.sup,1)]:[tbPal().ph,TBN==='co'?'#e5e7eb':tbPal().ne];pa.forEach((px,i)=>{s+=`<rect x="${px-2.3}" y="2" width="4.6" height="${dy-2}" rx="1.4" fill="${pc[i]}"/>${st0.fl?`<line x1="${px}" y1="4" x2="${px}" y2="${dy-6}" stroke="${st0.fl==='bad'?'#ef4444':st0.fl==='hot'?'#f59e0b':'#38bdf8'}" stroke-width="2.4" stroke-dasharray="3 4" class="flow" style="animation-duration:.8s"/>`:''}`;});s+=`<text x="${xx+ww+6}" y="26" font-size="8" font-weight="700" fill="#64748b">ACOMETIDA</text>`;}
       if(d.k==='mcb')mpos[d.id]={x:xx+(w*TBM-3)/2,y:dy+TBD+34};
-      s+=tbDevSVG(d,xx,dy,{...st0,tag:o.tags===false?undefined:tagOf[id],sel:o.sel===id,drag:dr&&dr.id===id,noTop:d.k==='mcb'&&true});col+=w;});
+      s+=tbDevSVG(d,xx,dy,{...st0,tag:o.tags===false?undefined:tagOf[id],sel:o.sel===id,drag:dr&&dr.id===id,noTop:d.k==='mcb'&&d.p===1});col+=w;});
     /* peine de conexión sobre los termomagnéticos seguidos */
     runs.forEach(q=>{if(q.b-q.a<20)return;s+=`<rect x="${q.a-1}" y="${dy+2}" width="${q.b-q.a+2}" height="12" rx="2" fill="#b83a3a" stroke="#7a1f1f" stroke-width=".8"/>`;for(let t=q.a+5;t<q.b-2;t+=TBM)s+=`<rect x="${t}" y="${dy+11}" width="${Math.min(TBM-10,q.b-t-4)}" height="6" rx="1" fill="#f59e0b" stroke="#92400e" stroke-width=".5"/>`;if(q.b-q.a>70)s+=`<text x="${(q.a+q.b)/2+10}" y="${dy+10.5}" text-anchor="middle" font-size="6" font-weight="800" fill="#fff">PEINE DE CONEXIÓN · 63A</text>`;
       s+=`<rect x="${q.a+q.b>0?(q.a+q.b)/2-3:0}" y="${dy-12}" width="6" height="14" rx="1.6" fill="${(st.sup.legs||1)>1?tbFaseCol(st.sup,Math.max(0,q.lg)):tbPal().ph}"/>`;});
@@ -189,11 +189,11 @@ function tbFront(st,o){
   /* borneras: colores según la norma elegida por circuito */
   const nc=st.devs.filter(d=>d.k==='mcb').length,ty=14+st.rows.length*TBR+8,rw0=rowWmax;
   s+=`<rect x="12" y="${ty+34}" width="${rw0-24}" height="14" rx="2" fill="url(#tgR)" stroke="#6e7886" stroke-width=".9"/>`;
-  const ms=tbOrden(st).filter(d=>d.k==='mcb'),PL=tbPal(),outc=[PL.ph,TBN==='co'?'#e5e7eb':PL.ne,TBN==='co'?'#22a559':'#e6d11a'];
-  if(nc){const tw=Math.max(7,Math.min(15,(rw0-90)/(nc*3+2))),cols=TBN==='co'?[['#2b2f36','#111827'],['#f1f5f9','#cbd5e1'],['#22a559','#166534']]:[['#7a4a25','#5a3417'],['#2f6fd0','#1e4a94'],['#e6d11a','#2f9e44']];let tx=24;
-    cols.forEach((c,gi)=>{for(let i=0;i<nc;i++){s+=`<rect x="${tx}" y="${ty}" width="${tw-1.5}" height="62" rx="2" fill="${c[0]}" stroke="#1f2937" stroke-width=".6"/>`;
+  const ms=tbOrden(st).filter(d=>d.k==='mcb'),p3=(st.sup.legs||1)>2&&ms.some(m=>m.p===3),PL=tbPal(),outc=[PL.ph,TBN==='co'?'#e5e7eb':PL.ne,TBN==='co'?'#22a559':'#e6d11a'];
+  if(nc){const tw=Math.max(7,Math.min(15,(rw0-90)/(nc*(p3?4:3)+2))),cols=TBN==='co'?[['#2b2f36','#111827'],['#f1f5f9','#cbd5e1'],['#22a559','#166534']]:[['#7a4a25','#5a3417'],['#2f6fd0','#1e4a94'],['#e6d11a','#2f9e44']];let tx=24;
+    (p3?cols.concat([cols[0]]):cols).forEach((c,gi)=>{for(let i=0;i<nc;i++){if(gi===3&&ms[i].p!==3)continue;s+=`<rect x="${tx}" y="${ty}" width="${tw-1.5}" height="62" rx="2" fill="${c[0]}" stroke="#1f2937" stroke-width=".6"/>`;
       if(gi===2&&TBN!=='co')s+=`<rect x="${tx}" y="${ty}" width="${(tw-1.5)/2}" height="62" rx="2" fill="#2f9e44"/>`;
-      s+=`<rect x="${tx+1.2}" y="${ty+4}" width="${Math.max(2,tw-4.2)}" height="7" rx="1.5" fill="#111827" opacity=".55"/><circle cx="${tx+(tw-1.5)/2}" cy="${ty+22}" r="${Math.min(2.6,tw/4)}" fill="#cfd5dd" opacity=".85"/>`;const mc=ms[i];let oc=outc[gi];if(mc&&(st.sup.legs||1)>1&&gi<2){const L2=st.sup.legs,pr=mc.p===2?(L2===2?[0,1]:[[0,1],[1,2],[0,2]][(mc.fa||0)%3]):[(mc.fa||0)%L2];if(gi===0)oc=tbFaseCol(st.sup,pr[0]);else if(mc.p===2)oc=tbFaseCol(st.sup,pr[1]);}
+      s+=`<rect x="${tx+1.2}" y="${ty+4}" width="${Math.max(2,tw-4.2)}" height="7" rx="1.5" fill="#111827" opacity=".55"/><circle cx="${tx+(tw-1.5)/2}" cy="${ty+22}" r="${Math.min(2.6,tw/4)}" fill="#cfd5dd" opacity=".85"/>`;const mc=ms[i];let oc=outc[gi]||outc[0];if(mc&&(st.sup.legs||1)>1&&(gi<2||gi===3)){const L2=st.sup.legs,pr=mc.p===3?[0,1,2]:mc.p===2?(L2===2?[0,1]:[[0,1],[1,2],[0,2]][(mc.fa||0)%3]):[(mc.fa||0)%L2];if(gi===0)oc=tbFaseCol(st.sup,pr[0]);else if(gi===3)oc=tbFaseCol(st.sup,2);else if(mc.p>=2)oc=tbFaseCol(st.sup,pr[1]);}
       if(gi===0&&mc&&mpos[mc.id]){const q=mpos[mc.id];curv+=`<path d="M${q.x} ${q.y}C${q.x} ${q.y+90} ${tx+(tw-1.5)/2} ${ty-110} ${tx+(tw-1.5)/2} ${ty-13}" fill="none" stroke="${oc}" stroke-opacity=".9" stroke-width="2.2" stroke-linecap="round"/>`;}
       const f=o.state&&mc?o.state(mc).fl:'',fc=f==='bad'?'#ef4444':f==='hot'?'#f59e0b':f==='spark'?'#fde047':'#38bdf8',xc=tx+(tw-1.5)/2;
       s+=`<rect x="${xc-2.2}" y="${ty-13}" width="4.4" height="14" rx="1.4" fill="${oc}" stroke="#1f2937" stroke-width=".4"/><rect x="${xc-2.2}" y="${ty+61}" width="4.4" height="${ph-ty-61+TBEXT-18}" rx="1.4" fill="${oc}" stroke="#1f2937" stroke-width=".4"/>`;
@@ -286,7 +286,7 @@ function tbFaseSel(d){const L=S.sup.legs||1;if(L<2)return '';
   if((d.p===2&&L===2)||d.p===3)return '';
   return `<div class="row"><label class="f" style="flex:1">${d.p===2?'Fases':'Fase'}<select data-f="fa" data-n="1">${[...Array(L).keys()].map(i=>`<option value="${i}"${d.fa%L===i?' selected':''}>${tbFaseNom(L,i,d.p)}</option>`).join('')}</select></label></div>`;}
 /* al cambiar el sistema: guarda cuántas fases tiene y reparte los circuitos */
-function tbLegsSync(st){st.sup.legs=(TB_SIS[st.sup.sis]||TB_SIS.otro)[3];if(st.sup.legs<2)st.devs.forEach(x=>{x.fa=0;x.ll=false;});else tbAutoBalance(st);}
+function tbLegsSync(st){st.sup.legs=(TB_SIS[st.sup.sis]||TB_SIS.otro)[3];if(st.sup.legs<3)st.devs.forEach(x=>{if(x.k==='rcd')x.tri=false;});if(st.sup.legs<2)st.devs.forEach(x=>{x.fa=0;x.ll=false;});else tbAutoBalance(st);}
 const tbOpt=(a,cur)=>a.includes(cur)?a:a.concat([cur]).sort((x,y)=>x-y);
 const tbSelOpts=(arr,cur,fmt)=>arr.map(v=>`<option value="${v}"${String(v)===String(cur)?' selected':''}>${fmt?fmt(v):v}</option>`).join('');
 const tbFxBtn=f=>f?`<button type="button" class="tbfix" data-fx="${esc(JSON.stringify(f))}">🔧 ${esc(f.lab)}</button>`:'';
