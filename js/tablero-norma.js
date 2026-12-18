@@ -24,6 +24,7 @@ function tbCirExtra(S,cir,rcds){
       const R=2*(d.len||0)*TB_RHO/d.mm;c.imin=c.V/(c.V/Isc+R);c.ims=(MG[d.c]||10)*d.in;
       if(c.imin<c.ims)m.push({k:'warn',t:`Un cortocircuito al final del cable daría solo ${r1(c.imin)} A y el disparo instantáneo del breaker ${d.c}${d.in} puede pedir hasta ${c.ims} A: tardaría en disparar. Acorta el recorrido, sube la sección o usa curva B.`});}
     if(c.ist&&d.c!=='D'&&c.ist>(TB_CURVAS[d.c]||5)*d.in)m.push({k:'warn',t:`Arranque de motor: la corriente de arranque estimada (${r1(c.ist)} A) pasa de ${(TB_CURVAS[d.c]||5)*d.in} A, el mínimo del disparo instantáneo de la curva ${d.c}. Puede disparar al arrancar: usa curva ${d.c==='B'?'C':'D'}.`});
+    if(c.rc){const ix=tbOrden(S).map(x=>x.id),a=ix.indexOf(d.id),b=ix.indexOf(c.rc.id);if(a<b)m.push({k:'warn',t:`El circuito está a la izquierda de su diferencial ${c.rc.name}: el diferencial alimenta hacia la derecha. Pasa el circuito a la derecha del diferencial (o usa "Ajustar orden").`,fx:{op:'orden',id:'',lab:'Ajustar orden'}});}
     if(L>1){const rc=c.rc;if(rc){
         if(d.p===3&&!rc.tri)m.push({k:'bad',t:`Circuito trifásico detrás del diferencial ${rc.name}, que no es trifásico: usa un diferencial de 4 polos (3F+N).`,fx:{op:'rcd',id:d.id,lab:'Pasarlo a un diferencial compatible'}});
         else if(d.p!==3&&rc.tri)m.push({k:'bad',t:`Circuito de 1 o 2 polos detrás del diferencial ${rc.name}, que es trifásico (4P): muévelo a un diferencial de 2 polos.`,fx:{op:'rcd',id:d.id,lab:'Pasarlo a un diferencial compatible'}});
@@ -39,6 +40,9 @@ function tbGenExtra(S,cir,rr,main,all,mm){
   const sup=S.sup,L=sup.legs||1,fs=tbLegs(cir,S,'I'),Isc=tbIscA(sup);
   if(L>1){const mx=Math.max(...fs.leg),mn=Math.min(...fs.leg),desb=mx>0?(mx-mn)/mx*100:0;
     if(desb>15&&mx>5)mm.push({k:'warn',t:`Las fases están desbalanceadas (${fs.leg.map((v,i)=>'L'+(i+1)+' '+r1(v)+' A').join(' · ')}; ${Math.round(desb)} %). Reparte los circuitos de fase y neutro entre las fases o usa "Balancear fases".`,fx:{op:'bal',id:'',lab:'Balancear fases'}});}
+  {const ix=all.map(x=>x.id),im=main?ix.indexOf(main.id):0,sp=all.find(x=>x.k==='spd'),fr=all.find(x=>x.k==='rcd'||x.k==='mcb');
+   if(main&&all.some(x=>x.k!=='main'&&ix.indexOf(x.id)<im))mm.push({k:'warn',t:'El interruptor general debe ser el primero del tablero (arriba a la izquierda): todo lo demás se alimenta de él.',fx:{op:'orden',id:'',lab:'Ajustar orden'}});
+   if(sp&&fr&&ix.indexOf(sp.id)>ix.indexOf(fr.id))mm.push({k:'info',t:'El protector de sobretensión se conecta justo después del general, antes de los diferenciales.',fx:{op:'orden',id:'',lab:'Ajustar orden'}});}
   if(!Isc)mm.push({k:'info',t:'Falta la corriente de cortocircuito disponible: escríbela (o los datos del transformador) en "Datos y cálculo" para verificar el poder de corte y el disparo instantáneo.'});
   else if(main&&main.ka*1000<Isc)mm.push({k:'bad',t:`El interruptor general corta ${String(main.ka).replace('.',',')} kA y el cortocircuito disponible es ${r1(Isc/1000)} kA: no alcanza.`,fx:(x=>x?{op:'ka',id:main.id,v:x,lab:'Poder de corte '+x+' kA'}:null)([6,10,15,25,36,50,65].find(x=>x>=Isc/1000))});
   if(main){const vals=cir.map(c=>c.d.in);const alto=cir.filter(c=>c.d.in*1.6>main.in);

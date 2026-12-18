@@ -15,7 +15,20 @@ function tbNewDev(st,k,tipo){
   return d;}
 /* acomoda el aparato en el primer riel con espacio; si no cabe, crea otro riel */
 function tbPlace(st,d){const w=tbMods(d),used=r=>r.ids.reduce((a,id)=>a+tbMods(tbDev(st,id)||{k:'mcb'}),0);
+  if(d.k==='mcb'&&d.up){const rr=st.rows.find(x=>x.ids.includes(d.up));
+    if(rr&&used(rr)+w<=rr.mods){let at=rr.ids.indexOf(d.up);rr.ids.forEach((id,i)=>{const q=tbDev(st,id);if(i>at&&q&&q.k==='mcb'&&q.up===d.up)at=i;});rr.ids.splice(at+1,0,d.id);return;}}
   let r=st.rows.find(x=>used(x)+w<=x.mods);if(!r){r={id:uid(),mods:st.rows[st.rows.length-1].mods,ids:[]};st.rows.push(r);}r.ids.push(d.id);}
+/* orden recomendado: general, protector, y cada diferencial seguido de sus circuitos (por fase: 1P, luego 2P y 3P); lo que no tiene diferencial al final */
+function tbOrdenar(st){
+  const all=tbOrden(st),before=all.map(d=>d.id).join(),main=all.filter(d=>d.k==='main'),spd=all.filter(d=>d.k==='spd'),rcds=all.filter(d=>d.k==='rcd'),mcbs=all.filter(d=>d.k==='mcb');
+  const ordC=a=>a.slice().sort((x,y)=>(x.p===1?0:x.p)-(y.p===1?0:y.p)||(x.p===1?(x.fa||0)-(y.fa||0):0));
+  const groups=[main.concat(spd)];rcds.forEach(r=>groups.push([r].concat(ordC(mcbs.filter(m=>m.up===r.id)))));
+  groups.push(ordC(mcbs.filter(m=>!rcds.some(r=>r.id===m.up))));
+  const cap=st.rows[0].mods,w=a=>a.reduce((s,d)=>s+tbMods(d),0);st.rows.forEach(r=>{r.ids=[];});
+  let ri=0,left=st.rows[0].mods;const put=d=>{const m=tbMods(d);while(m>left){ri++;if(!st.rows[ri])st.rows.push({id:uid(),mods:cap,ids:[]});left=st.rows[ri].mods;}st.rows[ri].ids.push(d.id);left-=m;};
+  groups.forEach(g=>{if(!g.length)return;if(w(g)>left&&w(g)<=Math.max(...st.rows.map(r=>r.mods))&&left<st.rows[ri].mods){ri++;if(!st.rows[ri])st.rows.push({id:uid(),mods:cap,ids:[]});left=st.rows[ri].mods;}g.forEach(put);});
+  while(st.rows.length>1&&!st.rows[st.rows.length-1].ids.length)st.rows.pop();
+  return tbOrden(st).map(d=>d.id).join()!==before;}
 function blankTablero(name,inst){
   const now=new Date(),MM=['Ene.','Feb.','Mar.','Abr.','May.','Jun.','Jul.','Ago.','Sep.','Oct.','Nov.','Dic.'];
   const st={kind:'tablero',v:1,meta:{proj:name||'',title:'Proyecto de tablero eléctrico',sub:'Tablero de distribución',code:'TAB-01',rev:'A',inst:inst||'',dir:'',elab:'',fecha:MM[now.getMonth()]+' '+now.getFullYear()},
@@ -245,6 +258,7 @@ function tbDup(id){const d=tbDev(S,id);if(!d||d.k==='main')return;const c=clone(
   if(used+tbMods(c)<=r.mods)r.ids.splice(r.ids.indexOf(id)+1,0,c.id);else tbPlace(S,c);tbSel=c.id;tbPanelFor=null;commit();}
 $('#tbAddMain').onclick=()=>tbAdd('main');$('#tbAddRcd').onclick=()=>tbAdd('rcd');$('#tbAddSpd').onclick=()=>tbAdd('spd');
 $('#tbAddMcb').onclick=()=>tbAdd('mcb',TB_TIPOS.find(t=>t.id===$('#tbTipo').value));
+$('#tbOrd').onclick=()=>{const c=tbOrdenar(S);tbPanelFor=null;commit();toast(c?'Orden ajustado: general, protector y cada diferencial con sus circuitos a la derecha.':'Ya estaba en orden.');};
 $('#tbRow').onclick=()=>{S.rows.push({id:uid(),mods:S.rows[S.rows.length-1].mods,ids:[]});commit();};
 $('#tbUndo').onclick=undo;$('#tbRedo').onclick=redo;
 $('#tbProj').onclick=()=>{tbSel=tbSel==='proj'?null:'proj';tbPanelFor=null;tbRenderEd();tbRenderPanel();tbGo();};
@@ -299,6 +313,7 @@ function tbCirRcd(d){const L=S.sup.legs||1,cnt=r=>S.devs.filter(x=>x.up===r.id).
   d.up=r.id;return r;}
 function tbFix(f){
   if(f.op==='bal'){tbAutoBalance(S);return 'Fases balanceadas.';}
+  if(f.op==='orden'){return tbOrdenar(S)?'Orden ajustado.':'Ya estaba en orden.';}
   const d=tbDev(S,f.id);if(!d)return '';
   if(f.op==='mm'){d.mm=f.v;return 'Cable cambiado.';}
   if(f.op==='in'){d.in=f.v;const c=tbCalc(S).cir.find(x=>x.d===d);if(c){const cm=tbCableMin({...d},Math.max(c.I*(d.cont?1.25:1),0),d.in,c.V,S.sup.temp,S.sup.norma);if(cm&&cm>d.mm)d.mm=cm;}return 'Breaker cambiado.';}
