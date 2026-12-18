@@ -97,30 +97,30 @@ function tbCalc(S,ex){
     const ratio=d.in?I/d.in:0,uso=Iz?I/Iz:0;
     if(!ls.length)msgs.push(/vac[ií]o|reserva/i.test(d.name)?{k:'info',t:'Circuito de reserva sin cargas.'}:{k:'warn',t:'Indica la potencia de la carga para calcular corriente y caída de tensión: agrega una carga abajo.'});
     const lim=co?tbLimCo(d.mm,Iz):Iz,cm=tbCableMin({...d},Math.max(Ie,0),d.in,v,temp,S.sup.norma),cmt=cm?tbLab(cm,S.sup.norma):'uno más grueso';
-    if(Iz&&d.in>lim)msgs.push({k:'bad',t:co?`El cable ${cab} admite solo ${r1(Iz)} A (ya corregido por temperatura y agrupamiento) y permite un breaker de ${lim} A como máximo (NTC 2050 240.4); el interruptor es de ${d.in} A. Aumenta la sección (${cmt}) o usa un breaker de ${tbInMax(lim,S.sup.norma)} A o menos.`:`El cable de ${cab} admite solo ${r1(Iz)} A (ya corregido por temperatura y agrupamiento), menos que el interruptor de ${d.in} A: si hay sobrecarga se calienta antes de que el breaker dispare. Aumenta la sección (${cmt}) o usa un breaker de ${tbInMax(Iz)} A o menos.`});
-    if(Iz&&Ie>Iz)msgs.push({k:'bad',t:`La carga${Ie>I?' continua (×125 %)':''} (${r1(Ie)} A) pasa de lo que soporta el cable (${r1(Iz)} A): se sobrecalienta.`});
+    if(Iz&&d.in>lim)msgs.push({k:'bad',t:co?`El cable ${cab} admite solo ${r1(Iz)} A (ya corregido por temperatura y agrupamiento) y permite un breaker de ${lim} A como máximo (NTC 2050 240.4); el interruptor es de ${d.in} A. Aumenta la sección (${cmt}) o usa un breaker de ${tbInMax(lim,S.sup.norma)} A o menos.`:`El cable de ${cab} admite solo ${r1(Iz)} A (ya corregido por temperatura y agrupamiento), menos que el interruptor de ${d.in} A: si hay sobrecarga se calienta antes de que el breaker dispare. Aumenta la sección (${cmt}) o usa un breaker de ${tbInMax(Iz)} A o menos.`,fx:cm&&cm>d.mm?{op:'mm',id:d.id,v:cm,lab:'Cable '+cmt}:null});
+    if(Iz&&Ie>Iz)msgs.push({k:'bad',t:`La carga${Ie>I?' continua (×125 %)':''} (${r1(Ie)} A) pasa de lo que soporta el cable (${r1(Iz)} A): se sobrecalienta.`,fx:cm&&cm>d.mm?{op:'mm',id:d.id,v:cm,lab:'Cable '+cmt}:null});
     if(co&&d.cont&&d.in<Ie&&d.in>=I)msgs.push({k:'warn',t:`Carga continua (3 h o más): el breaker debe ser de al menos ${r1(Ie)} A (125 % de ${r1(I)} A).`});
-    if(d.hum){if(!rc||rc.ma>30)msgs.push({k:'bad',t:'Zona húmeda o exterior: debe estar protegido por un diferencial de 30 mA o menos.'});}
+    if(d.hum){if(!rc||rc.ma>30)msgs.push({k:'bad',t:'Zona húmeda o exterior: debe estar protegido por un diferencial de 30 mA o menos.',fx:{op:'rcd',id:d.id,lab:'Pasarlo a un diferencial de 30 mA'}});}
     else if(co&&/ba[ñn]o|ducha|cocina|lavader|exterior|garaj|terraza|patio/i.test(d.name)&&!(rc&&rc.ma<=30))msgs.push({k:'info',t:'Parece zona húmeda: la NTC 2050 (210.8) pide protección GFCI/diferencial en estas tomas. Márcalo como "Zona húmeda / exterior" para que se verifique.'});
-    if(I>d.in*1.13)msgs.push({k:'bad',t:`La carga (${r1(I)} A) es mayor que el breaker de ${d.in} A: va a disparar (${tbTrip(ratio,d.c).txt}).`});
+    if(I>d.in*1.13)msgs.push({k:'bad',t:`La carga (${r1(I)} A) es mayor que el breaker de ${d.in} A: va a disparar (${tbTrip(ratio,d.c).txt}).`,fx:(x=>x?{op:'in',id:d.id,v:x,lab:'Breaker de '+x+' A'}:null)(tbInMin(Ie,S.sup.norma))});
     else if(I>d.in)msgs.push({k:'warn',t:`La carga (${r1(I)} A) supera los ${d.in} A del breaker; aún no dispara pero está al límite.`});
     else if(I>=d.in*.8)msgs.push({k:'warn',t:`Trabaja al ${Math.round(ratio*100)} % del breaker. Conviene dejar margen (80 % o menos si la carga es continua).`});
-    if(dv.p>TB_DV)msgs.push({k:dv.p>5?'bad':'warn',t:`Caída de tensión de ${fx(dv.p,1)} % (${fx(dv.v,1)} V) con ${d.len} m de cable; lo ideal es ${TB_DV} % o menos. Sube la sección o acorta el recorrido.`});
+    if(dv.p>TB_DV)msgs.push({k:dv.p>5?'bad':'warn',t:`Caída de tensión de ${fx(dv.p,1)} % (${fx(dv.v,1)} V) con ${d.len} m de cable; lo ideal es ${TB_DV} % o menos. Sube la sección o acorta el recorrido.`,fx:cm&&cm>d.mm?{op:'mm',id:d.id,v:cm,lab:'Cable '+cmt}:null});
     {const nv=ls.find(l=>l.n==='Nevera'),otros=ls.filter(l=>l!==nv&&l.w*l.q>=1000);
      if(nv&&otros.length)msgs.push({k:'warn',t:`La nevera comparte circuito con ${otros.map(l=>l.n.toLowerCase()).join(' y ')}. Si el breaker dispara por esos aparatos, la nevera se queda sin energía y se daña la comida. Conviene una toma dedicada para la nevera.`});}
-    if(!rc)msgs.push({k:'warn',t:'No está protegido por un diferencial (no corta si hay fuga a tierra).'});
+    if(!rc)msgs.push({k:'warn',t:'No está protegido por un diferencial (no corta si hay fuga a tierra).',fx:{op:'rcd',id:d.id,lab:'Ponerle un diferencial'}});
     const st=msgs.some(m=>m.k==='bad')?'bad':msgs.some(m=>m.k==='warn')?'warn':'ok';
     return {d,n:num.get(d.id),tag:'Q'+num.get(d.id),V:v,P,Pi,I,Iz,dv,rc,ratio,uso,msgs,st,ist};});
   tbCirExtra(S,cir,rcds);
   const sumI=cs=>cs.reduce((a,c)=>a+c.I,0),sumP=cs=>cs.reduce((a,c)=>a+c.P,0);
   const rr=rcds.map((d,i)=>{const cs=cir.filter(c=>c.rc===d),I=sumI(cs),Id=I*kd,msgs=[];
-    if(Id>d.in)msgs.push({k:'bad',t:`Con la demanda estimada pasan ${r1(Id)} A por este diferencial de ${d.in} A.`});
+    if(Id>d.in)msgs.push({k:'bad',t:`Con la demanda estimada pasan ${r1(Id)} A por este diferencial de ${d.in} A.`,fx:(x=>x?{op:'rcdIn',id:d.id,v:x,lab:'Diferencial de '+x+' A'}:null)([25,40,63,80,100,125].find(x=>x>=Id))});
     else if(I>d.in)msgs.push({k:'warn',t:`Con todo prendido pasarían ${r1(I)} A por un diferencial de ${d.in} A.`});
-    if(main&&main.in>d.in)msgs.push({k:'warn',t:`El general (${main.in} A) es mayor que este diferencial (${d.in} A): una sobrecarga puede dañar el diferencial sin que el general dispare. Usa un diferencial de ${main.in} A o más.`});
-    if(d.ma>30)msgs.push({k:'warn',t:`Sensibilidad de ${d.ma} mA: para proteger personas en tomas y baños se usa 30 mA.`});
+    if(main&&main.in>d.in)msgs.push({k:'warn',t:`El general (${main.in} A) es mayor que este diferencial (${d.in} A): una sobrecarga puede dañar el diferencial sin que el general dispare. Usa un diferencial de ${main.in} A o más.`,fx:{op:'rcdIn',id:d.id,v:[25,40,63,80,100,125].find(x=>x>=main.in)||125,lab:'Diferencial de '+([25,40,63,80,100,125].find(x=>x>=main.in)||125)+' A'}});
+    if(d.ma>30)msgs.push({k:'warn',t:`Sensibilidad de ${d.ma} mA: para proteger personas en tomas y baños se usa 30 mA.`,fx:{op:'rcdMa',id:d.id,v:30,lab:'Cambiar a 30 mA'}});
     return {d,tag:'ID'+(i+1),I,Id,P:sumP(cs),n:cs.length,msgs,st:msgs.some(m=>m.k==='bad')?'bad':msgs.length?'warn':'ok'};});
   const Pt=sumP(cir),It=tbItot(cir,S),Pd=Pt*kd,Id=It*kd,mm=[];
-  if(main){if(Id>main.in)mm.push({k:'bad',t:`Con la demanda estimada (${Math.round(kd*100)} %) pasan ${r1(Id)} A y el general es de ${main.in} A. Sube el general o reparte las cargas.`});
+  if(main){if(Id>main.in)mm.push({k:'bad',t:`Con la demanda estimada (${Math.round(kd*100)} %) pasan ${r1(Id)} A y el general es de ${main.in} A. Sube el general o reparte las cargas.`,fx:(x=>x?{op:'mainIn',id:main.id,v:x,lab:'General de '+x+' A'}:null)(tbInMin(Id,S.sup.norma))});
     else if(It>main.in*1.13)mm.push({k:'warn',t:`Si todo se prende a la vez pasarían ${r1(It)} A y el general (${main.in} A) dispararía. Con el factor de demanda de ${Math.round(kd*100)} % queda en ${r1(Id)} A.`});
     else if(Id>=main.in*.8)mm.push({k:'warn',t:`El general trabaja al ${Math.round(Id/main.in*100)} % con la demanda estimada.`});}
   else mm.push({k:'warn',t:'Falta el interruptor general.'});
@@ -129,8 +129,8 @@ function tbCalc(S,ex){
   if(!all.some(d=>d.k==='spd'))mm.push({k:'info',t:'Recomendación: agrega un protector de sobretensión (rayos y picos de la red).'});
   const fas=tbGenExtra(S,cir,rr,main,all,mm),dem=tbDemanda(S,cir,main);
   const gen={d:main,tag:'QG',I:It,Id,P:Pt,Pd,msgs:mm,st:mm.some(m=>m.k==='bad')?'bad':mm.some(m=>m.k==='warn')?'warn':'ok'};
-  const alerts=[];cir.forEach(c=>c.msgs.filter(m=>m.k==='bad'||m.k==='warn').forEach(m=>alerts.push({k:m.k,w:c.tag+' · '+c.d.name,t:m.t})));
-  rr.forEach(r=>r.msgs.forEach(m=>alerts.push({k:m.k,w:r.tag+' · diferencial',t:m.t})));mm.filter(m=>m.k!=='info'||true).forEach(m=>alerts.push({k:m.k,w:'Tablero general',t:m.t}));
+  const alerts=[];cir.forEach(c=>c.msgs.filter(m=>m.k==='bad'||m.k==='warn').forEach(m=>alerts.push({k:m.k,w:c.tag+' · '+c.d.name,t:m.t,fx:m.fx})));
+  rr.forEach(r=>r.msgs.forEach(m=>alerts.push({k:m.k,w:r.tag+' · diferencial',t:m.t,fx:m.fx})));mm.filter(m=>m.k!=='info'||true).forEach(m=>alerts.push({k:m.k,w:'Tablero general',t:m.t,fx:m.fx}));
   alerts.sort((a,b)=>({bad:0,warn:1,info:2}[a.k]-{bad:0,warn:1,info:2}[b.k]));
   return {V,cir,rcds:rr,gen,fas,dem,acom:tbAcom(S,dem,main),alerts,ord:all,bad:alerts.filter(a=>a.k==='bad').length,warn:alerts.filter(a=>a.k==='warn').length};}
 const tbInMax=(Iz,nor)=>[...tbInList(nor)].reverse().find(x=>x<=Iz)||tbInList(nor)[0];

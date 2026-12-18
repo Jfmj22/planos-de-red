@@ -20,16 +20,16 @@ function tbIscA(sup){if(sup.isc>0)return sup.isc*1000;if(sup.trkva>0){const vll=
 function tbCirExtra(S,cir,rcds){
   const Isc=tbIscA(S.sup),L=S.sup.legs||1,MG={B:5,C:10,D:20};
   cir.forEach(c=>{const d=c.d,m=c.msgs;c.isc=Isc;
-    if(Isc>0){if(d.ka*1000<Isc)m.push({k:'bad',t:`Poder de corte insuficiente: el breaker corta ${String(d.ka).replace('.',',')} kA y el cortocircuito disponible en el tablero es ${r1(Isc/1000)} kA. Usa uno de mayor poder de corte.`});
+    if(Isc>0){if(d.ka*1000<Isc)m.push({k:'bad',t:`Poder de corte insuficiente: el breaker corta ${String(d.ka).replace('.',',')} kA y el cortocircuito disponible en el tablero es ${r1(Isc/1000)} kA. Usa uno de mayor poder de corte.`,fx:(x=>x?{op:'ka',id:d.id,v:x,lab:'Poder de corte '+x+' kA'}:null)([6,10,15,25,36,50,65].find(x=>x>=Isc/1000))});
       const R=2*(d.len||0)*TB_RHO/d.mm;c.imin=c.V/(c.V/Isc+R);c.ims=(MG[d.c]||10)*d.in;
       if(c.imin<c.ims)m.push({k:'warn',t:`Un cortocircuito al final del cable daría solo ${r1(c.imin)} A y el disparo instantáneo del breaker ${d.c}${d.in} puede pedir hasta ${c.ims} A: tardaría en disparar. Acorta el recorrido, sube la sección o usa curva B.`});}
     if(c.ist&&d.c!=='D'&&c.ist>(TB_CURVAS[d.c]||5)*d.in)m.push({k:'warn',t:`Arranque de motor: la corriente de arranque estimada (${r1(c.ist)} A) pasa de ${(TB_CURVAS[d.c]||5)*d.in} A, el mínimo del disparo instantáneo de la curva ${d.c}. Puede disparar al arrancar: usa curva ${d.c==='B'?'C':'D'}.`});
     if(L>1){const rc=c.rc;if(rc){
-        if(d.p===3&&!rc.tri)m.push({k:'bad',t:`Circuito trifásico detrás del diferencial ${rc.name}, que no es trifásico: usa un diferencial de 4 polos (3F+N).`});
-        else if(d.p!==3&&rc.tri)m.push({k:'bad',t:`Circuito de 1 o 2 polos detrás del diferencial ${rc.name}, que es trifásico (4P): muévelo a un diferencial de 2 polos.`});
-        else if(d.p===2&&!rc.ll)m.push({k:'bad',t:`Circuito entre fases detrás del diferencial ${rc.name}, que es de fase y neutro: el diferencial dispararía. Usa un diferencial "entre fases" para este circuito.`});
-        else if(d.p===1&&rc.ll)m.push({k:'bad',t:`Circuito de fase y neutro detrás del diferencial ${rc.name}, que es entre fases: dispararía. Muévelo a un diferencial de fase y neutro.`});
-        else if(d.p===1&&rc.fa%L!==d.fa%L)m.push({k:'bad',t:`Este circuito está en la fase L${d.fa%L+1} pero su diferencial ${rc.name} está en la L${rc.fa%L+1}: la corriente de ida y de vuelta no pasa por el mismo diferencial y dispararía siempre.`});}}
+        if(d.p===3&&!rc.tri)m.push({k:'bad',t:`Circuito trifásico detrás del diferencial ${rc.name}, que no es trifásico: usa un diferencial de 4 polos (3F+N).`,fx:{op:'rcd',id:d.id,lab:'Pasarlo a un diferencial compatible'}});
+        else if(d.p!==3&&rc.tri)m.push({k:'bad',t:`Circuito de 1 o 2 polos detrás del diferencial ${rc.name}, que es trifásico (4P): muévelo a un diferencial de 2 polos.`,fx:{op:'rcd',id:d.id,lab:'Pasarlo a un diferencial compatible'}});
+        else if(d.p===2&&!rc.ll)m.push({k:'bad',t:`Circuito entre fases detrás del diferencial ${rc.name}, que es de fase y neutro: el diferencial dispararía. Usa un diferencial "entre fases" para este circuito.`,fx:{op:'rcd',id:d.id,lab:'Pasarlo a un diferencial compatible'}});
+        else if(d.p===1&&rc.ll)m.push({k:'bad',t:`Circuito de fase y neutro detrás del diferencial ${rc.name}, que es entre fases: dispararía. Muévelo a un diferencial de fase y neutro.`,fx:{op:'rcd',id:d.id,lab:'Pasarlo a un diferencial compatible'}});
+        else if(d.p===1&&rc.fa%L!==d.fa%L)m.push({k:'bad',t:`Este circuito está en la fase L${d.fa%L+1} pero su diferencial ${rc.name} está en la L${rc.fa%L+1}: la corriente de ida y de vuelta no pasa por el mismo diferencial y dispararía siempre.`,fx:{op:'rcd',id:d.id,lab:'Pasarlo a un diferencial compatible'}});}}
     if(d.p===3&&L<3)m.push({k:'bad',t:'Un circuito de 3 polos necesita un sistema trifásico: cambia el sistema en "Datos y cálculo" o usa 2 polos.'});
     if(/dormitorio|alcoba|habitaci/i.test(d.name))m.push({k:'info',t:'Dormitorio: la NTC 2050 (basada en NEC 210.12) pide protección contra arcos (AFCI) en los circuitos de dormitorios. Verifica si tu edición la exige.'});
     c.st=m.some(x=>x.k==='bad')?'bad':m.some(x=>x.k==='warn')?'warn':'ok';});}
@@ -37,9 +37,9 @@ function tbCirExtra(S,cir,rcds){
 function tbGenExtra(S,cir,rr,main,all,mm){
   const sup=S.sup,L=sup.legs||1,fs=tbLegs(cir,S,'I'),Isc=tbIscA(sup);
   if(L>1){const mx=Math.max(...fs.leg),mn=Math.min(...fs.leg),desb=mx>0?(mx-mn)/mx*100:0;
-    if(desb>15&&mx>5)mm.push({k:'warn',t:`Las fases están desbalanceadas (${fs.leg.map((v,i)=>'L'+(i+1)+' '+r1(v)+' A').join(' · ')}; ${Math.round(desb)} %). Reparte los circuitos de fase y neutro entre las fases o usa "Balancear fases".`});}
+    if(desb>15&&mx>5)mm.push({k:'warn',t:`Las fases están desbalanceadas (${fs.leg.map((v,i)=>'L'+(i+1)+' '+r1(v)+' A').join(' · ')}; ${Math.round(desb)} %). Reparte los circuitos de fase y neutro entre las fases o usa "Balancear fases".`,fx:{op:'bal',id:'',lab:'Balancear fases'}});}
   if(!Isc)mm.push({k:'info',t:'Falta la corriente de cortocircuito disponible: escríbela (o los datos del transformador) en "Datos y cálculo" para verificar el poder de corte y el disparo instantáneo.'});
-  else if(main&&main.ka*1000<Isc)mm.push({k:'bad',t:`El interruptor general corta ${String(main.ka).replace('.',',')} kA y el cortocircuito disponible es ${r1(Isc/1000)} kA: no alcanza.`});
+  else if(main&&main.ka*1000<Isc)mm.push({k:'bad',t:`El interruptor general corta ${String(main.ka).replace('.',',')} kA y el cortocircuito disponible es ${r1(Isc/1000)} kA: no alcanza.`,fx:(x=>x?{op:'ka',id:main.id,v:x,lab:'Poder de corte '+x+' kA'}:null)([6,10,15,25,36,50,65].find(x=>x>=Isc/1000))});
   if(main){const vals=cir.map(c=>c.d.in);const alto=cir.filter(c=>c.d.in*1.6>main.in);
     {const Im=({B:5,C:10,D:20}[main.c]||10)*main.in;if(Isc>0&&Isc>=Im&&cir.length>1)mm.push({k:'info',t:`Selectividad parcial: una falla de más de ${fm(Im)} A hace disparar también el general (${main.c||'C'}${main.in}), porque el cortocircuito disponible es ${r1(Isc/1000)} kA. Para selectividad total usa un general selectivo (tipo S o con disparo temporizado) y confirma con la tabla de coordinación del fabricante.`});else if(Isc>0&&cir.length>1)mm.push({k:'info',t:`Selectividad por corriente: el cortocircuito disponible (${r1(Isc/1000)} kA) no alcanza el disparo instantáneo del general (${fm(Im)} A): ante una falla dispara primero el breaker del circuito.`});}
     if(alto.length&&cir.length>1)mm.push({k:'info',t:`Selectividad: ${alto.length} circuito(s) tienen un breaker (${Math.max(...vals)} A) con menos de 1,6 veces de diferencia con el general (${main.in} A). Ante una falla podría disparar el general en vez del breaker del circuito.`});
@@ -47,7 +47,7 @@ function tbGenExtra(S,cir,rr,main,all,mm){
   if(all.some(d=>d.k==='spd'))mm.push({k:'info',t:'El protector de sobretensión necesita su propio breaker o fusible de respaldo (según el fabricante, típicamente 2P de 40 A curva C o menor) y conductores cortos y rectos.'});
   {const tot=S.rows.reduce((a,r)=>a+r.mods,0),usado=all.reduce((a,d)=>a+tbMods(d),0),libre=tot-usado;
    if(tot&&libre/tot<.2)mm.push({k:'warn',t:`Solo queda ${Math.max(0,Math.round(libre/tot*100))} % del riel libre (${Math.max(0,libre)} de ${tot} módulos). La buena práctica es dejar 20 % o más para ampliaciones.`});}
-  {const d=tbDemanda(S,cir,main);if(d&&main){if(d.I>main.in)mm.push({k:'bad',t:`La carga de diseño según la NTC 2050 Art. 220 (${r1(d.I)} A) es mayor que el general (${main.in} A). Sube el general a ${d.main} A o reduce cargas.`});
+  {const d=tbDemanda(S,cir,main);if(d&&main){if(d.I>main.in)mm.push({k:'bad',t:`La carga de diseño según la NTC 2050 Art. 220 (${r1(d.I)} A) es mayor que el general (${main.in} A). Sube el general a ${d.main} A o reduce cargas.`,fx:d.main?{op:'mainIn',id:main.id,v:d.main,lab:'General de '+d.main+' A'}:null});
      const ac=tbAcom(S,d,main);if(ac&&ac.dvf!==null&&ac.dvf+Math.max(0,...cir.map(c=>c.dv.p))>5)mm.push({k:'warn',t:`Caída de tensión total (alimentador ${fx(ac.dvf,1)} % + circuito más largo ${fx(Math.max(...cir.map(c=>c.dv.p)),1)} %) pasa del 5 % recomendado.`});}}
   return fs;}
 /* carga de diseño de una vivienda (NTC 2050 Art. 220, método estándar): devuelve las filas y la corriente de la acometida */

@@ -66,3 +66,8 @@
 - Selectividad: check por corriente (Icc disponible vs disparo magnético del general) + relación 1,6. No hay tablas de fabricante (son datos propios de cada marca).
 - `js/tablero-importar.js`: PDF (pdf.js de `fondo.js`), imagen (OCR tesseract.js desde CDN) o texto → `tbLeerTexto` (norma.js) → vista previa editable → `tbArmar`. Reconoce líneas de diferencial (A, mA, 4P, 240 V) y asigna los circuitos siguientes a ese diferencial. `tbDxf(S)`: DXF R12 de gabinete, rieles, aparatos y cuadro de cargas.
 - El OCR/PDF solo se probó con texto (CDN bloqueado en el entorno de pruebas).
+
+## Arreglos de un clic y aparatos más realistas
+- Cada mensaje de revisión puede traer `fx:{op,id,v,lab}` (cable, breaker, poder de corte, diferencial compatible, sensibilidad, general, balancear). `tbFix`/`tbFixAll` en `tablero.js` los aplican; botón 🔧 en el panel del aparato y en la lista de alertas ("Arreglar todo lo rojo").
+- `tbCirRcd` busca un diferencial compatible (4P, entre fases, misma fase) o crea uno nuevo.
+- Dibujo: numeración de bornes (1/2/N), bandera del breaker, símbolo de onda del diferencial, canaletas "40×40", peine rotulado con patitas naranja, riel activo con contorno punteado.

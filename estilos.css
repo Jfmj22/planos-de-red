@@ -305,3 +305,4 @@ input[type=color]{width:44px;height:44px;border:1px solid #cbd5e1;border-radius:
 .tbcard small{font-size:11px;color:#64748b}
 .tbcard svg{pointer-events:none}
 @media (max-width:700px){.tbpal{gap:10px}.tbcard{min-width:78px;padding:6px 4px}.tbcard svg{width:auto;height:74px}.tbcard small{display:none}.tbcgt{font-size:11px}}
+.tbfix{display:block;margin-top:6px;border:1px solid #2563eb;background:#fff;color:#1d4ed8;border-radius:8px;padding:5px 10px;font:700 12px/1.2 inherit;cursor:pointer}.tbfix:hover{background:#eff6ff}.tbfix.all{width:100%;margin:0 0 8px;background:#2563eb;color:#fff;padding:8px}
