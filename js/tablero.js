@@ -161,7 +161,7 @@ function tbFront(st,o){
   s+=`<rect x="9" y="9" width="${pw-18}" height="${ph-18}" rx="7" fill="url(#tgIn)" pointer-events="none"/>`;
   [[18,18],[pw-18,18],[18,ph-18],[pw-18,ph-18]].forEach(([a,b])=>{s+=`<circle cx="${a}" cy="${b}" r="3.2" fill="#9aa3b0" stroke="#59616e" stroke-width=".7"/>`;});
   s+=`<rect x="-3" y="${ph*.18}" width="5" height="22" rx="2" fill="#59616e"/><rect x="-3" y="${ph*.72}" width="5" height="22" rx="2" fill="#59616e"/>`;
-  s+=`<g transform="translate(8 0)">`;
+  s+=`<g transform="translate(8 0)">`;const curvAt=s.length,mpos={};let curv='';
   st.rows.forEach((r,ri)=>{const top=14+ri*TBR,rw=r.mods*TBM+TBP*2,dy=top+40,x0=0;
     /* canaletas arriba y abajo */
     const duct=(yy)=>{let q=`<rect x="4" y="${yy}" width="${rw-8}" height="26" rx="2" fill="url(#tgD)" stroke="#8f98a6" stroke-width=".9"/>`;for(let i=0;i<Math.floor((rw-24)/9);i++)q+=`<rect x="${14+i*9}" y="${yy+4}" width="3" height="18" rx="1.2" fill="#8f98a6" opacity=".75"/>`;q+=`<text x="${rw-12}" y="${yy+16}" text-anchor="end" font-size="6.5" font-weight="700" fill="#5b6471">40×40</text>`;return q;};
@@ -177,6 +177,7 @@ function tbFront(st,o){
         if(run&&lg>=0&&run.lg>=0&&run.lg!==lg)run=null;
         if(!run){run={a:xx,b:xx+w*TBM-3,ids:[],lg:lg};runs.push(run);}else if(run.lg<0&&lg>=0)run.lg=lg;run.b=xx+w*TBM-3;run.ids.push(id);}else run=null;
       if(d.k==='main'){const ww=w*TBM-3,pa=w>1?[xx+ww*.27,xx+ww*.73]:[xx+ww/2],pc=(st.sup.legs||1)>1?[tbFaseCol(st.sup,0),tbFaseCol(st.sup,1)]:[tbPal().ph,TBN==='co'?'#e5e7eb':tbPal().ne];pa.forEach((px,i)=>{s+=`<rect x="${px-2.3}" y="2" width="4.6" height="${dy-2}" rx="1.4" fill="${pc[i]}"/>${st0.fl?`<line x1="${px}" y1="4" x2="${px}" y2="${dy-6}" stroke="${st0.fl==='bad'?'#ef4444':st0.fl==='hot'?'#f59e0b':'#38bdf8'}" stroke-width="2.4" stroke-dasharray="3 4" class="flow" style="animation-duration:.8s"/>`:''}`;});s+=`<text x="${xx+ww+6}" y="26" font-size="8" font-weight="700" fill="#64748b">ACOMETIDA</text>`;}
+      if(d.k==='mcb')mpos[d.id]={x:xx+(w*TBM-3)/2,y:dy+TBD+34};
       s+=tbDevSVG(d,xx,dy,{...st0,tag:o.tags===false?undefined:tagOf[id],sel:o.sel===id,drag:dr&&dr.id===id,noTop:d.k==='mcb'&&true});col+=w;});
     /* peine de conexión sobre los termomagnéticos seguidos */
     runs.forEach(q=>{if(q.b-q.a<20)return;s+=`<rect x="${q.a-1}" y="${dy+2}" width="${q.b-q.a+2}" height="12" rx="2" fill="#b83a3a" stroke="#7a1f1f" stroke-width=".8"/>`;for(let t=q.a+5;t<q.b-2;t+=TBM)s+=`<rect x="${t}" y="${dy+11}" width="${Math.min(TBM-10,q.b-t-4)}" height="6" rx="1" fill="#f59e0b" stroke="#92400e" stroke-width=".5"/>`;if(q.b-q.a>70)s+=`<text x="${(q.a+q.b)/2+10}" y="${dy+10.5}" text-anchor="middle" font-size="6" font-weight="800" fill="#fff">PEINE DE CONEXIÓN · 63A</text>`;
@@ -192,6 +193,7 @@ function tbFront(st,o){
     cols.forEach((c,gi)=>{for(let i=0;i<nc;i++){s+=`<rect x="${tx}" y="${ty}" width="${tw-1.5}" height="62" rx="2" fill="${c[0]}" stroke="#1f2937" stroke-width=".6"/>`;
       if(gi===2&&TBN!=='co')s+=`<rect x="${tx}" y="${ty}" width="${(tw-1.5)/2}" height="62" rx="2" fill="#2f9e44"/>`;
       s+=`<rect x="${tx+1.2}" y="${ty+4}" width="${Math.max(2,tw-4.2)}" height="7" rx="1.5" fill="#111827" opacity=".55"/><circle cx="${tx+(tw-1.5)/2}" cy="${ty+22}" r="${Math.min(2.6,tw/4)}" fill="#cfd5dd" opacity=".85"/>`;const mc=ms[i];let oc=outc[gi];if(mc&&(st.sup.legs||1)>1&&gi<2){const L2=st.sup.legs,pr=mc.p===2?(L2===2?[0,1]:[[0,1],[1,2],[0,2]][(mc.fa||0)%3]):[(mc.fa||0)%L2];if(gi===0)oc=tbFaseCol(st.sup,pr[0]);else if(mc.p===2)oc=tbFaseCol(st.sup,pr[1]);}
+      if(gi===0&&mc&&mpos[mc.id]){const q=mpos[mc.id];curv+=`<path d="M${q.x} ${q.y}C${q.x} ${q.y+90} ${tx+(tw-1.5)/2} ${ty-110} ${tx+(tw-1.5)/2} ${ty-13}" fill="none" stroke="${oc}" stroke-opacity=".9" stroke-width="2.2" stroke-linecap="round"/>`;}
       const f=o.state&&mc?o.state(mc).fl:'',fc=f==='bad'?'#ef4444':f==='hot'?'#f59e0b':f==='spark'?'#fde047':'#38bdf8',xc=tx+(tw-1.5)/2;
       s+=`<rect x="${xc-2.2}" y="${ty-13}" width="4.4" height="14" rx="1.4" fill="${oc}" stroke="#1f2937" stroke-width=".4"/><rect x="${xc-2.2}" y="${ty+61}" width="4.4" height="${ph-ty-61+TBEXT-18}" rx="1.4" fill="${oc}" stroke="#1f2937" stroke-width=".4"/>`;
       if(f&&gi<2)s+=`<line x1="${xc}" y1="${ty-12}" x2="${xc}" y2="${ty}" stroke="${fc}" stroke-width="2.2" stroke-dasharray="3 4" class="flow" style="animation-duration:.8s"/><line x1="${xc}" y1="${ty+62}" x2="${xc}" y2="${ph+TBEXT-20}" stroke="${fc}" stroke-width="2.2" stroke-dasharray="3 4" class="flow" style="animation-duration:.8s"/>`;
@@ -199,7 +201,7 @@ function tbFront(st,o){
       s+=`<text x="${xc}" y="${ty+46}" text-anchor="middle" font-size="${Math.max(5,Math.min(8,tw*.65))}" font-weight="700" fill="${gi===1?'#111827':'#fff'}">${i+1}</text>`;
       tx+=tw;}tx+=10;});
     s+=`<text x="${rw0-14}" y="${ph+TBEXT-6}" text-anchor="end" font-size="8.5" font-weight="700" fill="#64748b">↓ cables a cada circuito de la casa (número = Q)</text>`;}
-  s+=`</g></g>`;
+  s=s.slice(0,curvAt)+curv+s.slice(curvAt);s+=`</g></g>`;
   if(o.drag){const d=tbDev(st,o.drag.id);if(d)s+=`<g opacity=".92" style="pointer-events:none">${tbDevSVG(d,o.drag.x-tbMods(d)*TBM/2,o.drag.y-TBD/2,{sel:false,noTop:true})}</g>`;}
   const pf='g'+(++tbUid)+'_';return s.replace(/(id="|url\(#)tg/g,'$1'+pf);}
 function tbThumb(st){const {W,H}=tbDims(st);return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Vista previa del tablero" font-family="Inter, system-ui, sans-serif">${tbFront(st,{tags:false})}</svg>`;}
