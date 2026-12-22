@@ -113,3 +113,6 @@
 ### Alimentación: escoger cables y protecciones (sw v24)
 - `enTramo`/`enRevisa` (energia-calculo.js): tramos `pv`, `ctl`, `bat`, `ac`, `dc_<idCarga>`; lo escogido va en `cfg.man[key]={f,cal}` (vacío = automático). `R.tramos` lo usan las tres vistas. UI `enOpciones` (`#enTramos`), ops de arreglo `manF`/`manC`, y `enFixTodo`.
 - No se escogen: fusibles por rama de paneles o batería, DPS, ni los breakers de cada circuito del tablero de cargas (eso se hace en el proyecto «Tablero eléctrico»).
+
+### Alimentación: comparador de baterías (sw v25)
+- `EN_BATS`, `enOpcBat` (calculo), `enBaterias` (`#enBat`). Escoger fija `cfg.batV`/`batAh`. Tamaños genéricos sin marcas ni precios.

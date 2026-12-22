@@ -6,6 +6,20 @@ const EN_CHEM={lifepo4:{n:'Litio LiFePO4',dod:.8,ef:.95,u:12.8,c:.5},gel:{n:'Gel
 const EN_TIPO={ac:'Corriente alterna (AC)',dc12:'12 V DC',poe:'PoE (48 V)'};
 const EN_TR={auto:'Recomendado',inversor:'Interna del inversor + bypass manual de mantenimiento',manual:'Conmutador manual 1-0-2 (red / inversor)',ats:'Transferencia automática (ATS) + bypass manual'};
 const EN_PRIO={sbu:'Primero solar, luego batería, al final la red (ahorrar factura)',red:'Primero la red; la batería queda de reserva (máximo respaldo)'};
+/* tamaños comunes en el mercado [V, Ah]; no son marcas ni referencias concretas */
+const EN_BATS={lifepo4:[[12.8,50],[12.8,100],[12.8,200],[12.8,300],[25.6,100],[25.6,200],[51.2,100],[51.2,200],[51.2,280]],
+  gel:[[12,100],[12,150],[12,200],[12,250]],agm:[[12,100],[12,150],[12,200],[12,250]]};
+/* cómo quedaría el banco con cada tamaño; marca la más conveniente (sin avisos, menos unidades, menos sobrante) */
+function enOpcBat(st){
+  const R0=enCalc(st);if(!R0.bat)return [];
+  const o=EN_BATS[st.cfg.chem].filter(([v])=>v<=R0.vbat*1.1).map(([v,Ah])=>{
+    const cl=JSON.parse(JSON.stringify(st));Object.assign(cl.cfg,{batV:v,batAh:Ah,vbat:R0.vbat});const R=enCalc(cl),b=R.bat,ch=EN_CHEM[st.cfg.chem],p=[];
+    if(st.cfg.chem!=='lifepo4'&&b.par>4)p.push('demasiadas ramas en paralelo');else if(b.par>4)p.push('muchas ramas: confirma el máximo del fabricante');
+    if(R.pv&&R.pv.regI>b.AhTot*ch.c)p.push('los paneles la cargarían demasiado rápido');
+    if(st.cfg.chem==='lifepo4'&&b.serie>2)p.push('muchas en serie: confirma que su BMS lo permita');
+    return {v,Ah,serie:b.serie,par:b.par,n:b.n,kWh:b.kWh,horas:b.horas,p};});
+  const best=o.slice().sort((a,b)=>a.p.length-b.p.length||a.n-b.n||a.kWh-b.kWh)[0];if(best)best.rec=true;
+  return o;}
 /* [nombre, W, horas/día, tipo, pico de arranque (×)] */
 const EN_CARGAS=[
   ['Cámara IP PoE',8,24,'poe',1],['Cámara PTZ PoE',25,24,'poe',1],['Cámara 12 V',6,24,'dc12',1],['NVR / DVR',25,24,'ac',1],['Switch PoE (consumo propio)',10,24,'ac',1],['Router / módem',12,24,'dc12',1],['Radioenlace PoE',10,24,'poe',1],['Access point PoE',12,24,'poe',1],
@@ -75,6 +89,7 @@ function enCalc(st){
     if(Math.abs(serie*uV-vbat)/vbat>.12)bad(`Con baterías de ${uV} V no se arma un banco de ${vbat} V.`,'Usa el voltaje normal de la batería; la app las pone en serie.',fx('batV',0,'Volver al voltaje normal de batería'));
     bat={Ah,serie,par,n:serie*par,AhTot:par*c.batAh,kWh:par*c.batAh*vbat/1000,Imax,unidad:`${uV} V ${c.batAh} Ah`,horas:dia>0?par*c.batAh*vbat*chem.dod*chem.ef/(dia/24):0};
     if(c.chem!=='lifepo4'&&par>4)warn('Más de 4 ramas de baterías de plomo en paralelo se desbalancean.','Usa litio o baterías de más Ah.',fx('chem','lifepo4','Cambiar a baterías de litio LiFePO4'));
+    if(c.chem==='lifepo4'&&serie>1)info('Baterías de litio en serie.','Confirma en la ficha que su BMS permite conectarlas en serie; si no, usa una batería del voltaje del banco.');
     if(c.chem!=='lifepo4'&&serie>1)info('Baterías de plomo en serie.','Instala un ecualizador y usa todas iguales y de la misma fecha.');
   }
   /* tipo de equipo */

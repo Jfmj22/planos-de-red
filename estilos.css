@@ -347,3 +347,7 @@ body:has(#edBar:not([hidden])) .toast{bottom:auto;top:12px;z-index:60}}
 #enTramos{display:flex;flex-direction:column;gap:10px}
 .entramo{border:1px solid #cbd5e1;border-radius:10px;padding:10px;font-size:14px}.entramo>span{display:block;font-size:13px;color:#475569;margin:2px 0 6px}.entramo .row>label{flex:1 1 200px}.entramo p{margin:6px 0 0;font-size:13px}
 .entramo.bad{border-color:#f87171;background:#fef2f2}.entramo.warn{border-color:#fbbf24;background:#fffbeb}
+#enBat{display:flex;flex-direction:column;gap:8px;font-size:14px}#enBat p{margin:0}#enBatCard[hidden]{display:none}
+.enopb{display:flex;gap:8px;align-items:center;justify-content:space-between;border:1px solid #cbd5e1;border-radius:10px;padding:8px 10px}
+.enopb span{display:block;font-size:13px;color:#475569}.enopb .w{color:#92400e}.enopb em{font-size:11px;font-style:normal;font-weight:700;background:#dcfce7;color:#166534;border-radius:999px;padding:2px 8px}
+.enopb.act{border-color:#16a34a;background:#f0fdf4}.enopb .btn{flex:none}

@@ -205,6 +205,20 @@ function enOpciones(R){
       <div class="row"><label class="f">Protección<select id="en-man-${t.key}-f" data-man="${t.key}" data-f="f"${dis}>${optF}</select></label><label class="f">Cable<select id="en-man-${t.key}-cal" data-man="${t.key}" data-f="cal"${dis}>${optC}</select></label></div>
       ${p.map(x=>`<p>${esc(x[1][0].toUpperCase()+x[1].slice(1))} <b>${esc(x[2])}</b></p>`).join('')}</div>`;}).join('')||'<p class="hint">Agrega equipos para ver sus cables y protecciones.</p>';
 }
+/* tipo y capacidad: compara los tamaños del mercado y deja escoger */
+function enBaterias(R){
+  const card=$('#enBatCard');card.hidden=!R.bat;if(!R.bat)return;
+  const c=S.cfg,dis=canWrite()?'':' disabled',dur=h=>h>=48?enN(h/24,1)+' días':enN(h,1)+' h';
+  const uso={lifepo4:'Más cara, pero dura muchos más años, pesa menos y se puede descargar hasta el 80 %. La recomendada.',gel:'Plomo sellado: más barata, aguanta calor; solo conviene descargarla al 50 %.',agm:'Plomo sellado económico, entrega bien los picos; solo conviene descargarla al 50 % y dura menos.'};
+  $('#enBat').innerHTML=`<label class="f">Tipo de batería<select id="en-bat-chem" data-c="chem"${dis}>${Object.entries(EN_CHEM).map(([k,v])=>`<option value="${k}"${k===c.chem?' selected':''}>${v.n}</option>`).join('')}</select></label>
+    <p>${uso[c.chem]}</p><p><b>Ahora:</b> ${R.bat.n} batería(s) de ${R.bat.unidad} · ${R.bat.serie} en serie × ${R.bat.par} en paralelo = ${R.vbat} V, ${R.bat.AhTot} Ah (${enN(R.bat.kWh,1)} kWh), dura ${dur(R.bat.horas)}.</p>
+    <p class="hint" style="margin:0"><b>En serie</b> (+ de una con − de la otra) se suman los voltios. <b>En paralelo</b> (+ con + y − con −) se suman los Ah.</p>`+
+    enOpcBat(S).map(o=>{const act=o.serie===R.bat.serie&&o.par===R.bat.par&&o.Ah===c.batAh&&R.bat.unidad.startsWith(o.v+' V');
+      return `<div class="enopb${act?' act':''}"><div><b>${String(o.v).replace('.',',')} V ${o.Ah} Ah</b>${o.rec?' <em>recomendada</em>':''}<span>${o.n} unidad(es): ${o.serie} en serie × ${o.par} en paralelo · ${enN(o.kWh,1)} kWh · dura ${dur(o.horas)}</span>${o.p.length?`<span class="w">⚠ ${esc(o.p.join('; '))}</span>`:''}</div>
+      <button class="btn" type="button" id="en-bat-${String(o.v).replace('.','_')}-${o.Ah}" data-v="${o.v}" data-ah="${o.Ah}"${act?' disabled':dis}>${act?'En uso':'Usar'}</button></div>`;}).join('')+
+    '<p class="hint" style="margin:0">Son tamaños comunes, no marcas. Todas las del banco deben ser iguales, nuevas y de la misma referencia.</p>';
+}
+$('#enBat').addEventListener('click',e=>{const b=e.target.closest('[data-ah]');if(!b)return;S.cfg.batV=Number(b.dataset.v);S.cfg.batAh=Number(b.dataset.ah);S=normEnergia(S);commit();});
 function enResultados(){
   const R=enCalc(S),s=enStats(S);
   $('#edName').textContent=S.meta.proj||S.meta.title;
@@ -216,6 +230,7 @@ function enResultados(){
   if(canWrite()&&R.al.filter(a=>a.fx&&a.lv!=='info'&&a.fx.op!=='tipo').length>1){$('#enAl').insertAdjacentHTML('afterbegin','<button class="btn" type="button" id="enTodo" style="margin-bottom:8px;background:#0f172a;color:#fff">🔧 Arreglar todo</button>');
     $('#enTodo').onclick=()=>enAsk({t:'Aplica las soluciones de todos los problemas que la app puede arreglar.',fx:{op:'todo',lab:'Arreglar todo'}});}
   enOpciones(R);
+  enBaterias(R);
   $('#enPasos').innerHTML=enPasos(R);
   $('#enGuia').innerHTML=R.L.length?'<ul>'+enGuia(R).map(t=>`<li>${esc(t)}</li>`).join('')+`</ul><p><b>Gabinete:</b> ${esc(R.gab)}</p>`:'—';
 }
