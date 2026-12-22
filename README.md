@@ -18,7 +18,11 @@ App publicada en Claude: https://claude.ai/artifact/Q9Xh5JsoqmdSqtPkRTcmXo
    - Editor: se agregan aparatos y circuitos tipo (iluminación, tomas, ducha…), se arrastran para cambiarlos de lugar, y cada circuito lleva cargas, cable (sección, largo, instalación) y diferencial.
    - Revisión automática: Ib ≤ In ≤ Iz (IEC 60364), caída de tensión ≤ 3 %, diferencial y general vs. la demanda.
    - Simulador: prende/apaga breakers, conecta más cargas, simula fuga a tierra o cortocircuito y muestra qué dispara o si el cable se sobrecalienta.
-   - Resumen: cuadro de cargas, memoria de cálculo, lista de materiales con precios y PDF/PNG de 5 hojas (portada, unifilar, memoria, materiales, inspección y acta).
+   - Catálogo visual de aparatos (tocar para agregar; con mouse, arrastrar al riel), "Ajustar orden" y diferencial "Automático" por circuito.
+   - Cada advertencia trae un botón 🔧 con la solución: muestra qué va a cambiar y pide confirmación antes de aplicar.
+   - Sistemas de 1, 2 (120/240) y 3 fases con colores RETIE, circuitos de 1, 2 y 3 polos, protector de sobretensión por fase y balanceo de fases.
+   - Importa un tablero existente desde PDF, foto o texto (con vista previa) y exporta DXF y CSV.
+   - Resumen: cuadro de cargas, memoria de cálculo, demanda NTC 2050, lista de materiales con precios, vista previa del PDF por hojas y PDF de 7 hojas (más una opcional con las pruebas del simulador).
 
 ## Cómo funciona
 

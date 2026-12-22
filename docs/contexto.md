@@ -59,7 +59,7 @@
 - Fases: `sup.legs` (1/2/3, sale de `TB_SIS[sis][3]`), cada aparato `fa` (0..2) y diferencial `ll` (entre fases, para 2P). Colores de fase RETIE por `tbFaseCol`. Terminales 75 °C (`sup.t75`), ubicación/IP (`sup.ubic`), marca (`sup.marca`).
 - Resumen: tarjetas de fases, cortocircuito, carga de diseño, acometida y botón CSV (Excel, `;` + BOM). PDF de 7 hojas (cortocircuito/carga de diseño, directorio de circuitos, lista RETIE, acta con valores medidos).
 - Nuevo proyecto → "Tablero existente": pega/sube líneas `nombre;polos;amperios;curva;calibre;largo;potencia;fase`.
-- No hecho: circuitos trifásicos de 3 polos, tablas de selectividad por fabricante, exportar DXF/DWG, reconocer foto del tablero.
+- (Actualizado) Ya hechos después: circuitos 3P, importación de PDF/foto/texto y DXF. Sigue sin hacerse: tablas de selectividad por fabricante.
 
 ### Tablero: 3 polos, importación inteligente y DXF (dic 2026)
 - Circuitos de 3 polos (`d.p===3`, solo sistema trifásico): I = P/(√3·Vll·fp), caída ×1,5 sobre el cálculo monofásico, cargan las 3 fases; deben ir detrás de un diferencial trifásico `rcd.tri` (4P, 4 módulos). Tipo «Motor trifásico».
@@ -80,3 +80,10 @@
 - Celular: con la barra inferior, el panel de propiedades queda por encima de la barra (bottom = altura de la barra), el contenido tiene relleno inferior y los avisos salen arriba.
 - Panel: 'Protegido por: Automático' (tbCirRcd), ancho del aparato en módulos y mm; botones '⚡ Simulador' (editor) y 'Salir del simulador' (simulador); Resumen: vista previa del PDF con pestañas por hoja (tbPvDraw).
 - Advertencias con solución: cada aviso trae botón 🔧; al tocarlo abre un diálogo 'Solución sugerida' que calcula en un clon del proyecto (tbFxDiff) y lista qué cambiará; Aceptar aplica, Cancelar no toca nada. Ops nuevas: curva, riel, gab, spd, main, nev, ack (avisos aceptados en sup.ack).
+
+## Resumen de estado del módulo Tablero (dic 2026)
+- Catálogo visual `#tbPal` (`tbPalBuild`, `TB_CAT`): tarjetas con dibujo; tocar agrega (junto a su diferencial si hay espacio), con mouse se arrastra al riel (`tbDrag.isNew`). En celular no se arrastra desde el catálogo.
+- Peine por fase (`run.lg`): el tope del peine lleva el color de su fase; se corta al cambiar de fase o de diferencial; 2P/3P no pasan por el peine. Etiqueta fija "63A" y aviso si la corriente por fase pasa de 63 A.
+- Pruebas del simulador (`tbS.ev`, `tbSimFilas`, casilla `#tbSimPdf`): se listan en el Resumen y, si se marca, se agregan como hoja 8 del PDF (el PDF normal es de 7 hojas: portada, unifilar, memoria, cortocircuito/demanda/acometida, materiales, directorio+RETIE, inspección/acta).
+- Service worker `sw.js`: subir el nombre de caché (`planos-vN`) en cada entrega; va en v17.
+- Pruebas: no hay suite en el repo; se usó Playwright (chromium preinstalado) con scripts temporales. No se probó la descarga real del PDF (jsPDF), ni OCR/pdf.js (CDN bloqueado), ni un celular físico.
