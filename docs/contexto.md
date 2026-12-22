@@ -88,3 +88,4 @@
 - Service worker `sw.js`: subir el nombre de caché (`planos-vN`) en cada entrega; va en v17.
 - Pruebas: no hay suite en el repo; se usó Playwright (chromium preinstalado) con scripts temporales. No se probó la descarga real del PDF (jsPDF), ni OCR/pdf.js (CDN bloqueado), ni un celular físico.
 - CLAUDE.md en la raíz: reglas del proyecto para nuevas sesiones (mantener docs al día, subir sw.js, política de push a main).
+- Simulador sobre el mismo tablero: ya no hay vista aparte. `tbSim` (ruta #p-ID-s) agrega la clase `simon` a #vTab; el mismo SVG #tbSvg se dibuja con tbFront+estado (tsRender) y los clics en breakers prenden/apagan. Elementos del editor llevan .tbed y los del simulador .tbsm (se alternan por CSS). sw v18.

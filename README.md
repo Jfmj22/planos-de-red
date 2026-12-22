@@ -17,7 +17,7 @@ App publicada en Claude: https://claude.ai/artifact/Q9Xh5JsoqmdSqtPkRTcmXo
 3. **Tablero eléctrico**: frente del tablero con rieles DIN, interruptor general, diferenciales, termomagnéticos y protector de sobretensión.
    - Editor: se agregan aparatos y circuitos tipo (iluminación, tomas, ducha…), se arrastran para cambiarlos de lugar, y cada circuito lleva cargas, cable (sección, largo, instalación) y diferencial.
    - Revisión automática: Ib ≤ In ≤ Iz (IEC 60364), caída de tensión ≤ 3 %, diferencial y general vs. la demanda.
-   - Simulador: prende/apaga breakers, conecta más cargas, simula fuga a tierra o cortocircuito y muestra qué dispara o si el cable se sobrecalienta.
+   - Simulador (sobre el mismo dibujo del tablero): toca los breakers para prender/apagar, conecta más cargas, simula fuga a tierra o cortocircuito y muestra qué dispara o si el cable se sobrecalienta.
    - Catálogo visual de aparatos (tocar para agregar; con mouse, arrastrar al riel), "Ajustar orden" y diferencial "Automático" por circuito.
    - Cada advertencia trae un botón 🔧 con la solución: muestra qué va a cambiar y pide confirmación antes de aplicar.
    - Sistemas de 1, 2 (120/240) y 3 fases con colores RETIE, circuitos de 1, 2 y 3 polos, protector de sobretensión por fase y balanceo de fases.

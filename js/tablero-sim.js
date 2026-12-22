@@ -55,10 +55,10 @@ function tsState(R){return d=>{const sim=tbS;
     else if(d.k==='main'&&R.mainOn&&R.total>0)fl=R.total>d.in*1.13?'bad':R.total>d.in*.8?'hot':'flow';
     else if(d.k==='rcd'){const r=R.rcds.find(x=>x.d===d);if(r&&r.alive&&r.Ie>0)fl=r.Ie>d.in?'bad':r.Ie>d.in*.8?'hot':'flow';}}
   return {pos,led,fl};};}
-const tsFront=$('#tsSvg');
+const tsFront=$('#tbSvg');
 function tsRender(){
   if(S.kind!=='tablero')return;const sim=tbS,R=tsEval(),{W,H}=tbDims(S);
-  const k=Math.min(1.1,Math.max(.62,Math.max(260,$('#tsScroll').clientWidth-4)/W));tsFront.setAttribute('viewBox',`0 0 ${W} ${H}`);tsFront.setAttribute('width',Math.round(W*k));tsFront.setAttribute('height',Math.round(H*k));
+  const k=Math.min(1.1,Math.max(.62,Math.max(260,$('#tbScroll').clientWidth-4)/W));tsFront.setAttribute('viewBox',`0 0 ${W} ${H}`);tsFront.setAttribute('width',Math.round(W*k));tsFront.setAttribute('height',Math.round(H*k));
   tsFront.innerHTML=tbFront(S,{state:tsState(R)});
   const g=R.gen,m=g.d;
   $('#tsAcom').setAttribute('aria-pressed',String(sim.acom));$('#tsAcom').textContent=sim.acom?'Red con tensión · tocar para cortar':'Red cortada · tocar para energizar';
@@ -67,7 +67,7 @@ function tsRender(){
   R.rcds.forEach(r=>{o+=`<div class="tsg ${!r.alive?'dead':''}"><div><b>${r.tag} · ${esc(r.d.name)}</b><span>${r.d.in} A · ${r.d.ma} mA</span></div>${tsGauge(r.Ie,r.d.in)}<p>${r.alive?`Pasan <b>${r1(r.Ie)} A</b>`:sim.tr[r.d.id]?'<b class="rd">DISPARÓ</b>':'Sin tensión'}</p></div>`;});
   $('#tsGauges').innerHTML=o;
   {const on=R.cir.filter(c=>c.live).length,W=Math.round(R.cir.reduce((q,c)=>q+(c.live?c.P:0),0)),tr=Object.keys(sim.tr).length,bar=$('#tsBar');
-   bar.className='tsbar'+(!sim.acom||!R.mainOn?' off':tr?' warn':'');
+   bar.className='tsbar tbsm'+(!sim.acom||!R.mainOn?' off':tr?' warn':'');
    bar.innerHTML=`<b>${!sim.acom?'Red cortada':!R.mainOn?'Tablero apagado':'Tablero energizado'}</b><span>${on}/${R.cir.length} circuitos encendidos</span><span>${fm(W)} W ≈ ${r1(R.total)} A</span>${tr?`<span>${tr} disparo${tr>1?'s':''}</span>`:''}<em>Toca un breaker del tablero para prenderlo o apagarlo.</em>`;}
   $('#tsLog').innerHTML=sim.log.length?sim.log.map(l=>`<div class="tbal bad"><span>${esc(l.t)}</span></div>`).join(''):'<p class="hint" style="margin:0;color:#475569">Aquí aparece lo que pase: disparos, fugas y sobrecargas.</p>';
   let c='';
@@ -88,7 +88,7 @@ function tsRender(){
     <button class="btn${sim.leak[d.id]?' pri':''}" type="button" data-act="leak" aria-pressed="${!!sim.leak[d.id]}">Fuga a tierra</button><button class="btn" type="button" data-act="short">Cortocircuito</button>
     ${ex.length?'<button class="btn" type="button" data-act="keep">Dejar en el proyecto</button>':''}</div></article>`;}
   $('#tsCards').innerHTML=c||'<p class="empty">Agrega circuitos en la pestaña Tablero para simularlos.</p>';}
-tsFront.addEventListener('click',e=>{const g=e.target.closest('[data-d]');if(!g)return;const d=tbDev(S,g.dataset.d);if(!d||d.k==='spd')return;tsToggle(d.id);});
+tsFront.addEventListener('click',e=>{if(!tbSim)return;const g=e.target.closest('[data-d]');if(!g)return;const d=tbDev(S,g.dataset.d);if(!d||d.k==='spd')return;tsToggle(d.id);});
 function tsToggle(id){const sim=tbS;if(sim.tr[id]){delete sim.tr[id];tsLog(`Rearmaste ${tbDev(S,id).name}.`,'ok');}else sim.open[id]=!sim.open[id];if(!sim.open[id])delete sim.open[id];tsRender();}
 $('#tsCards').addEventListener('click',e=>{const art=e.target.closest('[data-c]');if(!art)return;const id=art.dataset.c,d=tbDev(S,id),sim=tbS;
   const del=e.target.closest('[data-xdel]');if(del){for(const k in sim.extra)sim.extra[k]=sim.extra[k].filter(l=>l.id!==del.dataset.xdel);tsRender();return;}

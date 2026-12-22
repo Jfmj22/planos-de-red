@@ -314,3 +314,4 @@ body:has(#edBar:not([hidden])) #tbPanel.open{bottom:calc(var(--nav) + 6px);max-h
 body:has(#edBar:not([hidden])) #vTab.sheet{padding-bottom:calc(var(--nav) + 52vh)}
 body:has(#edBar:not([hidden])) .toast{bottom:auto;top:12px;z-index:60}}
 .btn.org{background:#f97316;border-color:#ea580c;color:#fff}.btn.org:hover{background:#ea580c}.tbpvt{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px}.tbpvt .btn{white-space:nowrap;min-height:36px;padding:4px 12px;font-size:13px}.tbpv{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}.tbpv svg{display:block;width:100%;height:auto}
+#vTab.simon .tbed{display:none!important}#vTab:not(.simon) .tbsm{display:none!important}

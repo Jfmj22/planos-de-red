@@ -183,34 +183,30 @@
 </section>
 
 <section id="vTab" hidden>
-<div id="tbPal" class="tbpal" aria-label="Catálogo de equipos"></div>
-<div class="tools">
+<div id="tbPal" class="tbpal tbed" aria-label="Catálogo de equipos"></div>
+<div class="tools tbed">
 <div class="grp"><span>Protecciones</span><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" id="tbAddMain">+ General</button><button class="btn" type="button" id="tbAddRcd">+ Diferencial</button><button class="btn" type="button" id="tbAddSpd">+ Sobretensión</button></div></div>
 <div class="grp"><span>Circuito</span><div style="display:flex;gap:8px;flex-wrap:wrap"><select id="tbTipo" aria-label="Circuito tipo" style="background:var(--card);color:var(--ink);border-color:var(--line);width:auto"></select><button class="btn pri" type="button" id="tbAddMcb">+ Agregar</button></div></div>
 <div class="grp"><span>Tablero</span><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" id="tbRow">+ Riel</button><button class="btn org" type="button" id="tbToSim" title="Prende y apaga breakers y mira la corriente">⚡ Simulador</button><button class="btn" type="button" id="tbOrd" title="Ordena el tablero: general, protector, y cada diferencial con sus circuitos a la derecha">Ajustar orden</button><button class="btn" type="button" id="tbProj">Datos y cálculo</button><button class="btn" type="button" id="tbUndo">Deshacer</button><button class="btn" type="button" id="tbRedo">Rehacer</button></div></div>
 </div>
-<div class="tbsum" id="tbSum"></div>
-<p class="hint">Elige un equipo del catálogo (tócalo para agregarlo, o arrástralo al riel en el computador). Toca un aparato del tablero para editarlo y arrástralo para cambiarlo de lugar. Cada circuito se revisa solo: breaker, cable y caída de tensión.</p>
-<div class="sgrid tbgrid">
-<div class="card" style="padding:12px"><div id="tbScroll" style="overflow:auto"><svg id="tbSvg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Frente del tablero eléctrico, editable" font-family="Inter, system-ui, sans-serif"></svg></div></div>
-<div class="rcol"><div class="card tbp" id="tbPanel"></div><div class="card"><div class="ctitle">REVISIÓN DEL DISEÑO</div><div id="tbAl"></div></div></div>
-</div>
-</section>
-
-<section id="vTabSim" hidden>
-<div class="tools">
+<div class="tbsum tbed" id="tbSum"></div>
+<div class="tools tbsm">
 <div class="grp"><span>Modo</span><button class="btn org" type="button" id="tsExit">Salir del simulador</button></div>
 <div class="grp"><span>Red eléctrica</span><button class="btn" type="button" id="tsAcom" aria-pressed="true">Red con tensión</button></div>
 <div class="grp"><span>Cargas</span><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" id="tsAllOn">Prender todo</button><button class="btn" type="button" id="tsAllOff">Apagar todo</button></div></div>
 <div class="grp"><span>Simulación</span><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" id="tsRearm">Rearmar disparos</button><button class="btn" type="button" id="tsReset">Reiniciar</button></div></div>
 </div>
-<p class="hint">Toca los breakers del tablero para prender o apagar. Conecta más cargas a un circuito, simula una fuga o un cortocircuito y mira si el breaker, el diferencial y el cable aguantan. Lo que pruebas aquí no cambia tu proyecto.</p>
+<p class="hint tbsm">Toca los breakers del tablero para prender o apagar. Conecta más cargas a un circuito, simula una fuga o un cortocircuito y mira si el breaker, el diferencial y el cable aguantan. Lo que pruebas aquí no cambia tu proyecto.</p>
+<div id="tsBar" class="tsbar tbsm" aria-live="polite"></div>
+<p class="hint tbed">Elige un equipo del catálogo (tócalo para agregarlo, o arrástralo al riel en el computador). Toca un aparato del tablero para editarlo y arrástralo para cambiarlo de lugar. Cada circuito se revisa solo: breaker, cable y caída de tensión.</p>
 <div class="sgrid tbgrid">
-<div id="tsBar" class="tsbar" aria-live="polite"></div><div class="card" style="padding:12px"><div id="tsScroll" style="overflow:auto"><svg id="tsSvg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Tablero eléctrico en simulación" font-family="Inter, system-ui, sans-serif"></svg></div></div>
-<div class="rcol"><div class="card"><div class="ctitle">CORRIENTE EN VIVO</div><div id="tsGauges"></div></div><div class="card"><div class="ctitle">SUCESOS</div><div id="tsLog" aria-live="polite"></div></div></div>
+<div class="card" style="padding:12px"><div id="tbScroll" style="overflow:auto"><svg id="tbSvg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Frente del tablero eléctrico, editable" font-family="Inter, system-ui, sans-serif"></svg></div></div>
+<div class="rcol"><div class="card tbp tbed" id="tbPanel"></div><div class="card tbed"><div class="ctitle">REVISIÓN DEL DISEÑO</div><div id="tbAl"></div></div><div class="card tbsm"><div class="ctitle">CORRIENTE EN VIVO</div><div id="tsGauges"></div></div><div class="card tbsm"><div class="ctitle">SUCESOS</div><div id="tsLog" aria-live="polite"></div></div></div>
 </div>
-<div class="tscards" id="tsCards"></div>
+<div class="tscards tbsm" id="tsCards"></div>
 </section>
+
+
 
 <section id="vTabRes" hidden>
 <div id="tbResHead" style="margin:6px 0 14px"></div>

@@ -1,7 +1,7 @@
 /* ---------- tablero eléctrico: datos, dibujo del frente y editor ---------- */
 const TB_COMP={main:'Interruptor general',rcd:'Diferencial',mcb:'Termomagnético',spd:'Protector de sobretensión'};
 const TBM=38,TBD=128,TBR=312,TBP=34;   /* ancho de módulo, alto del aparato, alto de cada fila, margen lateral */
-let tbSel=null,tbPanelFor=null,tbView='ed',tbDrag=null,tbS=null;
+let tbSel=null,tbPanelFor=null,tbSim=false,tbView='ed',tbDrag=null,tbS=null;
 const tbDev=(st,id)=>st.devs.find(d=>d.id===id);
 function tbNewLoad(n,q){const c=tbCarga(n)||{n,w:100,pf:1};return {id:uid(),n:c.n,w:c.w,q:q||1,pf:c.pf||1,on:true};}
 function tbNewDev(st,k,tipo){
@@ -230,7 +230,7 @@ function tbDropAt(p,id){
   for(let i=0;i<ids.length;i++){const w=tbMods(tbDev(S,ids[i]));if(p.x-ox<TBP+(col+w/2)*TBM){idx=i;break;}col+=w;}
   const d=tbDev(S,id),used=ids.reduce((a,x)=>a+tbMods(tbDev(S,x)),0);return {ri,idx,ok:used+tbMods(d)<=S.rows[ri].mods};}
 function tbMove(id,ri,idx){for(const r of S.rows){const i=r.ids.indexOf(id);if(i>=0)r.ids.splice(i,1);}S.rows[ri].ids.splice(idx,0,id);}
-tbSvg.addEventListener('pointerdown',e=>{const g=e.target.closest('[data-d]');if(!g){tbSelect(null);return;}
+tbSvg.addEventListener('pointerdown',e=>{if(tbSim)return;const g=e.target.closest('[data-d]');if(!g){tbSelect(null);return;}
   const d=tbDev(S,g.dataset.d);if(!d)return;tbSelect(d.id);tbDrag={id:d.id,sx:e.clientX,sy:e.clientY,on:false};try{tbSvg.setPointerCapture(e.pointerId);}catch(er){}});
 tbSvg.addEventListener('pointermove',e=>{if(!tbDrag||tbDrag.isNew)return;
   if(!tbDrag.on){if(Math.hypot(e.clientX-tbDrag.sx,e.clientY-tbDrag.sy)<7)return;tbDrag.on=true;}
@@ -264,7 +264,7 @@ $('#tbRow').onclick=()=>{S.rows.push({id:uid(),mods:S.rows[S.rows.length-1].mods
 $('#tbUndo').onclick=undo;$('#tbRedo').onclick=redo;
 $('#tbProj').onclick=()=>{tbSel=tbSel==='proj'?null:'proj';tbPanelFor=null;tbRenderEd();tbRenderPanel();tbGo();};
 $('#tbTipo').innerHTML=TB_TIPOS.map(t=>`<option value="${t.id}">${esc(t.n)}${t.in?' · '+t.p+'P '+t.in+' A':''}</option>`).join('');
-new ResizeObserver(()=>{if(S.kind==='tablero'&&tbView==='ed')tbFit();}).observe($('#tbScroll'));
+new ResizeObserver(()=>{if(S.kind==='tablero'&&tbView==='ed'&&!tbSim)tbFit();}).observe($('#tbScroll'));
 
 /* ---------- catálogo visual: tocar agrega al final; en computador también se arrastra al riel ---------- */
 const tbPalEl=$('#tbPal');
@@ -457,5 +457,6 @@ function tbRenderPanel(){
 function tbRenderAll(){if(S.kind!=='tablero')return;
   {const sg=S.sup.norma+S.sup.legs+S.sup.sis;if(tbPalEl.dataset.sg!==sg||!tbPalEl.firstChild){tbPalEl.dataset.sg=sg;tbPalBuild();}}
   $('#edName').textContent=S.meta.proj||S.meta.title;{const t=tbStats(S);$('#edSt').innerHTML=`<span>${t.circ} circuitos</span><span>${t.kw} kW</span><span>General ${t.main}</span>${t.bad?`<span style="background:#fee2e2;border-color:#f87171;color:#991b1b">${t.bad} problema${t.bad>1?'s':''}</span>`:''}`;}
-  if(tbView==='ed'){tbRenderEd();const want=tbSel&&(tbSel==='proj'||tbDev(S,tbSel))?tbSel:'none';if(tbPanelFor!==want||!tbPanel.contains(document.activeElement))tbRenderPanel();else tbRenderLive();}
-  else if(tbView==='sim')tsRender();else tbResRender();}
+  if(tbView==='ed'&&tbSim){$('#vTab').classList.add('simon');tsRender();}
+  else if(tbView==='ed'){$('#vTab').classList.remove('simon');tbRenderEd();const want=tbSel&&(tbSel==='proj'||tbDev(S,tbSel))?tbSel:'none';if(tbPanelFor!==want||!tbPanel.contains(document.activeElement))tbRenderPanel();else tbRenderLive();}
+  else tbResRender();}

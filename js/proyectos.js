@@ -28,7 +28,7 @@ function openProject(id){
   if(curId&&hist[hi]!==lastJ){clearTimeout(saveT);flush();}
   curId=id;S=st;lastJ=it.json;hist=[JSON.stringify(S)];hi=0;sel=null;selPt=null;projOpen=false;draft=null;drag=null;vF='all';f3='all';rsel=null;rA=null;rMsg=null;bgEdit=false;bgM='';
   if(S.kind==='rack'){rSetTool('sel');renderAll();return true;}
-  if(S.kind==='tablero'){tbReset();tbView='ed';renderAll();return true;}
+  if(S.kind==='tablero'){tbReset();tbView='ed';tbSim=false;renderAll();return true;}
   aF=Math.min(Math.max(aF,1),S.floors);setTool('sel');renderAll();return true;
 }
 let seenIdx=false;
@@ -131,7 +131,7 @@ $('#mForm').addEventListener('submit',async e=>{e.preventDefault();
 
 /* ---------- rutas ---------- */
 function show(home){$('#vHome').hidden=!home;$('#edBar').hidden=home;}
-function hideEditors(){['#v2d','#v3d','#vRack','#vRackU','#vTab','#vTabSim','#vTabRes'].forEach(q=>$(q).hidden=true);}
+function hideEditors(){['#v2d','#v3d','#vRack','#vRackU','#vTab','#vTabRes'].forEach(q=>$(q).hidden=true);}
 function route(fromIndex){
   const h=location.hash.slice(1),m=h.match(/^p-([a-z0-9]+)(-3d|-u|-s|-r)?$/);
   const key=h+'|'+store.ready;
@@ -142,9 +142,9 @@ function route(fromIndex){
   if(!openProject(m[1])){show(true);hideEditors();renderHome();status('No se encontró ese proyecto; puede que lo hayan eliminado.');return;}
   commit();show(false);
   $('#tab4').hidden=S.kind!=='tablero';
-  if(S.kind==='tablero'){hideEditors();if(R3)R3.run=false;tbView=m[2]==='-s'?'sim':m[2]==='-r'?'res':'ed';
-    [['#tab2','Tablero',''],['#tab3','Simulador','-s'],['#tab4','Resumen y PDF','-r']].forEach(([q,t,sf])=>{$(q).textContent=t;$(q).href='#p-'+curId+sf;$(q).setAttribute('aria-current',(tbView==='ed'&&!sf||tbView==='sim'&&sf==='-s'||tbView==='res'&&sf==='-r')?'page':'false');});
-    $('#vTab').hidden=tbView!=='ed';$('#vTabSim').hidden=tbView!=='sim';$('#vTabRes').hidden=tbView!=='res';tbRenderAll();return;}
+  if(S.kind==='tablero'){hideEditors();if(R3)R3.run=false;tbView=m[2]==='-r'?'res':'ed';tbSim=m[2]==='-s';
+    [['#tab2','Tablero',''],['#tab3','Simulador','-s'],['#tab4','Resumen y PDF','-r']].forEach(([q,t,sf])=>{$(q).textContent=t;$(q).href='#p-'+curId+sf;$(q).setAttribute('aria-current',(tbView==='ed'&&!tbSim&&!sf||tbSim&&sf==='-s'||tbView==='res'&&sf==='-r')?'page':'false');});
+    $('#vTab').hidden=tbView!=='ed';$('#vTabRes').hidden=tbView!=='res';tbRenderAll();return;}
   if(S.kind==='rack'){hideEditors();if(R3)R3.run=false;const isU=m[2]==='-u';
     $('#tab2').textContent='Diagrama';$('#tab3').textContent='Vista del rack';$('#tab2').href='#p-'+curId;$('#tab3').href='#p-'+curId+'-u';
     $('#tab2').setAttribute('aria-current',isU?'false':'page');$('#tab3').setAttribute('aria-current',isU?'page':'false');
