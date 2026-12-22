@@ -169,11 +169,13 @@ let enPick=EN_CARGAS[0][0];
 /* plano de cableado: tocar un cable, su número o un aparato resalta las conexiones */
 let enVer=1;
 function enPlano(R){
-  const fr=enVista==='tab',g=fr?enFrente(S,R):null,box=$('#enDiag'),info=$('#enInfo');
-  box.innerHTML=fr?`<svg viewBox="0 0 ${g.w} ${g.h}" width="100%" style="min-width:${Math.round(g.w*.85*enVer)}px;width:${enVer*100}%;display:block" role="img" aria-label="Plano de cableado del tablero" font-family="Inter, system-ui, sans-serif">${g.s}</svg>`:enSvg(S,R);
+  const fr=enVista!=='dia',cab=enVista==='cab',g=cab?enFrente(S,R):fr?enTablero(S,R):null,box=$('#enDiag'),info=$('#enInfo');
+  box.innerHTML=fr?`<svg viewBox="0 0 ${g.w} ${g.h}" width="100%" style="min-width:${Math.round(g.w*.85*enVer)}px;width:${enVer*100}%;display:block" role="img" aria-label="${cab?'Plano de cableado del tablero':'Vista de frente del tablero'}" font-family="Inter, system-ui, sans-serif">${g.s}</svg>`:enSvg(S,R);
   document.querySelectorAll('#enVistas button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===enVista));
   $('#enZoom').hidden=!fr;$('#enCables').innerHTML='';info.textContent='';
   if(!fr||!R.L.length)return;
+  if(!cab){info.textContent='Toca un aparato para saber para qué sirve.';
+    box.querySelectorAll('.enit').forEach(el=>{const d=g.items[+el.dataset.i],ver=()=>{info.textContent=`${d.t} ${d.k==='bat'?'':d.l.join(' ')}: ${d.i}`;};el.onclick=ver;el.onkeydown=e=>{if(e.key==='Enter')ver();};});return;}
   info.textContent='Toca un cable, un número o un aparato para resaltar sus conexiones.';
   const ws=[...box.querySelectorAll('.enw')];
   const ver=ns=>{ws.forEach(e=>{e.style.opacity=!ns||ns.includes(+e.dataset.n)?'':'0.08';});};
@@ -252,6 +254,7 @@ function enSheetPages(){
   const h=(y,t)=>`<text x="64" y="${y}" font-size="17" font-weight="700" fill="#0f172a">${esc(t)}</text>`;
   const corta=(t,n)=>{const o=[];let l='';t.split(' ').forEach(w=>{if((l+' '+w).length>n&&l){o.push(l);l=w;}else l=l?l+' '+w:w;});o.push(l);return o;};
   const texto=(y,items,n)=>{let s='';items.forEach(t=>corta(t,n||190).forEach((l,i)=>{if(y<935)s+=`<text x="${i?92:80}" y="${y}" font-size="12.5" fill="#0f172a">${i?'':'•  '}${esc(l)}</text>`;y+=19;}));return {s,y};};
+  {const v=enTablero(S,R),sc=Math.min(1.45,1552/v.w,840/v.h);pages.push(['Vista del tablero',`<g transform="translate(${64+(1552-v.w*sc)/2} 90) scale(${sc})">${v.s}</g>`]);}
   const t=enFrente(S,R);
   {pages.push(['Plano de cableado',t]);
     for(let i=0;i<t.cables.length;i+=32)pages.push(['Tabla de conexiones',h(118,'Tabla de conexiones')+tbTabla(64,132,[{h:'N.º',w:70},{h:'DESDE',w:520},{h:'HASTA',w:520},{h:'TIPO',w:240},{h:'CALIBRE',w:190}],t.cables.slice(i,i+32).map(k=>[k.n,k.de,k.a,k.col,k.cal]),{rh:24}).s]);}

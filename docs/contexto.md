@@ -108,3 +108,4 @@
 - `js/energia-frente.js` (`enFrente(st,R)` → `{w,h,s,items,cables}`): aparatos por filas, un carril por cable en cada canaleta y en los ductos laterales (DC izquierda, AC y tierra derecha); bornes con nombre y número de cable en las dos puntas. `enPlano` (energia.js) resalta y muestra la tabla. En el PDF: hoja 1 plano + tabla de conexiones.
 - Simplificaciones: máx. 4 ramas × 8 baterías dibujadas, varios controladores o ramas de paneles se dibujan como uno, PoE y salidas 12 V agrupadas, sin contactos auxiliares ni unión neutro–tierra. Calibres de neutro = fase; tierra 10 AWG (paneles 8 AWG).
 - Sin simulador ni edición a mano del cableado (solo en el tablero eléctrico). No revisado por un electricista.
+- sw v23: tres pestañas en `#enVistas` (`tab` = `enTablero` en `js/energia-vista.js`, la vista sencilla; `cab` = `enFrente`, cableado; `dia`). El PDF lleva las tres. No quitar ninguna.
