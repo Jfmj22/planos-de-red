@@ -166,16 +166,33 @@ function enForm(){
     navigator.geolocation.getCurrentPosition(p=>{S.cfg.lat=Math.round(p.coords.latitude*1e4)/1e4;S.cfg.lon=Math.round(p.coords.longitude*1e4)/1e4;commit();},()=>toast('No se pudo leer la ubicación; escríbela a mano.'));};
 }
 let enPick=EN_CARGAS[0][0];
+/* plano de cableado: tocar un cable, su número o un aparato resalta las conexiones */
+let enVer=1;
+function enPlano(R){
+  const fr=enVista==='tab',g=fr?enFrente(S,R):null,box=$('#enDiag'),info=$('#enInfo');
+  box.innerHTML=fr?`<svg viewBox="0 0 ${g.w} ${g.h}" width="100%" style="min-width:${Math.round(g.w*.85*enVer)}px;width:${enVer*100}%;display:block" role="img" aria-label="Plano de cableado del tablero" font-family="Inter, system-ui, sans-serif">${g.s}</svg>`:enSvg(S,R);
+  document.querySelectorAll('#enVistas button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===enVista));
+  $('#enZoom').hidden=!fr;$('#enCables').innerHTML='';info.textContent='';
+  if(!fr||!R.L.length)return;
+  info.textContent='Toca un cable, un número o un aparato para resaltar sus conexiones.';
+  const ws=[...box.querySelectorAll('.enw')];
+  const ver=ns=>{ws.forEach(e=>{e.style.opacity=!ns||ns.includes(+e.dataset.n)?'':'0.08';});};
+  const cable=c=>`Cable ${c.n} · ${c.col} · ${c.cal}: de ${c.de} a ${c.a}.`;
+  let sel='';const pick=(k,ns,t)=>{sel=sel===k?'':k;ver(sel?ns:null);info.textContent=sel?t:'Toca un cable, un número o un aparato para resaltar sus conexiones.';};
+  ws.forEach(e=>e.onclick=()=>{const c=g.cables[+e.dataset.n-1];pick('w'+c.n,[c.n],cable(c));});
+  box.querySelectorAll('.enit').forEach(el=>{const i=+el.dataset.i,d=g.items[i],go=()=>{const ns=g.cables.filter(c=>c.ids.includes(i)).map(c=>c.n);pick('d'+i,ns,`${d.t}: ${d.i} Cables: ${ns.join(', ')||'ninguno'}.`);};el.onclick=go;el.onkeydown=e=>{if(e.key==='Enter')go();};});
+  $('#enCables').innerHTML=`<details${enTabla?' open':''}><summary>Tabla de conexiones (${g.cables.length} cables)</summary><div style="overflow-x:auto"><table><thead><tr><th>N.º</th><th>DESDE</th><th>HASTA</th><th>TIPO</th><th>CALIBRE</th></tr></thead><tbody>${g.cables.map(c=>`<tr data-n="${c.n}" tabindex="0" style="cursor:pointer"><td><b>${c.n}</b></td><td>${esc(c.de)}</td><td>${esc(c.a)}</td><td>${esc(c.col)}</td><td>${esc(c.cal)}</td></tr>`).join('')}</tbody></table></div></details>`;
+  $('#enCables details').ontoggle=e=>{enTabla=e.target.open;};
+  $('#enCables').querySelectorAll('tr[data-n]').forEach(tr=>tr.onclick=()=>{const c=g.cables[+tr.dataset.n-1];sel='';pick('w'+c.n,[c.n],cable(c));box.scrollIntoView({block:'nearest',behavior:'smooth'});});
+}
+let enTabla=false;
+$('#enZoom').onclick=e=>{const b=e.target.closest('[data-z]');if(!b)return;enVer=Math.min(2.5,Math.max(1,enVer+Number(b.dataset.z)));enResultados();};
 function enResultados(){
   const R=enCalc(S),s=enStats(S);
   $('#edName').textContent=S.meta.proj||S.meta.title;
   $('#edSt').innerHTML=`<span>${s.kwh} kWh/día</span><span>${s.pv} kWp</span><span>${s.bat} kWh batería</span>${s.bad?`<span style="background:#fee2e2;border-color:#f87171;color:#991b1b">${s.bad} problema${s.bad>1?'s':''}</span>`:''}`;
   $('#enKpis').innerHTML=R.L.length?enResumen(R):'';
-  {const fr=enVista==='tab',g=fr?enFrente(S,R):null;
-    $('#enDiag').innerHTML=fr?`<svg viewBox="0 0 ${g.w} ${g.h}" width="100%" style="min-width:760px;display:block" role="img" aria-label="Vista de frente del tablero" font-family="Inter, system-ui, sans-serif">${g.s}</svg>`:enSvg(S,R);
-    document.querySelectorAll('#enVistas button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===enVista));
-    $('#enInfo').textContent=fr&&R.L.length?'Toca un aparato para saber para qué sirve.':'';
-    if(fr)$('#enDiag').querySelectorAll('.enit').forEach(el=>{const d=g.items[+el.dataset.i],ver=()=>{$('#enInfo').textContent=`${d.t} ${d.k==='bat'?'':d.l.join(' ')}: ${d.i}`;};el.onclick=ver;el.onkeydown=e=>{if(e.key==='Enter')ver();};});}
+  enPlano(R);
   $('#enAl').innerHTML=enAlertas(R,true);
   $('#enAl').querySelectorAll('[data-fx]').forEach(b=>b.onclick=()=>enAsk(R.al[+b.dataset.fx]));
   $('#enPasos').innerHTML=enPasos(R);
@@ -235,7 +252,9 @@ function enSheetPages(){
   const h=(y,t)=>`<text x="64" y="${y}" font-size="17" font-weight="700" fill="#0f172a">${esc(t)}</text>`;
   const corta=(t,n)=>{const o=[];let l='';t.split(' ').forEach(w=>{if((l+' '+w).length>n&&l){o.push(l);l=w;}else l=l?l+' '+w:w;});o.push(l);return o;};
   const texto=(y,items,n)=>{let s='';items.forEach(t=>corta(t,n||190).forEach((l,i)=>{if(y<935)s+=`<text x="${i?92:80}" y="${y}" font-size="12.5" fill="#0f172a">${i?'':'•  '}${esc(l)}</text>`;y+=19;}));return {s,y};};
-  {const t=enFrente(S,R),sc=Math.min(1.45,1552/t.w,840/t.h);pages.push(['Vista del tablero',`<g transform="translate(${64+(1552-t.w*sc)/2} 90) scale(${sc})">${t.s}</g>`]);}
+  const t=enFrente(S,R);
+  {pages.push(['Plano de cableado',t]);
+    for(let i=0;i<t.cables.length;i+=32)pages.push(['Tabla de conexiones',h(118,'Tabla de conexiones')+tbTabla(64,132,[{h:'N.º',w:70},{h:'DESDE',w:520},{h:'HASTA',w:520},{h:'TIPO',w:240},{h:'CALIBRE',w:190}],t.cables.slice(i,i+32).map(k=>[k.n,k.de,k.a,k.col,k.cal]),{rh:24}).s]);}
   {const sc=Math.min(1.45,1552/g.w,820/g.h);pages.push(['Diagrama de principio',`<g transform="translate(${64+(1552-g.w*sc)/2} 100) scale(${sc})">${g.s}</g>`]);}
   {const cg=enFilasCargas(R),mem=enMemoria(R);let b=h(118,'Memoria de cálculo')+tbTabla(64,132,[{h:'CONCEPTO',w:300},{h:'VALOR',w:520}],mem,{rh:24}).s;
     b+=tbTabla(910,132,[{h:'EQUIPO',w:300},{h:'CANT.',w:60},{h:'W',w:80},{h:'H/DÍA',w:80},{h:'Wh/DÍA',w:100}],cg.slice(0,30).map(r=>r.slice(0,5)),{rh:24}).s;
@@ -248,4 +267,9 @@ function enSheetPages(){
     let y=t.y+24;t=texto(y+28,R.al.map(a=>a.t+(a.s?' Solución: '+a.s:'')));b+=h(y,'Problemas y soluciones')+t.s;y=t.y+24;
     t=texto(y+28,['Instalar por un técnico o ingeniero con matrícula; verificar RETIE y NTC 2050 (art. 690 paneles, 706 baterías, 702 respaldo).','Conectar en este orden: batería → controlador/inversor → paneles. Desconectar al revés.','Medir polaridad y voltaje de cada rama de paneles antes de conectarla.','Prediseño: confirmar los datos de cada equipo en su ficha técnica antes de comprar.']);
     pages.push(['Operación y seguridad',b+h(y,'Antes de instalar')+t.s]);}
-  return pages.map(([t,b],i)=>tbPageWrap(M,i+1,pages.length,t,b,t,'Alimentación'));}
+    return pages.map(([tit,b],i)=>typeof b==='string'?tbPageWrap(M,i+1,pages.length,tit,b,tit,'Alimentación'):enHojaPlano(M,i+1,pages.length,tit,b));}
+/* el plano usa una hoja tan alta como haga falta, para que los números y bornes se lean al imprimir o ampliar */
+function enHojaPlano(M,n,tot,title,g){const sc=Math.min(1.7,1552/g.w),h=Math.max(1060,Math.ceil(g.h*sc)+200);
+  return {w:1680,h,s:`<svg xmlns="http://www.w3.org/2000/svg" width="1680" height="${h}" viewBox="0 0 1680 ${h}" font-family="${TBF}"><rect width="1680" height="${h}" fill="#fff"/><rect x="40" y="30" width="1600" height="${h-60}" fill="none" stroke="#0f172a" stroke-width="1.5"/>
+  <text x="64" y="68" font-size="12" font-weight="700" fill="#0f172a">${n}. ${esc(title)}</text><text x="1616" y="68" text-anchor="end" font-size="12" font-weight="700" fill="#2563eb">Planos de red · Alimentación</text><line x1="64" y1="78" x2="1616" y2="78" stroke="#0f172a"/>
+  <g transform="translate(${64+(1552-g.w*sc)/2} 90) scale(${sc})">${g.s}</g><g transform="translate(0 ${h-1060})">${tbRotulo(M,n,tot,title)}</g></svg>`};}

@@ -104,6 +104,7 @@
 - Cada aviso de `enCalc` es `{lv,t,s,fx:{op,v,lab,id}}`; `enAsk`/`enFixDiff` confirman y `enFix` aplica (`op` = campo de `cfg`, `tipo` o `critall`).
 - No hay preguntas libres a una IA dentro de la app; la guía es por reglas.
 
-### Alimentación: vista del tablero (sw v21)
-- `js/energia-frente.js` (`enFrente(st,R)`), se carga antes de `energia.js`. Selector «Vista del tablero / Diagrama» (`#enVistas`); también es la hoja 1 del PDF.
-- Es esquemática: sin escala, sin neutro ni todos los negativos, máx. 4 ramas y 8 baterías en serie dibujadas. No se arrastran ni se agregan aparatos a mano y no hay simulador (eso solo existe en el tablero eléctrico).
+### Alimentación: plano de cableado (sw v22)
+- `js/energia-frente.js` (`enFrente(st,R)` → `{w,h,s,items,cables}`): aparatos por filas, un carril por cable en cada canaleta y en los ductos laterales (DC izquierda, AC y tierra derecha); bornes con nombre y número de cable en las dos puntas. `enPlano` (energia.js) resalta y muestra la tabla. En el PDF: hoja 1 plano + tabla de conexiones.
+- Simplificaciones: máx. 4 ramas × 8 baterías dibujadas, varios controladores o ramas de paneles se dibujan como uno, PoE y salidas 12 V agrupadas, sin contactos auxiliares ni unión neutro–tierra. Calibres de neutro = fase; tierra 10 AWG (paneles 8 AWG).
+- Sin simulador ni edición a mano del cableado (solo en el tablero eléctrico). No revisado por un electricista.

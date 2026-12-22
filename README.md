@@ -29,7 +29,7 @@ App publicada en Claude: https://claude.ai/artifact/Q9Xh5JsoqmdSqtPkRTcmXo
    - Calcula consumo diario, banco de baterías, paneles (serie/paralelo), controlador MPPT o inversor, cables DC/AC, fusibles y protecciones, salidas DC/PoE según distancia y tipo de gabinete.
    - Bypass y transferencia (interna del inversor, conmutador manual 1-0-2 o ATS), cargas esenciales y no esenciales, y explicación de cómo opera.
    - Latitud y longitud opcionales (inclinación, orientación y enlace al mapa solar); horas de sol por zona de Colombia o dato propio.
-   - Vista de frente del tablero (aparatos en riel, inversor, controlador, baterías y cables; toca un aparato para saber qué es), diagrama de principio, lista de materiales y PDF/PNG.
+   - Plano de cableado sobre la vista del tablero (todos los conductores, numerados y con calibre, tabla de conexiones; tocar un cable o aparato lo resalta; acercar), diagrama de principio, lista de materiales y PDF/PNG.
    - Para quien no sabe: asistente con preguntas sencillas al crear, guía paso a paso, glosario, calculadora de vatios (V × A) y problemas con su solución; el botón 🔧 muestra qué cambia antes de aplicar.
 
 ## Cómo funciona

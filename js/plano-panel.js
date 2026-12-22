@@ -269,7 +269,7 @@ $('#png').onclick=async()=>{if(!dl)return;try{const {c}=await sheetCanvas(2);c.t
 function loadJsPDF(){return new Promise((res,rej)=>{if(window.jspdf)return res(window.jspdf);const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';s.onload=()=>window.jspdf?res(window.jspdf):rej();s.onerror=rej;document.head.appendChild(s);});}
 $('#pdf').onclick=async()=>{if(!dl)return;msg('Generando PDF…');
   try{const pages=sheetPages(),[cs,lib]=await Promise.all([Promise.all(pages.map(e=>svgCanvas(e,2))),loadJsPDF()]);
-    let doc=null;cs.forEach(({c,w,h})=>{const pw=w*.75,ph=h*.75;if(!doc){doc=new lib.jsPDF({orientation:'landscape',unit:'pt',format:[pw,ph]});doc.setProperties({title:S.meta.title});}else doc.addPage([pw,ph],'landscape');
+    let doc=null;cs.forEach(({c,w,h})=>{const pw=w*.75,ph=h*.75;if(!doc){doc=new lib.jsPDF({orientation:pw>=ph?'landscape':'portrait',unit:'pt',format:[pw,ph]});doc.setProperties({title:S.meta.title});}else doc.addPage([pw,ph],pw>=ph?'landscape':'portrait');
       doc.addImage(c.toDataURL('image/jpeg',.92),'JPEG',0,0,pw,ph);});await save(fileBase()+'.pdf',doc.output('blob'),'Plano descargado en PDF.');}
   catch(e){msg('No se pudo generar el PDF. Prueba con PNG.');}};
 $('#rpdf').onclick=()=>$('#pdf').onclick();$('#rpng').onclick=()=>$('#png').onclick();
