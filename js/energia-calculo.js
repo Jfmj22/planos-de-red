@@ -28,7 +28,8 @@ function enCable(I,Imin,L,V,dvMax){
   const [mm,nom]=EN_CAL[EN_CAL.length-1];return {mm,nom:'6 × '+nom,dv:V>0?2*L*(I/6)*EN_RHO/mm/V*100:0,ok:false};}
 function enHsp(c){if(c.hsp>0)return c.hsp;const x=EN_CIUDADES.find(a=>a[0]===c.ciudad);return x?x[1]:4.2;}
 function enCalc(st){
-  const c=st.cfg,pn=c.panel,al=[],bad=t=>al.push({lv:'bad',t}),warn=t=>al.push({lv:'warn',t}),info=t=>al.push({lv:'info',t});
+  const c=st.cfg,pn=c.panel,al=[],mk=lv=>(t,s,fx)=>al.push({lv,t,s:s||'',fx:fx||null}),bad=mk('bad'),warn=mk('warn'),info=mk('info');
+  const fx=(op,v,lab,id)=>({op,v,lab,id}),masV=v=>[150,250,450,500,600,1000].find(x=>x>v);
   const sys=c.sys,conRed=sys!=='aislado',conBat=sys!=='inyeccion',conPv=sys!=='respaldo',hsp=enHsp(c),chem=EN_CHEM[c.chem];
   const L=st.loads.filter(l=>l.q>0&&l.w>0);
   const E=l=>l.w*l.q*l.h,sum=(a,f)=>a.reduce((s,x)=>s+f(x),0);
@@ -43,23 +44,23 @@ function enCalc(st){
   const dias=sys==='respaldo'?c.hresp/24:c.auton;
   const Ebat=conBat?dia*dias:0;
   let inv=hayInv?enUp(EN_INV,Math.max(Pac*1.25,Psurge/2)):0;
-  if(hayInv&&Math.max(Pac*1.25,Psurge/2)>EN_INV[EN_INV.length-1])bad('La potencia supera el inversor más grande de la lista: reparte en varios sistemas o pide diseño a medida.');
+  if(hayInv&&Math.max(Pac*1.25,Psurge/2)>EN_INV[EN_INV.length-1])bad('La potencia supera el inversor más grande de la lista.','Quita equipos de mucho consumo, déjalos como no esenciales o divide en dos sistemas.');
   /* el voltaje del banco sube con la potencia del inversor, la solar estimada y la energía */
   const pvEst=conPv?Math.ceil(dia*(c.cover/100)/(hsp*chem.ef*.75)/pn.w)*pn.w:0,   /* solar ya redondeada a paneles enteros */
     Pmax=Math.max(inv,Pdc*1.25);
   let vbat=c.vbat||(Pmax<=1000&&pvEst<=800&&Ebat<2500?12:Pmax<=3000&&pvEst<=2000&&Ebat<8000?24:48);
-  if(c.vbat&&inv>(vbat===12?2000:vbat===24?4000:1e9))warn(`Un inversor de ${inv} W a ${vbat} V pide demasiada corriente: sube el banco a ${inv>4000?48:24} V.`);
+  if(c.vbat&&inv>(vbat===12?2000:vbat===24?4000:1e9))warn(`Un inversor de ${inv} W a ${vbat} V pide demasiada corriente.`,'Sube el voltaje del banco: baja la corriente y los cables salen más delgados.',fx('vbat',0,'Poner el voltaje del banco en automático'));
   /* baterías */
   let bat=null;
   if(conBat&&back.length){
     const Ah=Ebat/(vbat*chem.dod*chem.ef),serie=Math.max(1,Math.round(vbat/(c.batV>0?c.batV:chem.u))),uV=c.batV>0?c.batV:chem.u;
     const Imax=((hayInv?inv/.9:0)+Pdc/.95)/(vbat*.95);
     let par=Math.max(1,Math.ceil(Ah/c.batAh-1e-9));const parI=Math.max(1,Math.ceil(((hayInv?Pac/.9:0)+Pdc/.95)/(vbat*c.batAh*chem.c)-1e-9));
-    if(parI>par){info(`Las baterías se aumentaron por corriente de descarga (máx. ${String(chem.c).replace('.',',')} C), no por energía.`);par=parI;}
-    if(Math.abs(serie*uV-vbat)/vbat>.12)bad(`Con baterías de ${uV} V no se arma un banco de ${vbat} V.`);
+    if(parI>par){info(`Las baterías se aumentaron por corriente de descarga (máx. ${String(chem.c).replace('.',',')} C), no por energía.`,'Con baterías de más Ah o de litio se necesitan menos.');par=parI;}
+    if(Math.abs(serie*uV-vbat)/vbat>.12)bad(`Con baterías de ${uV} V no se arma un banco de ${vbat} V.`,'Usa el voltaje normal de la batería; la app las pone en serie.',fx('batV',0,'Volver al voltaje normal de batería'));
     bat={Ah,serie,par,n:serie*par,AhTot:par*c.batAh,kWh:par*c.batAh*vbat/1000,Imax,unidad:`${uV} V ${c.batAh} Ah`,horas:dia>0?par*c.batAh*vbat*chem.dod*chem.ef/(dia/24):0};
-    if(c.chem!=='lifepo4'&&par>4)warn('Más de 4 ramas de baterías de plomo en paralelo se desbalancean: usa baterías de más Ah o litio.');
-    if(c.chem!=='lifepo4'&&serie>1)info('Baterías de plomo en serie: instala un ecualizador y usa todas iguales y de la misma fecha.');
+    if(c.chem!=='lifepo4'&&par>4)warn('Más de 4 ramas de baterías de plomo en paralelo se desbalancean.','Usa litio o baterías de más Ah.',fx('chem','lifepo4','Cambiar a baterías de litio LiFePO4'));
+    if(c.chem!=='lifepo4'&&serie>1)info('Baterías de plomo en serie.','Instala un ecualizador y usa todas iguales y de la misma fecha.');
   }
   /* tipo de equipo */
   const integ=hayInv&&conPv&&(c.ctl==='integrado'||c.ctl==='auto'&&inv>=2000&&vbat>=24);
@@ -75,26 +76,26 @@ function enCalc(st){
     const nsMax=Math.floor(vmax*.98/vocFrio),nsMin=Math.max(1,Math.ceil(vmin/vmpCal));
     let ns=1,np=n0,best=1e9;
     for(let s=Math.max(1,Math.min(nsMin,nsMax));s<=Math.max(1,nsMax);s++){const p=Math.ceil(n0/s),score=(s*p-n0)*10+p;if(score<best){best=score;ns=s;np=p;}}
-    if(nsMax<1)bad(`Un solo panel (Voc ${vocFrio.toFixed(0)} V en frío) ya supera los ${vmax} V del equipo: elige un controlador de más voltaje.`);
-    else if(ns<nsMin)bad(`Con ${vmax} V de entrada no alcanza a poner ${nsMin} paneles en serie para cargar el banco de ${vbat} V: sube el voltaje máximo del controlador.`);
+    if(nsMax<1)bad(`Un solo panel (${vocFrio.toFixed(0)} V en frío) ya supera los ${vmax} V que aguanta el equipo: se quemaría.`,'Usa un controlador de más voltaje o un panel más pequeño.',masV(vmax)?fx('vmax',masV(vmax),`Usar equipo de ${masV(vmax)} V de entrada solar`):null);
+    else if(ns<nsMin)bad(`Con ${vmax} V de entrada no alcanza a poner ${nsMin} paneles en serie para cargar el banco de ${vbat} V.`,'Sube el voltaje máximo del controlador.',masV(vmax)?fx('vmax',masV(vmax),`Usar controlador de ${masV(vmax)} V`):null);
     const n=ns*np,W=n*pn.w,Voc=ns*vocFrio,Vmp=ns*pn.vmp,Isc=np*pn.isc;
     const regI=sys==='inyeccion'||integ?0:W/vbat*1.05;
     pv={Wp,n,ns,np,W,Voc,Vmp,Isc,vmax,area:n*2.6,Edia,regI,reg:regI?enUp(EN_REG,regI):0,nreg:regI?Math.max(1,Math.ceil(regI/100)):0};
-    if(np>1&&pv.nreg>1)info(`Se necesitan ${pv.nreg} controladores: reparte las ramas de paneles entre ellos.`);
+    if(np>1&&pv.nreg>1)info(`Se necesitan ${pv.nreg} controladores.`,'Reparte las ramas de paneles entre ellos.',pv.nreg>1&&vbat<48?fx('vbat',48,'Subir el banco a 48 V (menos corriente)'):null);
   }
   if(sys==='inyeccion'){inv=pv?enUp(EN_INV,pv.W/1.2):0;}
   /* transferencia */
   let tr=null;
   if(conRed&&sys!=='inyeccion'&&back.length){
     tr=integ?'inversor':c.tr!=='auto'?c.tr:'inversor';
-    if(!hayInv){tr=null;info('Las cargas respaldadas son solo DC: la red alimenta un cargador de baterías y no hace falta transferencia en AC.');}
+    if(!hayInv){tr=null;info('Lo que respaldas es solo corriente continua.','La red alimenta un cargador de baterías y no hace falta transferencia.');}
   }
   const invCarga=integ||tr==='inversor';   /* el propio inversor carga la batería desde la red */
-  if(bat&&pv&&pv.regI&&pv.regI>bat.AhTot*chem.c)warn(`Los paneles pueden cargar a ${Math.round(pv.regI)} A y el banco admite cerca de ${Math.round(bat.AhTot*chem.c)} A: limita la corriente en el controlador o usa más Ah.`);
-  if(integ&&(c.tr==='manual'||c.tr==='ats'))info('El inversor híbrido ya trae la transferencia: se deja la interna con bypass manual.');
+  if(bat&&pv&&pv.regI&&pv.regI>bat.AhTot*chem.c){const ah=enUp([100,150,200,280,300,400,500,600,800,1000],pv.regI/(bat.par*chem.c));warn(`Los paneles pueden cargar a ${Math.round(pv.regI)} A y el banco admite cerca de ${Math.round(bat.AhTot*chem.c)} A: la batería se dañaría.`,'Limita la corriente de carga en el controlador o pon más capacidad de batería.',ah>c.batAh?fx('batAh',ah,`Usar baterías de ${ah} Ah`):null);};
+  if(integ&&(c.tr==='manual'||c.tr==='ats'))info('El inversor híbrido ya trae la transferencia.','Se usa la interna, más el bypass manual.',fx('tr','auto','Dejar el cambio en «Recomendado»'));
   /* cables y protecciones */
   const cab=[],prot=[];
-  const run=(n,I,prot_,L_,V,dv)=>{const k=enCable(I,prot_||I*1.25,L_,V,dv);cab.push({n,I,L:L_,V,prot:prot_,...k});if(!k.ok)bad(`Cable «${n}»: ni con 6 conductores cumple; acorta el recorrido.`);return k;};
+  const run=(n,I,prot_,L_,V,dv)=>{const k=enCable(I,prot_||I*1.25,L_,V,dv);cab.push({n,I,L:L_,V,prot:prot_,...k});if(!k.ok)bad(`Cable «${n}»: no hay calibre que cumpla.`,'Acerca los equipos (menos metros) o sube el voltaje del banco.',vbat<48?fx('vbat',48,'Subir el banco a 48 V'):null);return k;};
   if(pv){
     const fs=enUp(EN_FUS,pn.isc*1.56);
     run('Paneles → '+(sys==='inyeccion'||integ?'inversor':'controlador'),pv.Isc*1.25,enUp(EN_FUS,pv.Isc*1.56),c.lpv,pv.Vmp,2);
@@ -121,25 +122,25 @@ function enCalc(st){
   const cargador=conRed&&bat&&sys!=='inyeccion'?Math.ceil(bat.AhTot*(c.chem==='lifepo4'?.3:.15)):0;
   /* distribución DC: un cable por cada carga DC, según su distancia */
   const dc=dcB.map(l=>{const poe=l.tipo==='poe',V=poe?48:12,I=l.w/V;
-    if(poe){if(l.dist>100)bad(`«${l.n}»: el PoE solo llega a 100 m por cable de red; usa switch intermedio, fibra o alimentación local.`);return {l,V,I,txt:'Cable de red Cat6 (PoE), máx. 100 m',dv:null};}
-    const f=enUp(EN_FUS,I*1.5),k=enCable(I,f,l.dist,V,3);if(!k.ok)bad(`«${l.n}»: a ${l.dist} m no llega bien en 12 V.`);else if(k.mm>8.4)warn(`«${l.n}»: a ${l.dist} m en 12 V pide cable ${k.nom}; conviene PoE o un convertidor junto al equipo.`);return {l,V,I,f,txt:k.nom,dv:k.dv};});
+    if(poe){if(l.dist>100)bad(`«${l.n}»: el PoE solo llega a 100 m y está a ${l.dist} m.`,'Pon un extensor o switch PoE intermedio, o lleva fibra y una fuente junto al equipo.');return {l,V,I,txt:'Cable de red Cat6 (PoE), máx. 100 m',dv:null};}
+    const f=enUp(EN_FUS,I*1.5),k=enCable(I,f,l.dist,V,3);const aPoe=l.dist<=100?fx('tipo','poe',`Alimentar «${l.n}» por PoE (solo si el equipo lo acepta)`,l.id):null;if(!k.ok)bad(`«${l.n}»: a ${l.dist} m el voltaje de 12 V se pierde en el camino.`,'Acércalo, usa PoE o pon la fuente junto al equipo.',aPoe);else if(k.mm>8.4)warn(`«${l.n}»: a ${l.dist} m en 12 V pide un cable muy grueso (${k.nom}).`,'Sale más barato PoE o un convertidor junto al equipo.',aPoe);return {l,V,I,f,txt:k.nom,dv:k.dv};});
   const conv=[];const p12=sum(dcB.filter(l=>l.tipo==='dc12'),l=>l.w*l.q),ppoe=sum(dcB.filter(l=>l.tipo==='poe'),l=>l.w*l.q);
   if(p12){if(vbat!==12)conv.push([`Convertidor DC-DC ${vbat} V → 12 V de ${Math.ceil(p12*1.3/10)*10} W`,1]);else if(c.chem==='lifepo4'||bat)conv.push([`Regulador/estabilizador 12 V de ${Math.ceil(p12*1.3/10)*10} W (la batería varía entre 11 y 14,4 V)`,1]);
     prot.push(['Portafusibles DC por salida de 12 V',sum(dcB.filter(l=>l.tipo==='dc12'),l=>l.q)]);}
-  if(ppoe){const puertos=sum(dcB.filter(l=>l.tipo==='poe'),l=>l.q);conv.push([`Switch PoE alimentado en DC (entrada ${vbat} V) de ${puertos} puertos PoE o más, presupuesto ≥ ${Math.ceil(ppoe*1.3)} W`,1]);if(vbat<48)info('Para PoE desde un banco de 12/24 V usa un switch PoE solar (con elevador a 48 V) o un convertidor elevador.');}
+  if(ppoe){const puertos=sum(dcB.filter(l=>l.tipo==='poe'),l=>l.q);conv.push([`Switch PoE alimentado en DC (entrada ${vbat} V) de ${puertos} puertos PoE o más, presupuesto ≥ ${Math.ceil(ppoe*1.3)} W`,1]);if(vbat<48)info('El PoE necesita 48 V y tu banco tiene menos.','Compra un switch PoE solar (ya trae elevador) o un convertidor elevador.');}
   /* gabinete */
   const mayor=(inv>3000||bat&&bat.n>4);
   const gab=sys==='inyeccion'?'Inversor en pared, ventilado; protecciones DC y AC en cajas separadas.':
     (mayor?'Gabinete de piso o cuarto técnico (o rack 19″ con baterías tipo rack de 48 V)':'Gabinete metálico de pared, aprox. 60 × 80 × 30 cm')+(c.ext?', IP65 para exterior, con sombra y ventilación; equipos lejos del sol directo.':', interior seco y ventilado.');
   /* avisos generales */
-  if(!L.length)warn('Agrega las cargas que vas a alimentar.');
-  if((sys==='hibrido'||sys==='respaldo')&&L.length&&!back.length)warn('No marcaste ninguna carga como esencial: no habría nada respaldado.');
-  if(c.chem==='lifepo4'&&bat&&c.tmin<=0)warn('El litio no se debe cargar bajo 0 °C: usa baterías con calefacción o protege el gabinete.');
-  if(c.chem!=='lifepo4'&&bat&&c.auton<1&&sys==='aislado')warn('Con plomo y menos de 1 día de autonomía la batería durará poco.');
-  if(sys==='aislado'&&c.auton<2&&conBat&&L.length)info('Sin red se recomiendan 2 o más días de autonomía para aguantar días nublados.');
-  if(L.some(l=>l.tipo==='ac'&&l.surge>=4)&&hayInv)info('Hay motores: usa inversor de onda senoidal pura que soporte el pico de arranque.');
-  if(sys==='inyeccion')info('Sin baterías: cuando se va la red el sistema se apaga (protección anti-isla). Conectarse a la red exige permiso del operador (Celsia u otro) según CREG 174 de 2021 y certificación RETIE.');
-  else if(conRed)info('Nunca conectes la salida del inversor en paralelo con la red sin transferencia o sin un inversor certificado para eso: puede electrocutar a quien repara la línea.');
+  if(!L.length)warn('Todavía no has dicho qué vas a alimentar.','Agrega cada equipo en «Qué se va a alimentar».');
+  if((sys==='hibrido'||sys==='respaldo')&&L.length&&!back.length)warn('No marcaste nada como esencial: si se va la luz, no quedaría nada prendido.','Marca «Esencial» en lo que no se puede apagar.',fx('critall',true,'Marcar todos los equipos como esenciales'));
+  if(c.chem==='lifepo4'&&bat&&c.tmin<=0)warn('El litio no se debe cargar bajo 0 °C.','Usa baterías con calefacción o protege el gabinete del frío.');
+  if(c.chem!=='lifepo4'&&bat&&c.auton<1&&sys==='aislado')warn('Con plomo y menos de 1 día de autonomía la batería durará poco.','Dale al menos 1 día.',fx('auton',1,'Subir la autonomía a 1 día'));
+  if(sys==='aislado'&&c.auton<2&&conBat&&L.length)info('Sin red, con pocos días de autonomía te puedes quedar sin energía cuando esté nublado.','Se recomiendan 2 días o más.',fx('auton',2,'Subir la autonomía a 2 días'));
+  if(L.some(l=>l.tipo==='ac'&&l.surge>=4)&&hayInv)info('Hay motores, que piden mucha energía al arrancar.','Usa un inversor de onda senoidal pura que soporte ese pico.');
+  if(sys==='inyeccion')info('Sin baterías: cuando se va la red, el sistema se apaga.','Si necesitas respaldo, cambia a «Solar + red». Conectarse a la red exige permiso del operador (Celsia u otro, CREG 174 de 2021) y certificación RETIE.',fx('sys','hibrido','Cambiar a Solar + red (con baterías)'));
+  else if(conRed)info('Nunca conectes el inversor en paralelo con la red sin transferencia: puede electrocutar a quien repara la línea.','Usa la transferencia o el bypass de este diseño, instalado por alguien con matrícula.');
   const lat=c.lat,tilt=lat===null?10:Math.max(10,Math.min(60,Math.round(Math.abs(lat))));
   return {invCarga,c,sys,conRed,conBat,conPv,hsp,L,back,Eall,Eback,Pall,Pback,Pac,Psurge,Pdc,dia,vbat,inv,hayInv,integ,bat,pv,tr,cargador,cab,prot,conv,dc,gab,al,tilt,
     rumbo:lat!==null&&lat<0?'norte':'sur',nbad:al.filter(a=>a.lv==='bad').length,nwarn:al.filter(a=>a.lv==='warn').length};}

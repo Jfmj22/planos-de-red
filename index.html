@@ -73,6 +73,17 @@
 <label>Bomba de agua<input type="number" id="as_bom" min="0" max="20" value="0"></label>
 <label>Reservas (vacíos)<input type="number" id="as_res" min="0" max="20" value="1"></label>
 </div></div>
+<div id="nfEn" hidden style="display:none;flex-direction:column;gap:10px;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--card)">
+<b style="font-size:14px">Responde lo que sepas. Todo se puede cambiar después.</b>
+<label>¿Hay luz de la red (Celsia u otra) en el sitio?<select id="eaRed"><option value="si">Sí hay</option><option value="no">No hay</option></select></label>
+<label id="eaQuiereL">¿Qué buscas?<select id="eaQuiere"><option value="nocorte">Que no se apague cuando se va la luz</option><option value="ahorrar">Solo ahorrar en la factura (si se va la luz, se apaga)</option></select></label>
+<label id="eaSolL">¿Quieres paneles solares?<select id="eaSol"><option value="si">Sí, paneles y baterías</option><option value="no">No, solo baterías de respaldo</option></select></label>
+<label id="eaHorasL">¿Cuántas horas debe aguantar sin sol ni luz? (24 = un día)<input type="number" id="eaHoras" min="0" max="240" placeholder="Si no sabes, déjalo vacío"></label>
+<label>Ciudad o zona más cercana<select id="eaCiudad"></select></label>
+<label>¿Dónde va a quedar el gabinete?<select id="eaDonde"><option value="fuera">Afuera (a la intemperie)</option><option value="dentro">Adentro</option></select></label>
+<label>¿A cuántos metros queda el equipo más lejano?<input type="number" id="eaDist" min="0" max="1000" placeholder="Ej.: 30"></label>
+<p style="margin:0;font-size:13px;color:#475569">¿Cuántos de cada cosa vas a conectar? Deja en 0 lo que no.</p>
+<div id="enAsQ" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px"></div></div>
 <div id="nfCsv" hidden style="display:none;flex-direction:column;gap:10px;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--card)">
 <b style="font-size:14px">Pega o sube la lista de circuitos de tu tablero</b>
 <p style="margin:0;font-size:13px;color:#475569">Sirve un cuadro de cargas o memoria de otro programa (PDF), una foto legible, o texto pegado. El programa trata de reconocer diferenciales y circuitos y te muestra una vista previa para corregir. Formato exacto (opcional), una línea por circuito, separado por punto y coma o tabulador:<br><code>nombre ; polos ; amperios ; curva ; calibre ; largo (m) ; potencia (W) ; fase</code><br>Ejemplo: <code>Tomas sala ; 1 ; 20 ; C ; 12 AWG ; 15 ; 1800 ; L1</code>. Curva, calibre, largo y fase son opcionales.</p>
@@ -219,7 +230,7 @@
 <div class="tools"><div class="grp"><span>Edición</span><div style="display:flex;gap:8px"><button class="btn" type="button" id="enUndo">Deshacer</button><button class="btn" type="button" id="enRedo">Rehacer</button></div></div></div>
 <div class="engrid">
 <div class="rcol"><div class="card tbp" id="enCfg"></div><div class="card tbp" id="enLoads"></div></div>
-<div class="rcol"><div class="kpis enkpis" id="enKpis"></div><div class="card" style="padding:12px"><div id="enDiag" style="overflow-x:auto"></div></div><div class="card"><div class="ctitle">REVISIÓN DEL DISEÑO</div><div id="enAl"></div></div><div class="card"><div class="ctitle">CÓMO FUNCIONA EL CAMBIO DE ENERGÍA</div><div id="enGuia"></div></div></div>
+<div class="rcol"><div class="kpis enkpis" id="enKpis"></div><div class="card"><div class="ctitle">GUÍA PASO A PASO</div><div id="enPasos"></div><details class="englos"><summary>¿Qué significa cada palabra?</summary><dl id="enGlos"></dl></details></div><div class="card" style="padding:12px"><div id="enDiag" style="overflow-x:auto"></div></div><div class="card"><div class="ctitle">PROBLEMAS Y SOLUCIONES</div><div id="enAl"></div></div><div class="card"><div class="ctitle">CÓMO FUNCIONA EL CAMBIO DE ENERGÍA</div><div id="enGuia"></div></div></div>
 </div>
 </section>
 

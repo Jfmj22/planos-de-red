@@ -98,3 +98,8 @@
 - Es un prediseño: no reemplaza al profesional ni las fichas técnicas (RETIE, NTC 2050 art. 690/706/702, CREG 174 de 2021 para conectarse a la red).
 - No probado: descarga real del PDF (jsPDF bloqueado en pruebas), geolocalización, enlace al mapa solar, celular físico.
 - Ideas no hechas: precios y presupuesto, dibujo del frente del gabinete, crear el tablero eléctrico de salidas desde estas cargas, sistemas AC trifásicos, avisos con botón 🔧.
+
+### Alimentación: ayuda para inexpertos (sw v20)
+- `enAsistente` (preguntas en `#nfEn`), `enPasos` (guía), `EN_GLOS`, calculadora V × A.
+- Cada aviso de `enCalc` es `{lv,t,s,fx:{op,v,lab,id}}`; `enAsk`/`enFixDiff` confirman y `enFix` aplica (`op` = campo de `cfg`, `tipo` o `critall`).
+- No hay preguntas libres a una IA dentro de la app; la guía es por reglas.

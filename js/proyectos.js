@@ -105,12 +105,13 @@ $('#pgrid').addEventListener('click',async e=>{
     const id=del.dataset.del,it0=store.items.get(id),bref=it0&&((itemState(it0)||{}).bg||{}).ref;try{await storeRemove(id);if(bref)bgGc(bref);if(curId===id)curId=null;renderHome();status('Proyecto eliminado');}catch(er){status('No se pudo eliminar el proyecto');}}
 });
 function fillTpl(){const k=$('#nfKind').value,same=[...store.items.entries()].filter(([,it])=>{const s=itemState(it);return s&&kindP(s)===k;});
-  $('#nfTpl').innerHTML=(k==='energia'?Object.entries(EN_PLANTILLAS).map(([v,t])=>`<option value="${v?'__en_'+v:''}">${t}</option>`).join(''):k==='tablero'?'<option value="__asis">Asistente: lo armo con mis salidas (recomendado)</option><option value="__csv">Tablero existente: pego o subo mi lista de circuitos</option><option value="__ej">Ejemplo: departamento con 9 circuitos</option><option value="">Tablero en blanco (general y diferencial)</option>':k==='rack'?'<option value="__ej">Ejemplo: MikroTik + switches + patch panel</option><option value="">Rack en blanco (solo el router)</option>':'<option value="__ej">Ejemplo: colegio con 2 pisos, racks y access points</option><option value="">Plano en blanco</option>')+same.map(([id,it])=>`<option value="${esc(id)}">Copia de: ${esc(it.name||'Proyecto')}</option>`).join('');}
+  $('#nfTpl').innerHTML=(k==='energia'?'<option value="__en_asis">Asistente: me preguntan y la app lo arma (recomendado)</option>'+Object.entries(EN_PLANTILLAS).map(([v,t])=>`<option value="${v?'__en_'+v:''}">${t}</option>`).join(''):k==='tablero'?'<option value="__asis">Asistente: lo armo con mis salidas (recomendado)</option><option value="__csv">Tablero existente: pego o subo mi lista de circuitos</option><option value="__ej">Ejemplo: departamento con 9 circuitos</option><option value="">Tablero en blanco (general y diferencial)</option>':k==='rack'?'<option value="__ej">Ejemplo: MikroTik + switches + patch panel</option><option value="">Rack en blanco (solo el router)</option>':'<option value="__ej">Ejemplo: colegio con 2 pisos, racks y access points</option><option value="">Plano en blanco</option>')+same.map(([id,it])=>`<option value="${esc(id)}">Copia de: ${esc(it.name||'Proyecto')}</option>`).join('');}
 function openNew(){
   $('#nfName').value='';$('#nfInst').value='';$('#nfMsg').textContent='';fillTpl();asShow();
   $('#modal').hidden=false;$('#nfName').focus();
 }
-function asShow(){const a=$('#nfAsis'),on=$('#nfKind').value==='tablero'&&$('#nfTpl').value==='__asis',c=$('#nfCsv'),oc=$('#nfKind').value==='tablero'&&$('#nfTpl').value==='__csv';a.hidden=!on;a.style.display=on?'flex':'none';c.hidden=!oc;c.style.display=oc?'flex':'none';}
+function asShow(){const a=$('#nfAsis'),on=$('#nfKind').value==='tablero'&&$('#nfTpl').value==='__asis',c=$('#nfCsv'),oc=$('#nfKind').value==='tablero'&&$('#nfTpl').value==='__csv';a.hidden=!on;a.style.display=on?'flex':'none';
+  {const e=$('#nfEn'),oe=$('#nfKind').value==='energia'&&$('#nfTpl').value==='__en_asis';e.hidden=!oe;e.style.display=oe?'flex':'none';if(oe)enAsVer();}c.hidden=!oc;c.style.display=oc?'flex':'none';}
 $('#csFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{$('#csTxt').value=String(r.result).slice(0,60000);};r.readAsText(f);};
 $('#nfKind').addEventListener('change',()=>{fillTpl();asShow();});$('#nfTpl').addEventListener('change',asShow);
 $('#newP').onclick=openNew;
@@ -120,7 +121,8 @@ $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')$('#modal').hi
 $('#mForm').addEventListener('submit',async e=>{e.preventDefault();
   const name=$('#nfName').value.trim(),inst=$('#nfInst').value.trim(),tpl=$('#nfTpl').value;if(!name){$('#nfName').focus();return;}
   const kind=$('#nfKind').value;let st;
-  if(kind==='energia'&&(!tpl||tpl.startsWith('__en_')))st=blankEnergia(name,inst,tpl.slice(5));
+  if(kind==='energia'&&tpl==='__en_asis'){st=enAsistente(name,inst,enAsLeer());}
+  else if(kind==='energia'&&(!tpl||tpl.startsWith('__en_')))st=blankEnergia(name,inst,tpl.slice(5));
   else if(tpl==='__asis'&&kind==='tablero'){const g=k=>+$('#as_'+k).value||0;st=tbAsistente(name,inst,{norma:$('#asNorma').value,sis:$('#asSis').value,area:+$('#as_area').value||0,luz:g('luz'),tom:g('tom'),coc:g('coc'),hum:g('hum'),lav:g('lav'),duc:g('duc'),hor:g('hor'),aac:g('aac'),veh:g('veh'),bom:g('bom'),res:g('res'),nev:g('nev')});}
   else if(tpl==='__csv'&&kind==='tablero'){if(!csDat){$('#nfMsg').textContent='Leyendo…';const ok=await csLeer();$('#nfMsg').textContent=ok?'Revisa la vista previa y pulsa de nuevo "Crear proyecto".':'';return;}
     const its=csDat.items.filter(x=>!x.off);if(!its.length){$('#nfMsg').textContent='Marca al menos un circuito.';return;}

@@ -67,12 +67,61 @@ const enSvg=(st,R)=>{const g=enDiagrama(st,R);return `<svg viewBox="0 0 ${g.w} $
 function enThumb(st){const g=enDiagrama(st,enCalc(st));return `<svg viewBox="0 0 ${g.w} ${g.h}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Vista previa del sistema" font-family="Inter, system-ui, sans-serif">${g.s}</svg>`;}
 
 /* ---------- pantalla ---------- */
+const EN_GLOS=[['Vatio (W)','Lo que consume un equipo en un instante.'],['kWh','Energía gastada: 1.000 W durante 1 hora.'],['Autonomía','Cuántos días aguantan las baterías sin sol ni red.'],['Controlador MPPT','El que carga las baterías con los paneles sin dañarlas.'],['Inversor','Convierte la energía de la batería en corriente de enchufe (120 V).'],['PoE','El cable de red lleva también la energía a la cámara o antena.'],['Bypass','Un camino para saltarse el inversor y seguir con la red mientras se repara.'],['ATS','Interruptor que cambia solo de una fuente a otra.'],['DPS','Protege contra rayos y picos de voltaje.'],['Diferencial','Corta la luz si hay una fuga que puede electrocutar.']];
 let enView='ed',enMas=false,enT=0;
+$('#enGlos').innerHTML=EN_GLOS.map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('');
 function enResumen(R){const k=(t,v,s)=>`<div class="kpi"><b>${v}</b><span>${t}</span>${s?`<span>${s}</span>`:''}</div>`;
   return k('Consumo por día',enN(R.Eall/1000,2)+' kWh',`${enN(R.Pall)} W conectados`)+(R.pv?k('Paneles',R.pv.n+' × '+R.c.panel.w+' W',`${enN(R.pv.area,1)} m² · incl. ${R.tilt}° al ${R.rumbo}`):'')+
     (R.bat?k('Banco de baterías',enN(R.bat.kWh,1)+' kWh',`${R.vbat} V · dura ${R.bat.horas>=48?enN(R.bat.horas/24,1)+' días':enN(R.bat.horas,1)+' h'} sin sol ni red`):'')+
     (R.inv?k('Inversor',enN(R.inv)+' W',R.integ?'híbrido':''):R.pv&&R.pv.reg?k('Controlador',(R.pv.nreg>1?R.pv.nreg+' × ':'')+R.pv.reg+' A','MPPT'):'');}
-const enAlertas=R=>R.al.map(a=>`<div class="enal ${a.lv}">${a.lv==='bad'?'⛔':a.lv==='warn'?'⚠️':'ℹ️'} <span>${esc(a.t)}</span></div>`).join('')||'<div class="enal ok">✅ <span>Sin avisos.</span></div>';
+const enAlertas=(R,btn)=>R.al.map((a,i)=>`<div class="enal ${a.lv}">${a.lv==='bad'?'⛔':a.lv==='warn'?'⚠️':'ℹ️'} <div><b>${esc(a.t)}</b>${a.s?`<div>Solución: ${esc(a.s)}</div>`:''}${btn&&a.fx&&canWrite()?`<button class="btn" type="button" data-fx="${i}">🔧 ${esc(a.fx.lab)}</button>`:''}</div></div>`).join('')||'<div class="enal ok">✅ <span>Sin problemas.</span></div>';
+
+/* arreglos de un clic: siempre se muestra qué cambia antes de aplicar */
+function enFix(st,f){
+  if(f.op==='critall')st.loads.forEach(l=>{l.crit=true;});
+  else if(f.op==='tipo'){const l=st.loads.find(x=>x.id===f.id);if(l)l.tipo=f.v;}
+  else st.cfg[f.op]=f.v;
+  return normEnergia(st);}
+function enFixDiff(f){
+  const foto=st=>{const R=enCalc(st),o={'Sistema':EN_SYS[R.sys],'Voltaje del banco':R.bat?R.vbat+' V':'—','Baterías':R.bat?`${R.bat.n} de ${R.bat.unidad}`:'—','Paneles':R.pv?`${R.pv.n} (${R.pv.np} rama(s) de ${R.pv.ns})`:'—','Controlador':R.pv&&R.pv.reg?`${R.pv.nreg} × ${R.pv.reg} A`:'—','Inversor':R.inv?enN(R.inv)+' W':'—','Entrada solar máxima':R.pv?R.pv.vmax+' V':'—','Días de autonomía':R.bat&&R.sys!=='respaldo'?enN(st.cfg.auton,2):'—'};
+    R.cab.forEach(k=>{o['Cable '+k.n]=k.nom;});st.loads.forEach(l=>{o[l.n+': alimentación']=EN_TIPO[l.tipo];o[l.n+': esencial']=l.crit?'sí':'no';});return o;};
+  const a=foto(S),b=foto(enFix(clone(S),f));
+  return [...new Set([...Object.keys(a),...Object.keys(b)])].filter(k=>a[k]!==b[k]).map(k=>`${k}: ${a[k]||'—'} → ${b[k]||'—'}`);}
+function enAsk(a){const L=enFixDiff(a.fx),ov=document.createElement('div');ov.className='modal';ov.style.zIndex=90;
+  ov.innerHTML=`<div class="card" role="dialog" aria-modal="true" style="max-width:520px;width:100%;max-height:85vh;overflow:auto;color:#0f172a"><div class="ctitle">SOLUCIÓN SUGERIDA</div><h3 style="margin:0 0 6px">${esc(a.fx.lab)}</h3><p style="margin:0 0 10px;color:#475569;font-size:14px">${esc(a.t)}</p><b style="font-size:13px">Esto es lo que va a cambiar:</b>${L.length?`<ul style="margin:6px 0 0;padding-left:20px;font-size:14px">${L.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'<p style="margin:6px 0 0;font-size:14px">Nada: ya está así.</p>'}<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:16px"><button class="btn pri" type="button" data-a="ok"${L.length?'':' disabled'}>Aceptar y aplicar</button><button class="btn" type="button" data-a="no">Cancelar</button></div></div>`;
+  const close=()=>{ov.remove();document.removeEventListener('keydown',kd);},kd=e=>{if(e.key==='Escape')close();};
+  ov.addEventListener('click',e=>{if(e.target===ov||e.target.dataset.a==='no')close();else if(e.target.dataset.a==='ok'){close();S=enFix(S,a.fx);commit();toast('Listo. Si no era lo que querías, usa Deshacer.');}});
+  document.addEventListener('keydown',kd);document.body.appendChild(ov);ov.querySelector('[data-a=no]').focus();}
+
+/* guía para quien no sabe: en qué va y qué sigue */
+function enPasos(R){
+  const c=R.c,graves=R.nbad+R.nwarn;
+  const p=[[R.L.length>0,'Di qué vas a alimentar','Agrega cada equipo y cuántos son. Si no está en la lista, usa «Otro equipo».'],
+    [R.L.length>0,'Revisa vatios y horas','Los valores son típicos. Los vatios vienen en la etiqueta del equipo o de su cargador; si solo dice voltios y amperios, multiplícalos.'],
+    [true,'Escoge de dónde toma la energía',`Ahora: ${EN_SYS[c.sys]}. Si hay luz en el sitio y quieres que no se apague nada, usa «Solar + red» o «Respaldo».`]];
+  if(R.conPv)p.push([c.hsp>0||c.lat!==null,'Ubica el sitio (opcional, mejora el cálculo)','Elige la zona. Con «Usar mi ubicación» (estando allá) salen la inclinación y el enlace al mapa solar.']);
+  p.push([R.L.length>0&&!graves,graves?`Resuelve ${graves} problema(s)`:'Sin problemas pendientes','Abajo, en «Problemas y soluciones». Los que tienen 🔧 los arregla la app.'],
+    [false,'Antes de comprar','Compara con las fichas técnicas de los equipos reales y copia los datos del panel en «Ajustes avanzados».'],
+    [false,'Entrega al instalador','Descarga el PDF en «Resumen y PDF». Debe instalarlo alguien con matrícula.']);
+  return '<ol class="enpasos">'+p.map(([ok,t,d])=>`<li class="${ok?'ok':''}"><b>${ok?'✅ ':''}${esc(t)}</b><span>${esc(d)}</span></li>`).join('')+'</ol>';}
+
+/* asistente: preguntas sencillas y la app arma el primer diseño */
+const EN_ASK=[['cam','Cámaras','Cámara IP PoE'],['ptz','Cámaras que giran (PTZ)','Cámara PTZ PoE'],['nvr','Grabador de cámaras (NVR/DVR)','NVR / DVR'],['rou','Router o módem','Router / módem'],['rad','Antenas de radioenlace','Radioenlace PoE'],['ref','Reflectores','Reflector LED 50 W'],['bom','Bombillos','Bombillo LED 9 W'],['nev','Neveras','Nevera'],['tv','Televisores','Televisor'],['pc','Computadores','Computador portátil'],['ven','Ventiladores','Ventilador'],['agua','Bombas de agua','Bomba de agua 1/2 HP'],['por','Motor de portón','Motor de portón']];
+function enAsistente(name,inst,o){
+  const st=blankEnergia(name,inst,''),c=st.cfg;
+  c.sys=o.red==='no'?'aislado':o.quiere==='ahorrar'?'inyeccion':o.sol==='no'?'respaldo':'hibrido';
+  c.ciudad=o.ciudad||c.ciudad;c.ext=o.donde==='fuera';
+  if(o.aguante){c.auton=Math.max(.1,o.aguante/24);c.hresp=o.aguante;}
+  if(o.dist>0){c.lac=Math.min(300,o.dist);}
+  EN_ASK.forEach(([k,,n])=>{const q=Math.round(o.q[k]||0);/* la distancia es la de lo que suele quedar lejos; lo demás está junto al gabinete */
+    if(q>0)st.loads.push(enLoad(n,q,{dist:['cam','ptz','rad','ref'].includes(k)&&o.dist>0?o.dist:2}));});
+  return normEnergia(st);}
+$('#enAsQ').innerHTML=EN_ASK.map(([k,t])=>`<label>${t}<input type="number" id="ea_${k}" min="0" max="200" value="0"></label>`).join('');
+$('#eaCiudad').innerHTML=EN_CIUDADES.map(([n])=>`<option>${esc(n)}</option>`).join('');
+const enAsLeer=()=>({red:$('#eaRed').value,quiere:$('#eaQuiere').value,sol:$('#eaSol').value,aguante:+$('#eaHoras').value||0,ciudad:$('#eaCiudad').value,donde:$('#eaDonde').value,dist:+$('#eaDist').value||0,q:Object.fromEntries(EN_ASK.map(([k])=>[k,+$('#ea_'+k).value||0]))});
+/* las preguntas que no aplican se esconden */
+function enAsVer(){const red=$('#eaRed').value==='si',ah=red&&$('#eaQuiere').value==='ahorrar';$('#eaQuiereL').hidden=!red;$('#eaSolL').hidden=!red||ah;$('#eaHorasL').hidden=ah;}
+['#eaRed','#eaQuiere'].forEach(q=>$(q).addEventListener('change',enAsVer));
 function enForm(){
   const c=S.cfg,R0=c.sys,bat=R0!=='inyeccion',pv=R0!=='respaldo',red=R0!=='aislado',ro=canWrite()?'':' disabled';
   const sel=(k,t,opts,v)=>`<label class="f">${t}<select id="en-${k}" data-c="${k}">${opts.map(([a,b])=>`<option value="${esc(a)}"${String(a)===String(v===undefined?c[k]:v)?' selected':''}>${esc(b)}</option>`).join('')}</select></label>`;
@@ -104,7 +153,9 @@ function enForm(){
       <div class="eng">${f('q','Cantidad')}${f('w','W c/u')}${f('h','Horas/día','max="24"')}<label class="f">Tipo<select id="en-${l.id}-tipo" data-l="tipo">${Object.entries(EN_TIPO).map(([a,b])=>`<option value="${a}"${l.tipo===a?' selected':''}>${b}</option>`).join('')}</select></label>
       ${l.tipo==='ac'?f('surge','Pico arranque ×','max="10"'):f('dist','Distancia m')}</div>
       ${ess?`<label class="ck"><input type="checkbox" id="en-${l.id}-crit" data-l="crit"${l.crit?' checked':''}> Esencial (sigue prendido sin luz)</label>`:''}</div>`;}).join('')||'<p class="hint">Aún no hay equipos. Elige uno arriba; si no está, usa «Otro equipo» y cambia el nombre y los vatios.</p>'}
-    <p class="hint">Los vatios y horas son típicos: cámbialos por los de la ficha o la etiqueta de tu equipo.</p>`;
+    <p class="hint">Los vatios y horas son típicos: cámbialos por los de la ficha o la etiqueta de tu equipo.</p>
+    <details id="enVA"><summary>¿La etiqueta no dice los vatios?</summary><div class="row"><label class="f">Voltios (V)<input type="number" id="enV" min="0" step="any"></label><label class="f">Amperios (A)<input type="number" id="enA" min="0" step="any"></label></div><p id="enVAr" style="margin:6px 0 0;font-size:14px">Escribe los dos y te digo los vatios.</p></details>`;
+  $('#enVA').oninput=()=>{const w=(+$('#enV').value||0)*(+$('#enA').value||0);$('#enVAr').textContent=w?`Son ${enN(w,1)} W (máximo de la etiqueta; el consumo real suele ser menor).`:'Escribe los dos y te digo los vatios.';};
   if(ro)$('#vEnergia').querySelectorAll('input,select,#enAdd,[data-del],#enGeo').forEach(e=>e.disabled=true);
   $('#enAdd').onclick=()=>{S.loads.push(enLoad($('#enAddSel').value));commit();};
   $('#enAddSel').value=enPick;$('#enAddSel').onchange=e=>{enPick=e.target.value;};
@@ -119,7 +170,9 @@ function enResultados(){
   $('#edSt').innerHTML=`<span>${s.kwh} kWh/día</span><span>${s.pv} kWp</span><span>${s.bat} kWh batería</span>${s.bad?`<span style="background:#fee2e2;border-color:#f87171;color:#991b1b">${s.bad} problema${s.bad>1?'s':''}</span>`:''}`;
   $('#enKpis').innerHTML=R.L.length?enResumen(R):'';
   $('#enDiag').innerHTML=enSvg(S,R);
-  $('#enAl').innerHTML=enAlertas(R);
+  $('#enAl').innerHTML=enAlertas(R,true);
+  $('#enAl').querySelectorAll('[data-fx]').forEach(b=>b.onclick=()=>enAsk(R.al[+b.dataset.fx]));
+  $('#enPasos').innerHTML=enPasos(R);
   $('#enGuia').innerHTML=R.L.length?'<ul>'+enGuia(R).map(t=>`<li>${esc(t)}</li>`).join('')+`</ul><p><b>Gabinete:</b> ${esc(R.gab)}</p>`:'—';
 }
 function enResRender(){
@@ -134,7 +187,7 @@ function enResRender(){
     card('CABLES',tab(['TRAMO','CORRIENTE','LARGO','CALIBRE','CAÍDA','PROTECCIÓN'],enFilasCables(R)))+
     (R.dc.length?card('SALIDAS DC',tab(['EQUIPO','VOLTAJE','A c/u','DISTANCIA','CABLE','FUSIBLE'],R.dc.map(x=>[x.l.n,x.V+' V',enN(x.I,2),x.l.dist+' m',x.txt,x.f?x.f+' A':'en el switch']))):'')+
     card('LISTA DE MATERIALES',tab(['DESCRIPCIÓN','CANT.'],enBom(R)))+
-    card('AVISOS',enAlertas(R));
+    card('PROBLEMAS Y SOLUCIONES',enAlertas(R));
 }
 function enMemoria(R){const c=R.c,o=[['Sistema',EN_SYS[c.sys]],['Consumo diario total',enN(R.Eall)+' Wh'],['Potencia conectada',enN(R.Pall)+' W']];
   if(R.conBat&&R.back.length)o.push(['Consumo respaldado (con pérdidas)',enN(R.dia)+' Wh/día'],[c.sys==='respaldo'?'Horas de respaldo':'Autonomía',c.sys==='respaldo'?enN(c.hresp,2)+' h':enN(c.auton,2)+' días']);
@@ -185,7 +238,7 @@ function enSheetPages(){
   {const bom=enBom(R);for(let i=0;i<bom.length;i+=30){pages.push(['Lista de materiales',h(118,'Lista de materiales')+tbTabla(64,132,[{h:'DESCRIPCIÓN',w:1300},{h:'CANT.',w:200}],bom.slice(i,i+30),{rh:26}).s]);}}
   if(R.dc.length)pages.push(['Salidas DC',h(118,'Salidas en corriente continua')+tbTabla(64,132,[{h:'EQUIPO',w:420},{h:'CANT.',w:90},{h:'VOLTAJE',w:110},{h:'DISTANCIA',w:130},{h:'CABLE',w:420},{h:'FUSIBLE',w:160}],R.dc.slice(0,30).map(x=>[x.l.n,x.l.q,x.V+' V',x.l.dist+' m',x.txt,x.f?x.f+' A':'en el switch']),{rh:26}).s]);
   {let t=texto(146,enGuia(R).concat('Gabinete: '+R.gab));let b=h(118,'Operación, transferencia y bypass')+t.s;
-    let y=t.y+24;t=texto(y+28,R.al.map(a=>a.t));b+=h(y,'Avisos de la revisión')+t.s;y=t.y+24;
+    let y=t.y+24;t=texto(y+28,R.al.map(a=>a.t+(a.s?' Solución: '+a.s:'')));b+=h(y,'Problemas y soluciones')+t.s;y=t.y+24;
     t=texto(y+28,['Instalar por un técnico o ingeniero con matrícula; verificar RETIE y NTC 2050 (art. 690 paneles, 706 baterías, 702 respaldo).','Conectar en este orden: batería → controlador/inversor → paneles. Desconectar al revés.','Medir polaridad y voltaje de cada rama de paneles antes de conectarla.','Prediseño: confirmar los datos de cada equipo en su ficha técnica antes de comprar.']);
     pages.push(['Operación y seguridad',b+h(y,'Antes de instalar')+t.s]);}
   return pages.map(([t,b],i)=>tbPageWrap(M,i+1,pages.length,t,b,t,'Alimentación'));}
