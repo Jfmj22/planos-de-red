@@ -78,3 +78,4 @@
 - Orden del tablero: aviso si un circuito queda a la izquierda de su diferencial o el general no es el primero; botón 'Ajustar orden' (tbOrdenar: general, protector, cada diferencial con sus circuitos a la derecha, por fase) y los circuitos nuevos se colocan junto a su diferencial (tbPlace).
 - Aviso de peine: por diferencial y por fase, si la corriente con demanda pasa de 63 A (peine estándar).
 - Celular: con la barra inferior, el panel de propiedades queda por encima de la barra (bottom = altura de la barra), el contenido tiene relleno inferior y los avisos salen arriba.
+- Panel: 'Protegido por: Automático' (tbCirRcd), ancho del aparato en módulos y mm; botones '⚡ Simulador' (editor) y 'Salir del simulador' (simulador); Resumen: vista previa del PDF con pestañas por hoja (tbPvDraw).

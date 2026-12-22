@@ -187,7 +187,7 @@
 <div class="tools">
 <div class="grp"><span>Protecciones</span><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" id="tbAddMain">+ General</button><button class="btn" type="button" id="tbAddRcd">+ Diferencial</button><button class="btn" type="button" id="tbAddSpd">+ Sobretensión</button></div></div>
 <div class="grp"><span>Circuito</span><div style="display:flex;gap:8px;flex-wrap:wrap"><select id="tbTipo" aria-label="Circuito tipo" style="background:var(--card);color:var(--ink);border-color:var(--line);width:auto"></select><button class="btn pri" type="button" id="tbAddMcb">+ Agregar</button></div></div>
-<div class="grp"><span>Tablero</span><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" id="tbRow">+ Riel</button><button class="btn" type="button" id="tbOrd" title="Ordena el tablero: general, protector, y cada diferencial con sus circuitos a la derecha">Ajustar orden</button><button class="btn" type="button" id="tbProj">Datos y cálculo</button><button class="btn" type="button" id="tbUndo">Deshacer</button><button class="btn" type="button" id="tbRedo">Rehacer</button></div></div>
+<div class="grp"><span>Tablero</span><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" id="tbRow">+ Riel</button><button class="btn org" type="button" id="tbToSim" title="Prende y apaga breakers y mira la corriente">⚡ Simulador</button><button class="btn" type="button" id="tbOrd" title="Ordena el tablero: general, protector, y cada diferencial con sus circuitos a la derecha">Ajustar orden</button><button class="btn" type="button" id="tbProj">Datos y cálculo</button><button class="btn" type="button" id="tbUndo">Deshacer</button><button class="btn" type="button" id="tbRedo">Rehacer</button></div></div>
 </div>
 <div class="tbsum" id="tbSum"></div>
 <p class="hint">Elige un equipo del catálogo (tócalo para agregarlo, o arrástralo al riel en el computador). Toca un aparato del tablero para editarlo y arrástralo para cambiarlo de lugar. Cada circuito se revisa solo: breaker, cable y caída de tensión.</p>
@@ -199,6 +199,7 @@
 
 <section id="vTabSim" hidden>
 <div class="tools">
+<div class="grp"><span>Modo</span><button class="btn org" type="button" id="tsExit">Salir del simulador</button></div>
 <div class="grp"><span>Red eléctrica</span><button class="btn" type="button" id="tsAcom" aria-pressed="true">Red con tensión</button></div>
 <div class="grp"><span>Cargas</span><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" id="tsAllOn">Prender todo</button><button class="btn" type="button" id="tsAllOff">Apagar todo</button></div></div>
 <div class="grp"><span>Simulación</span><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" id="tsRearm">Rearmar disparos</button><button class="btn" type="button" id="tsReset">Reiniciar</button></div></div>

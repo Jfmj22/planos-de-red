@@ -258,6 +258,7 @@ function tbDup(id){const d=tbDev(S,id);if(!d||d.k==='main')return;const c=clone(
   if(used+tbMods(c)<=r.mods)r.ids.splice(r.ids.indexOf(id)+1,0,c.id);else tbPlace(S,c);tbSel=c.id;tbPanelFor=null;commit();}
 $('#tbAddMain').onclick=()=>tbAdd('main');$('#tbAddRcd').onclick=()=>tbAdd('rcd');$('#tbAddSpd').onclick=()=>tbAdd('spd');
 $('#tbAddMcb').onclick=()=>tbAdd('mcb',TB_TIPOS.find(t=>t.id===$('#tbTipo').value));
+$('#tbToSim').onclick=()=>{location.hash='#p-'+curId+'-s';};
 $('#tbOrd').onclick=()=>{const c=tbOrdenar(S);tbPanelFor=null;commit();toast(c?'Orden ajustado: general, protector y cada diferencial con sus circuitos a la derecha.':'Ya estaba en orden.');};
 $('#tbRow').onclick=()=>{S.rows.push({id:uid(),mods:S.rows[S.rows.length-1].mods,ids:[]});commit();};
 $('#tbUndo').onclick=undo;$('#tbRedo').onclick=redo;
@@ -387,13 +388,13 @@ function tbRenderPanel(){
     tbPanel.querySelector('#tbClose').onclick=()=>{tbSel=null;tbRenderEd();tbRenderPanel();};tbRenderLive();return;}
   const d=tbDev(S,sel),rcds=S.devs.filter(x=>x.k==='rcd');
   const mv=`<div class="row" style="gap:6px"><button class="btn" type="button" data-mv="-1,0" aria-label="Mover a la izquierda">◀</button><button class="btn" type="button" data-mv="1,0" aria-label="Mover a la derecha">▶</button><button class="btn" type="button" data-mv="0,-1" aria-label="Subir de riel">▲</button><button class="btn" type="button" data-mv="0,1" aria-label="Bajar de riel">▼</button>${d.k!=='main'?'<button class="btn" type="button" id="tbDup">Duplicar</button>':''}<button class="btn danger" type="button" id="tbDel">Quitar</button></div>`;
-  o=`<h2>${esc(TB_COMP[d.k])} ${close}</h2><label class="f">Nombre<input type="text" data-f="name" maxlength="60" value="${esc(d.name)}"></label>`;
+  o=`<h2>${esc(TB_COMP[d.k])} ${close}</h2><p class="hint" style="margin:0 0 6px;font-size:12px">${tbMods(d)} módulo${tbMods(d)>1?'s':''} · ${tbMods(d)*18} mm de ancho en el riel</p><label class="f">Nombre<input type="text" data-f="name" maxlength="60" value="${esc(d.name)}"></label>`;
   if(d.k==='main'||d.k==='rcd')o+=`<div class="row"><label class="f" style="flex:1">Corriente (A)<select data-f="in" data-n="1">${tbSelOpts(tbOpt(d.k==='rcd'?[25,40,63,80,100,125]:tbCo(S.sup.norma)?TB_INCO:TB_IN.concat([125]),d.in),d.in)}</select></label>${d.k==='rcd'?`<label class="f" style="flex:1">Sensibilidad<select data-f="ma" data-n="1">${tbSelOpts(tbOpt(tbCo(S.sup.norma)?[5,10,30,100,300]:[10,30,100,300],d.ma),d.ma,v=>v+' mA')}</select></label><label class="f" style="flex:1">Tipo<select data-f="ty">${tbSelOpts(['AC','A','B'],d.ty)}</select></label>`:''}</div>`;
   if(d.k==='mcb'){
     const base=S.sup.v,vll=tbVll(base,S.sup);
     o+=`<div class="row"><label class="f" style="flex:1">Polos<select data-f="p" data-n="1" data-rb="1">${tbSelOpts((S.sup.legs||1)>2?[1,2,3]:[1,2],d.p,v=>v+'P')}</select></label><label class="f" style="flex:1">Corriente (A)<select data-f="in" data-n="1">${tbSelOpts(tbOpt(tbInList(S.sup.norma),d.in),d.in)}</select></label><label class="f" style="flex:1">Curva<select data-f="c">${tbSelOpts(['B','C','D'],d.c)}</select></label></div>
     <div class="row">${d.p===3?`<div class="f" style="flex:1">Tensión<div style="padding:10px 0">${vll} V entre fases (trifásico)</div></div>`:''}<label class="f" style="flex:1${d.p===3?';display:none':''}">Tensión<select data-f="v" data-n="1"><option value="0"${!d.v?' selected':''}>${base} V (fase–neutro)</option>${vll!==base?`<option value="${vll}"${d.v===vll?' selected':''}>${vll} V (entre fases)</option>`:''}</select></label>
-    <label class="f" style="flex:1">Protegido por<select data-f="up"><option value="">Solo el general</option>${rcds.map(r=>`<option value="${r.id}"${d.up===r.id?' selected':''}>${esc(r.name)} (${r.in} A${r.ll?' · 240 V':''})</option>`).join('')}</select></label></div>
+    <label class="f" style="flex:1">Protegido por<select data-f="up"><option value="auto">Automático (el programa elige)</option><option value="">Solo el general</option>${rcds.map(r=>`<option value="${r.id}"${d.up===r.id?' selected':''}>${esc(r.name)} (${r.in} A${r.ll?' · 240 V':''})</option>`).join('')}</select></label></div>
     ${tbFaseSel(d)}
     <div class="row"><label class="f" style="flex:1">Poder de corte<select data-f="ka" data-n="1">${tbSelOpts([3,4.5,6,10,15],d.ka,v=>String(v).replace('.',',')+' kA')}</select></label></div>
     <div class="row"><label class="f" style="flex:1;flex-direction:row;gap:6px;align-items:center" title="Baño, lavadero, exterior: se exige diferencial de 30 mA o menos"><input type="checkbox" data-f="hum"${d.hum?' checked':''}>Zona húmeda / exterior</label>${tbCo(S.sup.norma)?`<label class="f" style="flex:1;flex-direction:row;gap:6px;align-items:center" title="Funciona 3 horas o más: el breaker y el cable se calculan al 125 %"><input type="checkbox" data-f="cont"${d.cont?' checked':''}>Carga continua</label>`:''}</div>
@@ -407,6 +408,7 @@ function tbRenderPanel(){
   o+=`<div id="tbChk"></div><h3>Posición</h3>${mv}`;
   tbPanel.innerHTML=o;
   tbPanel.querySelectorAll('[data-f]').forEach(el=>{const ap=()=>{const f=el.dataset.f;d[f]=el.type==='checkbox'?el.checked:el.dataset.n?num(el.value,d[f]):el.value;
+      if(f==='up'&&d.up==='auto'&&d.k==='mcb'){const r=tbCirRcd(d);S.rows.forEach(q=>{q.ids=q.ids.filter(x=>x!==d.id);});tbPlace(S,d);toast('Quedó en el '+(r.name||'diferencial')+'.');}
       if(f==='up'&&d.k==='mcb'){const r=tbDev(S,d.up);if(r&&(S.sup.legs||1)>1&&(!r.ll||S.sup.legs>2))d.fa=r.fa;}
       if(f==='ll'||f==='up'||f==='tri')tbPanelFor=null;
       if(f==='tri'&&d.tri){d.ll=false;if(tbRowFits&&!tbRowFits(d))d.tri=false;}
