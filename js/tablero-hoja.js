@@ -13,9 +13,9 @@ function tbRotulo(M,pg,tot,asunto){const x=40,y=1060-96,W=1600,c=[x,x+300,x+820,
   const cell=(cx,cy,k,v)=>`<text x="${cx+10}" y="${cy+12}" font-size="8.5" font-weight="600" fill="#64748b">${k}</text><text x="${cx+10}" y="${cy+27}" font-size="12" font-weight="600" fill="#0f172a">${esc(tbCut(v,52))}</text>`;
   s+=cell(c[0],y,'CLIENTE',M.inst||'—')+cell(c[1],y,'OBRA / PROYECTO',M.proj||M.title)+cell(c[2],y,'RESPONSABLE TÉCNICO',M.elab||'—')+cell(c[0],y+34,'DIRECCIÓN',M.dir||'—')+cell(c[1],y+34,'ASUNTO',asunto)+cell(c[2],y+34,'FECHA · CÓDIGO',(M.fecha||'—')+' · '+M.code+' Rev. '+M.rev);
   s+=`<text x="${x+W-55}" y="${y+22}" text-anchor="middle" font-size="8.5" font-weight="600" fill="#64748b">HOJA</text><text x="${x+W-55}" y="${y+48}" text-anchor="middle" font-size="16" font-weight="700" fill="#0f172a">${pg}/${tot}</text>`;return s;}
-function tbPageWrap(M,n,tot,title,body,asunto){return {w:1680,h:1060,s:`<svg xmlns="http://www.w3.org/2000/svg" width="1680" height="1060" viewBox="0 0 1680 1060" font-family="${TBF}"><rect width="1680" height="1060" fill="#fff"/>
+function tbPageWrap(M,n,tot,title,body,asunto,mod){return {w:1680,h:1060,s:`<svg xmlns="http://www.w3.org/2000/svg" width="1680" height="1060" viewBox="0 0 1680 1060" font-family="${TBF}"><rect width="1680" height="1060" fill="#fff"/>
   <rect x="40" y="30" width="1600" height="1000" fill="none" stroke="#0f172a" stroke-width="1.5"/>
-  <text x="64" y="68" font-size="12" font-weight="700" fill="#0f172a">${n}. ${esc(title)}</text><text x="1616" y="68" text-anchor="end" font-size="12" font-weight="700" fill="#2563eb">Planos de red · Tablero</text><line x1="64" y1="78" x2="1616" y2="78" stroke="#0f172a"/>
+  <text x="64" y="68" font-size="12" font-weight="700" fill="#0f172a">${n}. ${esc(title)}</text><text x="1616" y="68" text-anchor="end" font-size="12" font-weight="700" fill="#2563eb">Planos de red · ${mod||'Tablero'}</text><line x1="64" y1="78" x2="1616" y2="78" stroke="#0f172a"/>
   ${body}${tbRotulo(M,n,tot,asunto||title)}</svg>`};}
 /* esquema unifilar con símbolos IEC 60617: medidor, general, diferenciales, termomagnéticos, cargas, tierra, y cuadro alineado debajo */
 const tbPE=mm=>mm<=16?mm:mm<=35?16:mm/2;

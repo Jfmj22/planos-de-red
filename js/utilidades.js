@@ -59,6 +59,7 @@ function defaults0(){
 function norm(d){
   if(d&&d.kind==='rack')return normRack(d);
   if(d&&d.kind==='tablero')return normTablero(d);
+  if(d&&d.kind==='energia')return normEnergia(d);
   return normPlano(d);
 }
 function normPlano(d){

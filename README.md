@@ -24,6 +24,13 @@ App publicada en Claude: https://claude.ai/artifact/Q9Xh5JsoqmdSqtPkRTcmXo
    - Importa un tablero existente desde PDF, foto o texto (con vista previa) y exporta DXF y CSV.
    - Resumen: cuadro de cargas, memoria de cálculo, demanda NTC 2050, lista de materiales con precios, vista previa del PDF por hojas y PDF de 7 hojas (más una opcional con las pruebas del simulador).
 
+4. **Alimentación / solar**: diseño de sistemas con paneles, baterías, inversor y red (cámaras en un punto remoto, iluminación, casa, respaldo de rack o lo que se agregue).
+   - Modos: solo solar, solar + red (híbrido), respaldo sin paneles y solar conectado a la red sin baterías.
+   - Calcula consumo diario, banco de baterías, paneles (serie/paralelo), controlador MPPT o inversor, cables DC/AC, fusibles y protecciones, salidas DC/PoE según distancia y tipo de gabinete.
+   - Bypass y transferencia (interna del inversor, conmutador manual 1-0-2 o ATS), cargas esenciales y no esenciales, y explicación de cómo opera.
+   - Latitud y longitud opcionales (inclinación, orientación y enlace al mapa solar); horas de sol por zona de Colombia o dato propio.
+   - Diagrama de principio, lista de materiales y PDF/PNG.
+
 ## Cómo funciona
 
 - Sin compilación: `index.html` carga `estilos.css` y los archivos de `js/` en orden.
@@ -50,6 +57,8 @@ App publicada en Claude: https://claude.ai/artifact/Q9Xh5JsoqmdSqtPkRTcmXo
   - `tablero.js`: datos, dibujo del frente y editor del tablero.
   - `tablero-sim.js`: simulador y resumen.
   - `tablero-hoja.js`: hojas del PDF/PNG.
+  - `energia-calculo.js`: catálogo de cargas y cálculo solar, baterías y cables (sin pantalla).
+  - `energia.js`: datos, editor, diagrama y hojas de alimentación / solar.
   - `voz.js`: instrucciones por voz o texto.
   - `arranque.js`: arranque y conexión con Claude (base de datos, usuario, dictado, descargas).
 - Todos los archivos comparten las mismas variables globales, así que el orden de los `<script>` importa.

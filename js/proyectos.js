@@ -4,10 +4,11 @@ let curId=null,myId=null,myName='',UZ=null,migrTried=false,lastKey=null;
 const store={mode:'local',ready:false,items:new Map(),db:null};
 const itemJson=d=>typeof d.json==='string'?d.json:(d.state&&typeof d.state==='object'?JSON.stringify(d.state):null);
 function itemState(it){try{return norm(JSON.parse(it.json));}catch(e){return null;}}
+const kindP=st=>['rack','tablero','energia'].includes(st.kind)?st.kind:'plano';
 function summary(st){
-  return {kind:st.kind==='rack'||st.kind==='tablero'?st.kind:'plano',name:(st.meta.proj||st.meta.title||'Proyecto').slice(0,120),inst:(st.meta.inst||'').slice(0,140),code:(st.meta.code||'').slice(0,40),rev:(st.meta.rev||'').slice(0,20),
+  return {kind:kindP(st),name:(st.meta.proj||st.meta.title||'Proyecto').slice(0,120),inst:(st.meta.inst||'').slice(0,140),code:(st.meta.code||'').slice(0,40),rev:(st.meta.rev||'').slice(0,20),
     stats:statsOf(st)};}
-function statsOf(st){if(st.kind==='rack')return rkStats(st);if(st.kind==='tablero')return tbStats(st);const tt=id=>st.types.find(x=>x.id===id)||{};const rk=st.devs.filter(d=>tt(d.t).shape==='rack');
+function statsOf(st){if(st.kind==='rack')return rkStats(st);if(st.kind==='tablero')return tbStats(st);if(st.kind==='energia')return enStats(st);const tt=id=>st.types.find(x=>x.id===id)||{};const rk=st.devs.filter(d=>tt(d.t).shape==='rack');
   return {devs:st.devs.length-rk.length+rk.reduce((a,r)=>a+(Array.isArray(r.items)?r.items.length:0),0),aps:st.devs.filter(d=>tt(d.t).cov).length,racks:rk.length,cables:st.cables.length,rooms:st.rooms.filter(r=>r.kind==='room').length,floors:st.floors};}
 function localSave(){try{localStorage.setItem(LSP,JSON.stringify(Object.fromEntries(store.items)));}catch(e){}}
 function localLoad(){
@@ -28,6 +29,7 @@ function openProject(id){
   if(curId&&hist[hi]!==lastJ){clearTimeout(saveT);flush();}
   curId=id;S=st;lastJ=it.json;hist=[JSON.stringify(S)];hi=0;sel=null;selPt=null;projOpen=false;draft=null;drag=null;vF='all';f3='all';rsel=null;rA=null;rMsg=null;bgEdit=false;bgM='';
   if(S.kind==='rack'){rSetTool('sel');renderAll();return true;}
+  if(S.kind==='energia'){enView='ed';renderAll();return true;}
   if(S.kind==='tablero'){tbReset();tbView='ed';tbSim=false;renderAll();return true;}
   aF=Math.min(Math.max(aF,1),S.floors);setTool('sel');renderAll();return true;
 }
@@ -58,7 +60,8 @@ async function migrate(){try{const g=await store.db.doc('plano/main').get();if(!
 /* ---------- inicio ---------- */
 const thumbs=new Map();
 function thumbSVG(it){if(thumbs.has(it.json))return thumbs.get(it.json);const st=itemState(it);let out='';
-  if(st&&st.kind==='tablero'){out=tbThumbSafe(st);}
+  if(st&&st.kind==='energia'){out=enThumb(st);}
+  else if(st&&st.kind==='tablero'){out=tbThumbSafe(st);}
   else if(st&&st.kind==='rack'){if(st.devs.length){const bb=rkBBox(st),m=24;out=`<svg viewBox="${bb.x-m} ${bb.y-m} ${bb.w+m*2} ${bb.h+m*2}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Vista previa del conexionado" font-family="Inter, system-ui, sans-serif">${rkBody(st,true,null,null)}</svg>`;}}
   else if(st){const prev=S;S=st;try{if(S.rooms.length||S.devs.length){const bb=bbox(),m=24;out=`<svg viewBox="${bb.x-m} ${bb.y-m} ${bb.w+m*2} ${bb.h+m*2}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Vista previa del plano" font-family="Inter, system-ui, sans-serif">${planBody(true)}</svg>`;}}finally{S=prev;}}
   if(!out)out=`<svg viewBox="0 0 160 100" role="img" aria-label="Plano vacío"><rect x="20" y="16" width="120" height="68" rx="6" fill="none" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="6 5"/><text x="80" y="55" text-anchor="middle" font-size="10" fill="#94a3b8" font-family="Inter, system-ui, sans-serif">Plano vacío</text></svg>`;
@@ -68,7 +71,7 @@ const canWrite=()=>!(store.mode==='db'&&readOnly);
 function renderHome(){
   $('#hello').textContent=myName?`Bienvenido, ${myName.split(/\s+/)[0]}`:'Bienvenido';
   $('#newP').hidden=!canWrite();
-  const all=[...store.items.entries()].map(([id,it])=>{const st=itemState(it);return {id,...it,kind:st&&(st.kind==='rack'||st.kind==='tablero')?st.kind:'plano',stats:st?statsOf(st):(it.stats||{devs:0,aps:0,racks:0,cables:0,floors:1})};});
+  const all=[...store.items.entries()].map(([id,it])=>{const st=itemState(it);return {id,...it,kind:st?kindP(st):'plano',stats:st?statsOf(st):(it.stats||{devs:0,aps:0,racks:0,cables:0,floors:1})};});
   const last=all.slice().sort((a,b)=>(b.updated||0)-(a.updated||0))[0];
   $('#kpis').innerHTML=`<div class="kpi"><b>${all.length}</b><span>${all.length===1?'Proyecto':'Proyectos'}</span></div>`+
     (last?`<a class="kpi kl" href="#p-${esc(last.id)}"><span>Último editado</span><strong>${esc(last.name)}</strong><span>${esc(ago(last.updated))}</span></a>`:'');
@@ -81,7 +84,8 @@ function renderHome(){
   for(const p of list){const href='#p-'+p.id,st=p.stats;
     o+=`<article class="pcard"><a class="thumb" href="${href}" aria-label="Abrir ${esc(p.name)}">${thumbSVG(p)}</a><div class="pbody">
       <h3><a href="${href}">${esc(p.name)}</a></h3>${p.inst?`<p class="pinst">${esc(p.inst)}</p>`:''}
-      ${p.kind==='tablero'?`<div class="chips"><span class="kind tablero">Tablero eléctrico</span>${p.code?`<span>${esc(p.code)}${p.rev?' · Rev. '+esc(p.rev):''}</span>`:''}${st.bad?`<span style="background:#fee2e2;border-color:#f87171;color:#991b1b">${st.bad} problema${st.bad>1?'s':''}</span>`:''}</div>
+      ${p.kind==='energia'?`<div class="chips"><span class="kind energia">Alimentación / solar</span>${p.code?`<span>${esc(p.code)}${p.rev?' · Rev. '+esc(p.rev):''}</span>`:''}${st.bad?`<span style="background:#fee2e2;border-color:#f87171;color:#991b1b">${st.bad} problema${st.bad>1?'s':''}</span>`:''}</div>
+      <div class="pst"><div style="--c:#dc2626"><b>${st.kwh}</b><span>kWh/día</span></div><div style="--c:#f59e0b"><b>${st.pv}</b><span>kWp</span></div><div style="--c:#16a34a"><b>${st.bat}</b><span>kWh bat.</span></div><div style="--c:#2563eb"><b>${st.inv}</b><span>kW inv.</span></div></div>`:p.kind==='tablero'?`<div class="chips"><span class="kind tablero">Tablero eléctrico</span>${p.code?`<span>${esc(p.code)}${p.rev?' · Rev. '+esc(p.rev):''}</span>`:''}${st.bad?`<span style="background:#fee2e2;border-color:#f87171;color:#991b1b">${st.bad} problema${st.bad>1?'s':''}</span>`:''}</div>
       <div class="pst"><div style="--c:#f59e0b"><b>${st.circ}</b><span>Circuitos</span></div><div style="--c:#dc2626"><b>${st.kw}</b><span>kW</span></div><div style="--c:#2563eb"><b>${st.main}</b><span>General</span></div><div style="--c:#64748b"><b>${st.alerts}</b><span>Avisos</span></div></div>`:p.kind==='rack'?`<div class="chips"><span class="kind rack">Conexionado de rack</span>${p.code?`<span>${esc(p.code)}${p.rev?' · Rev. '+esc(p.rev):''}</span>`:''}${st.alerts?`<span style="background:#fee2e2;border-color:#f87171;color:#991b1b">${st.alerts} alerta${st.alerts>1?'s':''}</span>`:''}</div>
       <div class="pst"><div style="--c:#0F6E56"><b>${st.devs}</b><span>Equipos</span></div><div style="--c:#BA7517"><b>${st.used}/${st.tot}</b><span>Puertos</span></div><div style="--c:#1D9E75"><b>${st.links}</b><span>Patch cords</span></div><div style="--c:#64748b"><b>${st.points}</b><span>Puntos</span></div></div>`
       :`<div class="chips"><span class="kind plano">Plano de red</span>${p.code?`<span>${esc(p.code)}${p.rev?' · Rev. '+esc(p.rev):''}</span>`:''}<span>${st.floors} piso${st.floors==1?'':'s'}</span><span>${st.racks} rack${st.racks==1?'':'s'}</span></div>
@@ -100,8 +104,8 @@ $('#pgrid').addEventListener('click',async e=>{
   if(del){if(!del.dataset.ok){del.dataset.ok='1';del.textContent='¿Eliminar? Clic otra vez';setTimeout(()=>{if(del.isConnected){delete del.dataset.ok;del.textContent='Eliminar';}},4000);return;}
     const id=del.dataset.del,it0=store.items.get(id),bref=it0&&((itemState(it0)||{}).bg||{}).ref;try{await storeRemove(id);if(bref)bgGc(bref);if(curId===id)curId=null;renderHome();status('Proyecto eliminado');}catch(er){status('No se pudo eliminar el proyecto');}}
 });
-function fillTpl(){const k=$('#nfKind').value,same=[...store.items.entries()].filter(([,it])=>{const s=itemState(it);return s&&(s.kind==='rack'||s.kind==='tablero'?s.kind:'plano')===k;});
-  $('#nfTpl').innerHTML=(k==='tablero'?'<option value="__asis">Asistente: lo armo con mis salidas (recomendado)</option><option value="__csv">Tablero existente: pego o subo mi lista de circuitos</option><option value="__ej">Ejemplo: departamento con 9 circuitos</option><option value="">Tablero en blanco (general y diferencial)</option>':k==='rack'?'<option value="__ej">Ejemplo: MikroTik + switches + patch panel</option><option value="">Rack en blanco (solo el router)</option>':'<option value="__ej">Ejemplo: colegio con 2 pisos, racks y access points</option><option value="">Plano en blanco</option>')+same.map(([id,it])=>`<option value="${esc(id)}">Copia de: ${esc(it.name||'Proyecto')}</option>`).join('');}
+function fillTpl(){const k=$('#nfKind').value,same=[...store.items.entries()].filter(([,it])=>{const s=itemState(it);return s&&kindP(s)===k;});
+  $('#nfTpl').innerHTML=(k==='energia'?Object.entries(EN_PLANTILLAS).map(([v,t])=>`<option value="${v?'__en_'+v:''}">${t}</option>`).join(''):k==='tablero'?'<option value="__asis">Asistente: lo armo con mis salidas (recomendado)</option><option value="__csv">Tablero existente: pego o subo mi lista de circuitos</option><option value="__ej">Ejemplo: departamento con 9 circuitos</option><option value="">Tablero en blanco (general y diferencial)</option>':k==='rack'?'<option value="__ej">Ejemplo: MikroTik + switches + patch panel</option><option value="">Rack en blanco (solo el router)</option>':'<option value="__ej">Ejemplo: colegio con 2 pisos, racks y access points</option><option value="">Plano en blanco</option>')+same.map(([id,it])=>`<option value="${esc(id)}">Copia de: ${esc(it.name||'Proyecto')}</option>`).join('');}
 function openNew(){
   $('#nfName').value='';$('#nfInst').value='';$('#nfMsg').textContent='';fillTpl();asShow();
   $('#modal').hidden=false;$('#nfName').focus();
@@ -116,7 +120,8 @@ $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')$('#modal').hi
 $('#mForm').addEventListener('submit',async e=>{e.preventDefault();
   const name=$('#nfName').value.trim(),inst=$('#nfInst').value.trim(),tpl=$('#nfTpl').value;if(!name){$('#nfName').focus();return;}
   const kind=$('#nfKind').value;let st;
-  if(tpl==='__asis'&&kind==='tablero'){const g=k=>+$('#as_'+k).value||0;st=tbAsistente(name,inst,{norma:$('#asNorma').value,sis:$('#asSis').value,area:+$('#as_area').value||0,luz:g('luz'),tom:g('tom'),coc:g('coc'),hum:g('hum'),lav:g('lav'),duc:g('duc'),hor:g('hor'),aac:g('aac'),veh:g('veh'),bom:g('bom'),res:g('res'),nev:g('nev')});}
+  if(kind==='energia'&&(!tpl||tpl.startsWith('__en_')))st=blankEnergia(name,inst,tpl.slice(5));
+  else if(tpl==='__asis'&&kind==='tablero'){const g=k=>+$('#as_'+k).value||0;st=tbAsistente(name,inst,{norma:$('#asNorma').value,sis:$('#asSis').value,area:+$('#as_area').value||0,luz:g('luz'),tom:g('tom'),coc:g('coc'),hum:g('hum'),lav:g('lav'),duc:g('duc'),hor:g('hor'),aac:g('aac'),veh:g('veh'),bom:g('bom'),res:g('res'),nev:g('nev')});}
   else if(tpl==='__csv'&&kind==='tablero'){if(!csDat){$('#nfMsg').textContent='Leyendo…';const ok=await csLeer();$('#nfMsg').textContent=ok?'Revisa la vista previa y pulsa de nuevo "Crear proyecto".':'';return;}
     const its=csDat.items.filter(x=>!x.off);if(!its.length){$('#nfMsg').textContent='Marca al menos un circuito.';return;}
     const R0=tbArmar(name,inst,{items:its,groups:csDat.groups,main:csDat.main,bad:[]},{norma:$('#csNorma').value,sis:$('#csSis').value,main:+$('#csMain').value||0,isc:+$('#csIsc').value||0});st=R0.st;if(R0.bad.length)toast(R0.bad[0]);csDat=null;csRender();}
@@ -131,7 +136,7 @@ $('#mForm').addEventListener('submit',async e=>{e.preventDefault();
 
 /* ---------- rutas ---------- */
 function show(home){$('#vHome').hidden=!home;$('#edBar').hidden=home;}
-function hideEditors(){['#v2d','#v3d','#vRack','#vRackU','#vTab','#vTabRes'].forEach(q=>$(q).hidden=true);}
+function hideEditors(){['#v2d','#v3d','#vRack','#vRackU','#vTab','#vTabRes','#vEnergia','#vEnergiaRes'].forEach(q=>$(q).hidden=true);}
 function route(fromIndex){
   const h=location.hash.slice(1),m=h.match(/^p-([a-z0-9]+)(-3d|-u|-s|-r)?$/);
   const key=h+'|'+store.ready;
@@ -142,6 +147,10 @@ function route(fromIndex){
   if(!openProject(m[1])){show(true);hideEditors();renderHome();status('No se encontró ese proyecto; puede que lo hayan eliminado.');return;}
   commit();show(false);
   $('#tab4').hidden=S.kind!=='tablero';
+  if(S.kind==='energia'){hideEditors();if(R3)R3.run=false;enView=m[2]==='-r'?'res':'ed';
+    $('#tab2').textContent='Diseño';$('#tab2').href='#p-'+curId;$('#tab3').textContent='Resumen y PDF';$('#tab3').href='#p-'+curId+'-r';
+    $('#tab2').setAttribute('aria-current',enView==='ed'?'page':'false');$('#tab3').setAttribute('aria-current',enView==='res'?'page':'false');
+    enRenderAll();return;}
   if(S.kind==='tablero'){hideEditors();if(R3)R3.run=false;tbView=m[2]==='-r'?'res':'ed';tbSim=m[2]==='-s';
     [['#tab2','Tablero',''],['#tab3','Simulador','-s'],['#tab4','Resumen y PDF','-r']].forEach(([q,t,sf])=>{$(q).textContent=t;$(q).href='#p-'+curId+sf;$(q).setAttribute('aria-current',(tbView==='ed'&&!tbSim&&!sf||tbSim&&sf==='-s'||tbView==='res'&&sf==='-r')?'page':'false');});
     $('#vTab').hidden=tbView!=='ed';$('#vTabRes').hidden=tbView!=='res';tbRenderAll();return;}

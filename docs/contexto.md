@@ -7,7 +7,7 @@
 - Para probar en local: servidor `python -m http.server` (config "planos-de-red" en `GitHub/.claude/launch.json`, puerto 8765). Repositorio: https://github.com/Jfmj22/planos-de-red (privado). Se guarda en la base de datos del artifact: colección `proyectos/{id}`, con `json` (texto) o `state` (objeto).
 - Escrita en español. Lienzos SVG; vista 3D con three.js r128; PDF con jsPDF.
 
-## Dos tipos de proyecto
+## Tipos de proyecto (plano y rack; tablero y alimentación más abajo)
 1. **Plano de red**: editor 2D con espacios, equipos, cables, textos y pisos. Tiene vista 3D, ruta automática de cables, quiebres en los cables y bajantes entre pisos.
 2. **Conexionado de rack**: equipos con puertos y patch cords entre puertos.
    - Organización: filas (agregar en una fila, crear fila entre filas, mover de fila), "Ordenar ahora" respetando las filas, acomodo automático por niveles.
@@ -89,3 +89,12 @@
 - Pruebas: no hay suite en el repo; se usó Playwright (chromium preinstalado) con scripts temporales. No se probó la descarga real del PDF (jsPDF), ni OCR/pdf.js (CDN bloqueado), ni un celular físico.
 - CLAUDE.md en la raíz: reglas del proyecto para nuevas sesiones (mantener docs al día, subir sw.js, política de push a main).
 - Simulador sobre el mismo tablero: ya no hay vista aparte. `tbSim` (ruta #p-ID-s) agrega la clase `simon` a #vTab; el mismo SVG #tbSvg se dibuja con tbFront+estado (tsRender) y los clics en breakers prenden/apagan. Elementos del editor llevan .tbed y los del simulador .tbsm (se alternan por CSS). sw v18.
+
+## Alimentación / solar (cuarto tipo de proyecto, 22 dic 2026)
+- Archivos: `js/energia-calculo.js` (`enCalc`, `enBom`, `enGuia`) y `js/energia.js` (`blankEnergia`, `normEnergia`, `enDiagrama`, `enForm`, `enSheetPages`). `S.kind==='energia'`; datos en `S.cfg` y `S.loads`. Rutas `#p-id` (Diseño) y `#p-id-r` (Resumen y PDF). sw v19.
+- Criterios: inversor 90 %, DC 95 %, DoD litio 80 % / plomo 50 %, paneles con rendimiento 0,75 (0,8 sin baterías), inversor ≥ 1,25 × carga simultánea, Isc × 1,56 para protecciones solares, caída máx. PV 2 %, batería 1 %, DC 3 %, AC 2 %.
+- En híbrido y respaldo solo las cargas «esenciales» pasan por la batería y los paneles se dimensionan para ellas.
+- Las horas de sol por zona son aproximadas (promedio anual, no el peor mes). La latitud solo define inclinación y orientación; no calcula las horas de sol.
+- Es un prediseño: no reemplaza al profesional ni las fichas técnicas (RETIE, NTC 2050 art. 690/706/702, CREG 174 de 2021 para conectarse a la red).
+- No probado: descarga real del PDF (jsPDF bloqueado en pruebas), geolocalización, enlace al mapa solar, celular físico.
+- Ideas no hechas: precios y presupuesto, dibujo del frente del gabinete, crear el tablero eléctrico de salidas desde estas cargas, sistemas AC trifásicos, avisos con botón 🔧.

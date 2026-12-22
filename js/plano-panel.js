@@ -210,6 +210,7 @@ function renderSheet(){
 function renderAll(){
   if(S.kind==='rack'){rRenderAll();return;}
   if(S.kind==='tablero'){tbRenderAll();return;}
+  if(S.kind==='energia'){enRenderAll();return;}
   renderFloorUI();renderSelects();render2D();renderSheet();
   {const bx=$('#bgBox');if(bx&&!bx.contains(document.activeElement))bgPanel();}
   const want=sel&&find(sel)[0]?sel:(projOpen?'__proj':null);
@@ -254,7 +255,7 @@ function sheetSVG(){
   return {w:W,h:H,s:out};
 }
 /* hojas que se exportan: el rack agrega hojas con los puertos por equipo y las reparaciones pendientes */
-function sheetPages(){return S.kind==='tablero'?tbSheetPages():S.kind==='rack'?[rackSheetSVG(),...rackPortPages(S)]:[sheetSVG()];}
+function sheetPages(){return S.kind==='energia'?enSheetPages():S.kind==='tablero'?tbSheetPages():S.kind==='rack'?[rackSheetSVG(),...rackPortPages(S)]:[sheetSVG()];}
 /* PNG: si hay varias hojas van una debajo de otra en la misma imagen */
 async function sheetCanvas(sc){const pages=sheetPages();if(pages.length===1)return svgCanvas(pages[0],sc);
   const W=pages[0].w,H=pages.reduce((a,e)=>a+e.h,0);sc=Math.min(sc,30000/H);const cs=await Promise.all(pages.map(e=>svgCanvas(e,sc)));
