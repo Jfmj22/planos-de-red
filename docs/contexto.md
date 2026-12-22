@@ -103,3 +103,7 @@
 - `enAsistente` (preguntas en `#nfEn`), `enPasos` (guía), `EN_GLOS`, calculadora V × A.
 - Cada aviso de `enCalc` es `{lv,t,s,fx:{op,v,lab,id}}`; `enAsk`/`enFixDiff` confirman y `enFix` aplica (`op` = campo de `cfg`, `tipo` o `critall`).
 - No hay preguntas libres a una IA dentro de la app; la guía es por reglas.
+
+### Alimentación: vista del tablero (sw v21)
+- `js/energia-frente.js` (`enFrente(st,R)`), se carga antes de `energia.js`. Selector «Vista del tablero / Diagrama» (`#enVistas`); también es la hoja 1 del PDF.
+- Es esquemática: sin escala, sin neutro ni todos los negativos, máx. 4 ramas y 8 baterías en serie dibujadas. No se arrastran ni se agregan aparatos a mano y no hay simulador (eso solo existe en el tablero eléctrico).

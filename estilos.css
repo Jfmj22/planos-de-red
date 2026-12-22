@@ -341,3 +341,4 @@ body:has(#edBar:not([hidden])) .toast{bottom:auto;top:12px;z-index:60}}
 .englos summary,#enVA summary{cursor:pointer;font-weight:600;font-size:14px;min-height:44px;display:flex;align-items:center}
 .englos dl{margin:0;font-size:13px}.englos dt{font-weight:700}.englos dd{margin:0 0 8px;color:#475569}
 #nfEn [hidden]{display:none!important}
+#enVistas{background:#fff;border-color:#cbd5e1}#enVistas button{color:#0f172a}#enVistas button[aria-pressed=true]{background:#0f172a;color:#fff}

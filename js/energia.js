@@ -68,6 +68,8 @@ function enThumb(st){const g=enDiagrama(st,enCalc(st));return `<svg viewBox="0 0
 
 /* ---------- pantalla ---------- */
 const EN_GLOS=[['Vatio (W)','Lo que consume un equipo en un instante.'],['kWh','Energía gastada: 1.000 W durante 1 hora.'],['Autonomía','Cuántos días aguantan las baterías sin sol ni red.'],['Controlador MPPT','El que carga las baterías con los paneles sin dañarlas.'],['Inversor','Convierte la energía de la batería en corriente de enchufe (120 V).'],['PoE','El cable de red lleva también la energía a la cámara o antena.'],['Bypass','Un camino para saltarse el inversor y seguir con la red mientras se repara.'],['ATS','Interruptor que cambia solo de una fuente a otra.'],['DPS','Protege contra rayos y picos de voltaje.'],['Diferencial','Corta la luz si hay una fuga que puede electrocutar.']];
+let enVista='tab';
+$('#enVistas').onclick=e=>{const b=e.target.closest('[data-v]');if(b){enVista=b.dataset.v;enResultados();}};
 let enView='ed',enMas=false,enT=0;
 $('#enGlos').innerHTML=EN_GLOS.map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('');
 function enResumen(R){const k=(t,v,s)=>`<div class="kpi"><b>${v}</b><span>${t}</span>${s?`<span>${s}</span>`:''}</div>`;
@@ -169,7 +171,11 @@ function enResultados(){
   $('#edName').textContent=S.meta.proj||S.meta.title;
   $('#edSt').innerHTML=`<span>${s.kwh} kWh/día</span><span>${s.pv} kWp</span><span>${s.bat} kWh batería</span>${s.bad?`<span style="background:#fee2e2;border-color:#f87171;color:#991b1b">${s.bad} problema${s.bad>1?'s':''}</span>`:''}`;
   $('#enKpis').innerHTML=R.L.length?enResumen(R):'';
-  $('#enDiag').innerHTML=enSvg(S,R);
+  {const fr=enVista==='tab',g=fr?enFrente(S,R):null;
+    $('#enDiag').innerHTML=fr?`<svg viewBox="0 0 ${g.w} ${g.h}" width="100%" style="min-width:760px;display:block" role="img" aria-label="Vista de frente del tablero" font-family="Inter, system-ui, sans-serif">${g.s}</svg>`:enSvg(S,R);
+    document.querySelectorAll('#enVistas button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===enVista));
+    $('#enInfo').textContent=fr&&R.L.length?'Toca un aparato para saber para qué sirve.':'';
+    if(fr)$('#enDiag').querySelectorAll('.enit').forEach(el=>{const d=g.items[+el.dataset.i],ver=()=>{$('#enInfo').textContent=`${d.t} ${d.k==='bat'?'':d.l.join(' ')}: ${d.i}`;};el.onclick=ver;el.onkeydown=e=>{if(e.key==='Enter')ver();};});}
   $('#enAl').innerHTML=enAlertas(R,true);
   $('#enAl').querySelectorAll('[data-fx]').forEach(b=>b.onclick=()=>enAsk(R.al[+b.dataset.fx]));
   $('#enPasos').innerHTML=enPasos(R);
@@ -229,6 +235,7 @@ function enSheetPages(){
   const h=(y,t)=>`<text x="64" y="${y}" font-size="17" font-weight="700" fill="#0f172a">${esc(t)}</text>`;
   const corta=(t,n)=>{const o=[];let l='';t.split(' ').forEach(w=>{if((l+' '+w).length>n&&l){o.push(l);l=w;}else l=l?l+' '+w:w;});o.push(l);return o;};
   const texto=(y,items,n)=>{let s='';items.forEach(t=>corta(t,n||190).forEach((l,i)=>{if(y<935)s+=`<text x="${i?92:80}" y="${y}" font-size="12.5" fill="#0f172a">${i?'':'•  '}${esc(l)}</text>`;y+=19;}));return {s,y};};
+  {const t=enFrente(S,R),sc=Math.min(1.45,1552/t.w,840/t.h);pages.push(['Vista del tablero',`<g transform="translate(${64+(1552-t.w*sc)/2} 90) scale(${sc})">${t.s}</g>`]);}
   {const sc=Math.min(1.45,1552/g.w,820/g.h);pages.push(['Diagrama de principio',`<g transform="translate(${64+(1552-g.w*sc)/2} 100) scale(${sc})">${g.s}</g>`]);}
   {const cg=enFilasCargas(R),mem=enMemoria(R);let b=h(118,'Memoria de cálculo')+tbTabla(64,132,[{h:'CONCEPTO',w:300},{h:'VALOR',w:520}],mem,{rh:24}).s;
     b+=tbTabla(910,132,[{h:'EQUIPO',w:300},{h:'CANT.',w:60},{h:'W',w:80},{h:'H/DÍA',w:80},{h:'Wh/DÍA',w:100}],cg.slice(0,30).map(r=>r.slice(0,5)),{rh:24}).s;
