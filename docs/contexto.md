@@ -87,3 +87,4 @@
 - Pruebas del simulador (`tbS.ev`, `tbSimFilas`, casilla `#tbSimPdf`): se listan en el Resumen y, si se marca, se agregan como hoja 8 del PDF (el PDF normal es de 7 hojas: portada, unifilar, memoria, cortocircuito/demanda/acometida, materiales, directorio+RETIE, inspección/acta).
 - Service worker `sw.js`: subir el nombre de caché (`planos-vN`) en cada entrega; va en v17.
 - Pruebas: no hay suite en el repo; se usó Playwright (chromium preinstalado) con scripts temporales. No se probó la descarga real del PDF (jsPDF), ni OCR/pdf.js (CDN bloqueado), ni un celular físico.
+- CLAUDE.md en la raíz: reglas del proyecto para nuevas sesiones (mantener docs al día, subir sw.js, política de push a main).
