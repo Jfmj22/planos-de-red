@@ -109,3 +109,7 @@
 - Simplificaciones: máx. 4 ramas × 8 baterías dibujadas, varios controladores o ramas de paneles se dibujan como uno, PoE y salidas 12 V agrupadas, sin contactos auxiliares ni unión neutro–tierra. Calibres de neutro = fase; tierra 10 AWG (paneles 8 AWG).
 - Sin simulador ni edición a mano del cableado (solo en el tablero eléctrico). No revisado por un electricista.
 - sw v23: tres pestañas en `#enVistas` (`tab` = `enTablero` en `js/energia-vista.js`, la vista sencilla; `cab` = `enFrente`, cableado; `dia`). El PDF lleva las tres. No quitar ninguna.
+
+### Alimentación: escoger cables y protecciones (sw v24)
+- `enTramo`/`enRevisa` (energia-calculo.js): tramos `pv`, `ctl`, `bat`, `ac`, `dc_<idCarga>`; lo escogido va en `cfg.man[key]={f,cal}` (vacío = automático). `R.tramos` lo usan las tres vistas. UI `enOpciones` (`#enTramos`), ops de arreglo `manF`/`manC`, y `enFixTodo`.
+- No se escogen: fusibles por rama de paneles o batería, DPS, ni los breakers de cada circuito del tablero de cargas (eso se hace en el proyecto «Tablero eléctrico»).

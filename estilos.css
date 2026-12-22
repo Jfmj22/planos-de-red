@@ -344,3 +344,6 @@ body:has(#edBar:not([hidden])) .toast{bottom:auto;top:12px;z-index:60}}
 #enVistas{background:#fff;border-color:#cbd5e1}#enVistas button{color:#0f172a}#enVistas button[aria-pressed=true]{background:#0f172a;color:#fff}
 #enZoom{background:#fff;border-color:#cbd5e1}#enZoom button{color:#0f172a}#enZoom[hidden]{display:none!important}
 #enCables summary{cursor:pointer;font-weight:600;font-size:14px;min-height:44px;display:flex;align-items:center}#enCables td{padding:4px 8px;height:auto}
+#enTramos{display:flex;flex-direction:column;gap:10px}
+.entramo{border:1px solid #cbd5e1;border-radius:10px;padding:10px;font-size:14px}.entramo>span{display:block;font-size:13px;color:#475569;margin:2px 0 6px}.entramo .row>label{flex:1 1 200px}.entramo p{margin:6px 0 0;font-size:13px}
+.entramo.bad{border-color:#f87171;background:#fef2f2}.entramo.warn{border-color:#fbbf24;background:#fffbeb}

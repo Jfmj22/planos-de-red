@@ -20,12 +20,27 @@ const EN_CAL=[[2.08,'14 AWG',20],[3.31,'12 AWG',25],[5.26,'10 AWG',35],[8.37,'8 
 const EN_FUS=[5,10,15,20,25,30,40,50,60,70,80,100,125,150,175,200,250,300,350,400,500,630];
 const EN_INV=[300,600,1000,1500,2000,3000,4000,5000,6000,8000,10000,12000,15000,20000,30000];
 const EN_REG=[10,20,30,40,60,80,100];
+const EN_BRAC=[10,15,16,20,25,32,40,50,63,80,100,125,160,200];   /* breakers AC */
 const EN_RHO=.0195;
 const enUp=(l,x)=>l.find(v=>v>=x-1e-9)||l[l.length-1];
 /* cable DC/AC de ida y vuelta: aguanta la protección (o la corriente) y no pasa la caída máxima; si no alcanza un calibre, varios en paralelo */
 function enCable(I,Imin,L,V,dvMax){
   for(let n=1;n<=6;n++)for(const [mm,nom,a] of EN_CAL){const dv=V>0?2*L*(I/n)*EN_RHO/mm/V*100:0;if(a*n>=Imin&&dv<=dvMax)return {mm,nom:(n>1?n+' × ':'')+nom,dv,ok:true};}
   const [mm,nom]=EN_CAL[EN_CAL.length-1];return {mm,nom:'6 × '+nom,dv:V>0?2*L*(I/6)*EN_RHO/mm/V*100:0,ok:false};}
+const enDv=(I,n,L,V,mm)=>V>0?2*L*(I/n)*EN_RHO/mm/V*100:0;
+/* protección y cable de un tramo: automáticos, o los que la persona escogió (c.man), con su revisión */
+function enTramo(c,key,n,I,fmin,lista,L,V,dvMax){
+  const m=(c.man||{})[key]||{},fa=enUp(lista,fmin),f=m.f&&lista.includes(m.f)?m.f:fa;
+  const auto=enCable(I,f,L,V,dvMax),cm=EN_CAL.find(x=>x[1]===m.cal);
+  const k=cm?{mm:cm[0],nom:cm[1],amp:cm[2],dv:enDv(I,1,L,V,cm[0]),ok:true}:{...auto,amp:0};
+  return {key,n,I,L,V,fmin,fa,f,prot:f,lista,dvMax,autoNom:auto.nom,manF:f!==fa,manC:!!cm,...k};}
+/* ¿qué tiene de malo esta combinación? devuelve [gravedad, problema, solución, qué arreglar] */
+function enRevisa(t){const o=[],N=v=>v.toFixed(1).replace('.',',');
+  if(t.f<t.fmin-1e-9)o.push(['bad',`la protección de ${t.f} A es muy pequeña para ${N(t.I)} A: se va a disparar sola.`,`Usa al menos ${t.fa} A.`,'manF']);
+  if(t.manC&&t.amp<t.f)o.push(['bad',`el cable ${t.nom} aguanta ${t.amp} A y la protección es de ${t.f} A: el cable se puede quemar antes de que corte.`,`Usa cable ${t.autoNom} o más grueso.`,'manC']);
+  if(t.manC&&t.dv>t.dvMax)o.push(['warn',`con cable ${t.nom} se pierde ${N(t.dv)} % del voltaje (máximo ${t.dvMax} %).`,`Usa cable ${t.autoNom} o más grueso.`,'manC']);
+  if(t.f>=t.fmin&&t.f>t.fa*2)o.push(['warn',`la protección de ${t.f} A es demasiado grande: casi no protege los equipos.`,`Usa ${t.fa} A.`,'manF']);
+  return o;}
 function enHsp(c){if(c.hsp>0)return c.hsp;const x=EN_CIUDADES.find(a=>a[0]===c.ciudad);return x?x[1]:4.2;}
 function enCalc(st){
   const c=st.cfg,pn=c.panel,al=[],mk=lv=>(t,s,fx)=>al.push({lv,t,s:s||'',fx:fx||null}),bad=mk('bad'),warn=mk('warn'),info=mk('info');
@@ -94,18 +109,19 @@ function enCalc(st){
   if(bat&&pv&&pv.regI&&pv.regI>bat.AhTot*chem.c){const ah=enUp([100,150,200,280,300,400,500,600,800,1000],pv.regI/(bat.par*chem.c));warn(`Los paneles pueden cargar a ${Math.round(pv.regI)} A y el banco admite cerca de ${Math.round(bat.AhTot*chem.c)} A: la batería se dañaría.`,'Limita la corriente de carga en el controlador o pon más capacidad de batería.',ah>c.batAh?fx('batAh',ah,`Usar baterías de ${ah} Ah`):null);};
   if(integ&&(c.tr==='manual'||c.tr==='ats'))info('El inversor híbrido ya trae la transferencia.','Se usa la interna, más el bypass manual.',fx('tr','auto','Dejar el cambio en «Recomendado»'));
   /* cables y protecciones */
-  const cab=[],prot=[];
-  const run=(n,I,prot_,L_,V,dv)=>{const k=enCable(I,prot_||I*1.25,L_,V,dv);cab.push({n,I,L:L_,V,prot:prot_,...k});if(!k.ok)bad(`Cable «${n}»: no hay calibre que cumpla.`,'Acerca los equipos (menos metros) o sube el voltaje del banco.',vbat<48?fx('vbat',48,'Subir el banco a 48 V'):null);return k;};
+  const cab=[],prot=[],tr_={};
+  const run=(key,n,I,fmin,lista,L_,V,dv)=>{const t=enTramo(c,key,n,I,fmin,lista,L_,V,dv);cab.push(t);tr_[key]=t;
+    if(!t.ok&&!t.manC)bad(`Cable «${n}»: no hay calibre que cumpla.`,'Acerca los equipos (menos metros) o sube el voltaje del banco.',vbat<48?fx('vbat',48,'Subir el banco a 48 V'):null);
+    enRevisa(t).forEach(([lv,p,sol,op])=>al.push({lv,t:`«${n}»: ${p}`,s:sol,fx:fx(op,0,op==='manF'?`Volver a la protección recomendada (${t.fa} A)`:'Volver al cable recomendado',key)}));return t;};
   if(pv){
     const fs=enUp(EN_FUS,pn.isc*1.56);
-    run('Paneles → '+(sys==='inyeccion'||integ?'inversor':'controlador'),pv.Isc*1.25,enUp(EN_FUS,pv.Isc*1.56),c.lpv,pv.Vmp,2);
+    const tp=run('pv','Paneles → '+(sys==='inyeccion'||integ?'inversor':'controlador'),pv.Isc*1.25,pv.Isc*1.56,EN_FUS,c.lpv,pv.Vmp,2);
     if(pv.np>2)prot.push([`Fusible gPV ${fs} A por rama (portafusible DC ${Math.ceil(pv.Voc/100)*100} V)`,pv.np]);
-    prot.push([`Seccionador DC para paneles ≥ ${Math.ceil(pv.Voc/50)*50} V · ${enUp(EN_FUS,pv.Isc*1.56)} A`,1],[`DPS DC (sobretensión) ≥ ${Math.ceil(pv.Voc/100)*100} V`,1],['Puesta a tierra de marcos y estructura de paneles (cable 8 AWG o mayor)',1],['Conectores MC4 (par) y cable solar PV',pv.np]);
-    if(pv.reg&&conBat){const I=pv.regI/pv.nreg,f=enUp(EN_FUS,enUp(EN_REG,I)*1.25);run('Controlador → baterías',I,f,c.lbat,vbat,1.5);prot.push([`Fusible o breaker DC ${f} A entre controlador y batería`,pv.nreg]);}
+    prot.push([`Seccionador DC para paneles ≥ ${Math.ceil(pv.Voc/50)*50} V · ${tp.f} A`,1],[`DPS DC (sobretensión) ≥ ${Math.ceil(pv.Voc/100)*100} V`,1],['Puesta a tierra de marcos y estructura de paneles (cable 8 AWG o mayor)',1],['Conectores MC4 (par) y cable solar PV',pv.np]);
+    if(pv.reg&&conBat){const I=pv.regI/pv.nreg,f=run('ctl','Controlador → baterías',I,enUp(EN_REG,I)*1.25,EN_FUS,c.lbat,vbat,1.5).f;prot.push([`Fusible o breaker DC ${f} A entre controlador y batería`,pv.nreg]);}
   }
   if(bat){
-    const f=enUp(EN_FUS,bat.Imax*1.25);
-    run(hayInv?'Baterías → inversor':'Baterías → barra DC',bat.Imax,f,c.lbat,vbat,1);
+    const f=run('bat',hayInv?'Baterías → inversor':'Baterías → barra DC',bat.Imax,bat.Imax*1.25,EN_FUS,c.lbat,vbat,1).f;
     prot.push([`Fusible principal de batería ${f} A DC (clase T o MRBF), pegado al borne +`,1],[`Seccionador de batería DC ≥ ${f} A`,1],['Barras de cobre + y − con cubierta',2]);
     if(bat.par>1)prot.push([`Fusible por rama de batería ${enUp(EN_FUS,bat.Imax/bat.par*1.5)} A`,bat.par]);
     if(c.chem==='lifepo4')prot.push(['BMS (normalmente viene dentro de la batería de litio): confirma que soporte '+Math.ceil(bat.Imax)+' A',1]);
@@ -113,8 +129,7 @@ function enCalc(st){
   const vac=c.vac;
   const Iac=sys==='inyeccion'?inv/vac:hayInv?inv/vac:0;
   if(Iac){
-    const f=enUp([10,15,16,20,25,32,40,50,63,80,100,125,160,200],Iac*1.25);
-    run(sys==='inyeccion'?'Inversor → tablero de la casa':tr?'Inversor → transferencia → cargas':'Inversor → tablero de cargas',Iac,f,c.lac,vac,2);
+    const f=run('ac',sys==='inyeccion'?'Inversor → tablero de la casa':tr?'Inversor → transferencia → cargas':'Inversor → tablero de cargas',Iac,Iac*1.25,EN_BRAC,c.lac,vac,2).f;
     prot.push([`Breaker AC ${f} A a la salida del inversor`,1],['DPS AC (sobretensión)',1]);
     if(sys!=='inyeccion')prot.push([`Diferencial 30 mA tipo A ≥ ${Math.max(25,f)} A en el tablero de cargas`,1]);
     if(tr)prot.push([`Breaker AC ${f} A en la entrada de red`,1]);
@@ -123,7 +138,11 @@ function enCalc(st){
   /* distribución DC: un cable por cada carga DC, según su distancia */
   const dc=dcB.map(l=>{const poe=l.tipo==='poe',V=poe?48:12,I=l.w/V;
     if(poe){if(l.dist>100)bad(`«${l.n}»: el PoE solo llega a 100 m y está a ${l.dist} m.`,'Pon un extensor o switch PoE intermedio, o lleva fibra y una fuente junto al equipo.');return {l,V,I,txt:'Cable de red Cat6 (PoE), máx. 100 m',dv:null};}
-    const f=enUp(EN_FUS,I*1.5),k=enCable(I,f,l.dist,V,3);const aPoe=l.dist<=100?fx('tipo','poe',`Alimentar «${l.n}» por PoE (solo si el equipo lo acepta)`,l.id):null;if(!k.ok)bad(`«${l.n}»: a ${l.dist} m el voltaje de 12 V se pierde en el camino.`,'Acércalo, usa PoE o pon la fuente junto al equipo.',aPoe);else if(k.mm>8.4)warn(`«${l.n}»: a ${l.dist} m en 12 V pide un cable muy grueso (${k.nom}).`,'Sale más barato PoE o un convertidor junto al equipo.',aPoe);return {l,V,I,f,txt:k.nom,dv:k.dv};});
+    const key='dc_'+l.id,t=enTramo(c,key,l.n,I,I*1.5,EN_FUS,l.dist,V,3),f=t.f;
+    const aPoe=l.dist<=100?fx('tipo','poe',`Alimentar «${l.n}» por PoE (solo si el equipo lo acepta)`,l.id):null;
+    if(!t.ok&&!t.manC)bad(`«${l.n}»: a ${l.dist} m el voltaje de 12 V se pierde en el camino.`,'Acércalo, usa PoE o pon la fuente junto al equipo.',aPoe);else if(!t.manC&&t.mm>8.4)warn(`«${l.n}»: a ${l.dist} m en 12 V pide un cable muy grueso (${t.nom}).`,'Sale más barato PoE o un convertidor junto al equipo.',aPoe);
+    enRevisa(t).forEach(([lv,p,sol,op])=>al.push({lv,t:`«${l.n}»: ${p}`,s:sol,fx:fx(op,0,op==='manF'?`Volver al fusible recomendado (${t.fa} A)`:'Volver al cable recomendado',key)}));
+    return {l,V,I,f,t,txt:t.nom,dv:t.dv};});
   const conv=[];const p12=sum(dcB.filter(l=>l.tipo==='dc12'),l=>l.w*l.q),ppoe=sum(dcB.filter(l=>l.tipo==='poe'),l=>l.w*l.q);
   if(p12){if(vbat!==12)conv.push([`Convertidor DC-DC ${vbat} V → 12 V de ${Math.ceil(p12*1.3/10)*10} W`,1]);else if(c.chem==='lifepo4'||bat)conv.push([`Regulador/estabilizador 12 V de ${Math.ceil(p12*1.3/10)*10} W (la batería varía entre 11 y 14,4 V)`,1]);
     prot.push(['Portafusibles DC por salida de 12 V',sum(dcB.filter(l=>l.tipo==='dc12'),l=>l.q)]);}
@@ -142,7 +161,7 @@ function enCalc(st){
   if(sys==='inyeccion')info('Sin baterías: cuando se va la red, el sistema se apaga.','Si necesitas respaldo, cambia a «Solar + red». Conectarse a la red exige permiso del operador (Celsia u otro, CREG 174 de 2021) y certificación RETIE.',fx('sys','hibrido','Cambiar a Solar + red (con baterías)'));
   else if(conRed)info('Nunca conectes el inversor en paralelo con la red sin transferencia: puede electrocutar a quien repara la línea.','Usa la transferencia o el bypass de este diseño, instalado por alguien con matrícula.');
   const lat=c.lat,tilt=lat===null?10:Math.max(10,Math.min(60,Math.round(Math.abs(lat))));
-  return {invCarga,c,sys,conRed,conBat,conPv,hsp,L,back,Eall,Eback,Pall,Pback,Pac,Psurge,Pdc,dia,vbat,inv,hayInv,integ,bat,pv,tr,cargador,cab,prot,conv,dc,gab,al,tilt,
+  return {tramos:tr_,invCarga,c,sys,conRed,conBat,conPv,hsp,L,back,Eall,Eback,Pall,Pback,Pac,Psurge,Pdc,dia,vbat,inv,hayInv,integ,bat,pv,tr,cargador,cab,prot,conv,dc,gab,al,tilt,
     rumbo:lat!==null&&lat<0?'norte':'sur',nbad:al.filter(a=>a.lv==='bad').length,nwarn:al.filter(a=>a.lv==='warn').length};}
 /* lista de materiales: equipos principales, protecciones y cables */
 function enBom(R){const o=[],c=R.c;

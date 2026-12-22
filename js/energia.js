@@ -23,6 +23,7 @@ function normEnergia(d){
   C.ctl=opt(s.ctl,['auto','separado','integrado'],'auto');C.vmax=opt(num(s.vmax,0),[0,100,150,250,450,500,550,600,1000],0);C.vac=opt(num(s.vac,120),[120,208,220,240],120);
   C.tr=EN_TR[s.tr]?s.tr:'auto';C.prio=EN_PRIO[s.prio]?s.prio:'sbu';C.ext=s.ext===undefined?D.ext:!!s.ext;C.lpv=rg(s.lpv,10,1,200);C.lbat=rg(s.lbat,1.5,.3,30);C.lac=rg(s.lac,10,1,300);
   const p=s.panel&&typeof s.panel==='object'?s.panel:{};C.panel={w:rg(p.w,550,5,800),voc:rg(p.voc,49.9,5,80),vmp:rg(p.vmp,41.9,4,70),isc:rg(p.isc,13.9,.2,25),imp:rg(p.imp,13.1,.2,25),coef:rg(p.coef,.27,0,.6)};
+  C.man={};if(s.man&&typeof s.man==='object')Object.entries(s.man).slice(0,80).forEach(([k,v])=>{if(!/^[a-z0-9_]{1,24}$/.test(k)||!v)return;const m={};if(EN_FUS.includes(v.f)||EN_BRAC.includes(v.f))m.f=v.f;if(EN_CAL.some(x=>x[1]===v.cal))m.cal=v.cal;if(m.f||m.cal)C.man[k]=m;});
   o.loads=(Array.isArray(d.loads)?d.loads:[]).filter(Boolean).slice(0,60).map(l=>({id:String(l.id||uid()),n:str(l.n,'Carga',60),w:rg(l.w,10,0,100000),q:Math.round(rg(l.q,1,0,500)),h:rg(l.h,24,0,24),tipo:EN_TIPO[l.tipo]?l.tipo:'ac',surge:rg(l.surge,1,1,10),dist:rg(l.dist,20,0,1000),crit:l.crit!==false}));
   return o;}
 const enN=(v,d)=>Number(v||0).toLocaleString('es-CO',{maximumFractionDigits:d||0});
@@ -39,7 +40,7 @@ function enDiagrama(st,R){
     node('pdc',1,0,'#64748b','Protecciones DC',R.pv.np>2?'Fusibles, seccionador y DPS':'Seccionador y DPS',`${enN(R.pv.Isc,1)} A de cortocircuito`);edge('pv','pdc','');}
   if(R.pv&&!integ){node('reg',2,0,'#7c3aed','Controlador MPPT',`${R.pv.nreg>1?R.pv.nreg+' × ':''}${R.pv.reg} A · ${R.vbat} V`,`Entrada hasta ${R.pv.vmax} V`);edge('pdc','reg',cab('Paneles'));}
   if(R.bat){node('bat',1,1,'#16a34a','Baterías '+R.vbat+' V',`${R.bat.n} de ${R.bat.unidad}`,`${enN(R.bat.kWh,1)} kWh · ${EN_CHEM[c.chem].n}`);
-    node('bus',2,1,'#64748b','Fusible y barra DC',`Fusible ${enN(enUp(EN_FUS,R.bat.Imax*1.25))} A`,'Seccionador de batería');edge('bat','bus','');if(R.pv&&!integ)edge('reg','bus',cab('Controlador'));}
+    node('bus',2,1,'#64748b','Fusible y barra DC',`Fusible ${R.tramos.bat.f} A`,'Seccionador de batería');edge('bat','bus','');if(R.pv&&!integ)edge('reg','bus',cab('Controlador'));}
   if(inv){node('inv',3,integ&&R.sys==='inyeccion'?0:1,'#2563eb',R.sys==='inyeccion'?'Inversor a red':R.integ?'Inversor híbrido':R.invCarga?'Inversor/cargador':'Inversor',`${enN(R.inv)} W · ${c.vac} V AC`,R.integ?'MPPT + cargador incluidos':'');
     if(R.bat)edge('bus','inv',cab('Baterías'));if(R.pv&&integ)edge('pdc','inv',cab('Paneles'),'#dc2626');}
   if(R.dc.length){const q=R.dc.reduce((a,x)=>a+x.l.q,0);node('dc',2,2,'#0891b2','Cargas DC',`${q} equipo(s) · ${enN(R.Pdc)} W`,R.conv.length?'Con convertidor / switch PoE':'Fusible por salida');edge('bus','dc','');}
@@ -82,17 +83,20 @@ const enAlertas=(R,btn)=>R.al.map((a,i)=>`<div class="enal ${a.lv}">${a.lv==='ba
 function enFix(st,f){
   if(f.op==='critall')st.loads.forEach(l=>{l.crit=true;});
   else if(f.op==='tipo'){const l=st.loads.find(x=>x.id===f.id);if(l)l.tipo=f.v;}
+  else if(f.op==='manF'||f.op==='manC'){const m=st.cfg.man[f.id];if(m)delete m[f.op==='manF'?'f':'cal'];}
   else st.cfg[f.op]=f.v;
   return normEnergia(st);}
+/* aplica uno tras otro los arreglos de lo rojo y amarillo (no cambia el tipo de sistema ni cómo se alimenta un equipo) */
+function enFixTodo(st){let n=0;for(let i=0;i<20;i++){const a=enCalc(st).al.find(x=>x.fx&&x.lv!=='info'&&x.fx.op!=='tipo');if(!a)break;const antes=JSON.stringify(st);st=enFix(st,a.fx);if(JSON.stringify(st)===antes)break;n++;}return {st,n};}
 function enFixDiff(f){
   const foto=st=>{const R=enCalc(st),o={'Sistema':EN_SYS[R.sys],'Voltaje del banco':R.bat?R.vbat+' V':'—','Baterías':R.bat?`${R.bat.n} de ${R.bat.unidad}`:'—','Paneles':R.pv?`${R.pv.n} (${R.pv.np} rama(s) de ${R.pv.ns})`:'—','Controlador':R.pv&&R.pv.reg?`${R.pv.nreg} × ${R.pv.reg} A`:'—','Inversor':R.inv?enN(R.inv)+' W':'—','Entrada solar máxima':R.pv?R.pv.vmax+' V':'—','Días de autonomía':R.bat&&R.sys!=='respaldo'?enN(st.cfg.auton,2):'—'};
-    R.cab.forEach(k=>{o['Cable '+k.n]=k.nom;});st.loads.forEach(l=>{o[l.n+': alimentación']=EN_TIPO[l.tipo];o[l.n+': esencial']=l.crit?'sí':'no';});return o;};
-  const a=foto(S),b=foto(enFix(clone(S),f));
+    R.cab.forEach(k=>{o['Cable '+k.n]=k.nom;o['Protección '+k.n]=k.f+' A';});R.dc.forEach(x=>{if(x.f){o['Cable a '+x.l.n]=x.txt;o['Fusible de '+x.l.n]=x.f+' A';}});st.loads.forEach(l=>{o[l.n+': alimentación']=EN_TIPO[l.tipo];o[l.n+': esencial']=l.crit?'sí':'no';});return o;};
+  const a=foto(S),b=foto(f.op==='todo'?enFixTodo(clone(S)).st:enFix(clone(S),f));
   return [...new Set([...Object.keys(a),...Object.keys(b)])].filter(k=>a[k]!==b[k]).map(k=>`${k}: ${a[k]||'—'} → ${b[k]||'—'}`);}
 function enAsk(a){const L=enFixDiff(a.fx),ov=document.createElement('div');ov.className='modal';ov.style.zIndex=90;
   ov.innerHTML=`<div class="card" role="dialog" aria-modal="true" style="max-width:520px;width:100%;max-height:85vh;overflow:auto;color:#0f172a"><div class="ctitle">SOLUCIÓN SUGERIDA</div><h3 style="margin:0 0 6px">${esc(a.fx.lab)}</h3><p style="margin:0 0 10px;color:#475569;font-size:14px">${esc(a.t)}</p><b style="font-size:13px">Esto es lo que va a cambiar:</b>${L.length?`<ul style="margin:6px 0 0;padding-left:20px;font-size:14px">${L.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'<p style="margin:6px 0 0;font-size:14px">Nada: ya está así.</p>'}<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:16px"><button class="btn pri" type="button" data-a="ok"${L.length?'':' disabled'}>Aceptar y aplicar</button><button class="btn" type="button" data-a="no">Cancelar</button></div></div>`;
   const close=()=>{ov.remove();document.removeEventListener('keydown',kd);},kd=e=>{if(e.key==='Escape')close();};
-  ov.addEventListener('click',e=>{if(e.target===ov||e.target.dataset.a==='no')close();else if(e.target.dataset.a==='ok'){close();S=enFix(S,a.fx);commit();toast('Listo. Si no era lo que querías, usa Deshacer.');}});
+  ov.addEventListener('click',e=>{if(e.target===ov||e.target.dataset.a==='no')close();else if(e.target.dataset.a==='ok'){close();S=a.fx.op==='todo'?enFixTodo(S).st:enFix(S,a.fx);commit();toast('Listo. Si no era lo que querías, usa Deshacer.');}});
   document.addEventListener('keydown',kd);document.body.appendChild(ov);ov.querySelector('[data-a=no]').focus();}
 
 /* guía para quien no sabe: en qué va y qué sigue */
@@ -189,6 +193,18 @@ function enPlano(R){
 }
 let enTabla=false;
 $('#enZoom').onclick=e=>{const b=e.target.closest('[data-z]');if(!b)return;enVer=Math.min(2.5,Math.max(1,enVer+Number(b.dataset.z)));enResultados();};
+/* para escoger protección y cable de cada tramo, con la recomendada marcada */
+function enOpciones(R){
+  const filas=R.cab.concat(R.dc.filter(x=>x.t).map(x=>({...x.t,n:'Salida 12 V: '+x.l.n}))),dis=canWrite()?'':' disabled';
+  $('#enTramos').innerHTML=filas.map(t=>{
+    const i=t.lista.indexOf(t.fa),ops=t.lista.filter((v,j)=>j>=i-2&&j<=i+4||v===t.f);
+    const optF=ops.map(v=>`<option value="${v===t.fa?0:v}"${v===t.f?' selected':''}>${v} A${v===t.fa?' · recomendada':v<t.fmin?' · ⚠ muy pequeña':v>t.fa*2?' · ⚠ muy grande':' · sirve'}</option>`).join('');
+    const optC=`<option value="">Recomendado: ${esc(t.autoNom)}</option>`+EN_CAL.map(([mm,nom,amp])=>{const dv=enDv(t.I,1,t.L,t.V,mm),m=amp<t.f?' · ⚠ no aguanta':dv>t.dvMax?' · ⚠ mucha caída':' · sirve';return `<option value="${nom}"${t.manC&&t.nom===nom?' selected':''}>${nom} (${amp} A)${m}</option>`;}).join('');
+    const p=enRevisa(t),mal=p.some(x=>x[0]==='bad');
+    return `<div class="entramo ${mal?'bad':p.length?'warn':''}"><b>${p.length?(mal?'⛔':'⚠️'):'✅'} ${esc(t.n)}</b><span>${enN(t.I,1)} A · ${enN(t.L,1)} m · caída ${enN(t.dv,1)} % (máx. ${t.dvMax} %)</span>
+      <div class="row"><label class="f">Protección<select id="en-man-${t.key}-f" data-man="${t.key}" data-f="f"${dis}>${optF}</select></label><label class="f">Cable<select id="en-man-${t.key}-cal" data-man="${t.key}" data-f="cal"${dis}>${optC}</select></label></div>
+      ${p.map(x=>`<p>${esc(x[1][0].toUpperCase()+x[1].slice(1))} <b>${esc(x[2])}</b></p>`).join('')}</div>`;}).join('')||'<p class="hint">Agrega equipos para ver sus cables y protecciones.</p>';
+}
 function enResultados(){
   const R=enCalc(S),s=enStats(S);
   $('#edName').textContent=S.meta.proj||S.meta.title;
@@ -197,6 +213,9 @@ function enResultados(){
   enPlano(R);
   $('#enAl').innerHTML=enAlertas(R,true);
   $('#enAl').querySelectorAll('[data-fx]').forEach(b=>b.onclick=()=>enAsk(R.al[+b.dataset.fx]));
+  if(canWrite()&&R.al.filter(a=>a.fx&&a.lv!=='info'&&a.fx.op!=='tipo').length>1){$('#enAl').insertAdjacentHTML('afterbegin','<button class="btn" type="button" id="enTodo" style="margin-bottom:8px;background:#0f172a;color:#fff">🔧 Arreglar todo</button>');
+    $('#enTodo').onclick=()=>enAsk({t:'Aplica las soluciones de todos los problemas que la app puede arreglar.',fx:{op:'todo',lab:'Arreglar todo'}});}
+  enOpciones(R);
   $('#enPasos').innerHTML=enPasos(R);
   $('#enGuia').innerHTML=R.L.length?'<ul>'+enGuia(R).map(t=>`<li>${esc(t)}</li>`).join('')+`</ul><p><b>Gabinete:</b> ${esc(R.gab)}</p>`:'—';
 }
@@ -222,7 +241,7 @@ function enMemoria(R){const c=R.c,o=[['Sistema',EN_SYS[c.sys]],['Consumo diario 
   if(R.hayInv)o.push(['Potencia AC simultánea / pico',`${enN(R.Pac)} W / ${enN(R.Psurge)} W`]);
   return o;}
 const enFilasCargas=R=>R.L.map(l=>[l.n+(R.conRed&&R.conBat&&!l.crit?' (no esencial)':''),l.q,enN(l.w,1),enN(l.h,1),enN(l.w*l.q*l.h),EN_TIPO[l.tipo]]);
-const enFilasCables=R=>R.cab.map(k=>[k.n,enN(k.I,1)+' A',enN(k.L,1)+' m',k.nom,enN(k.dv,1)+' %',k.prot?k.prot+' A':'—']);
+const enFilasCables=R=>R.cab.map(k=>[k.n+(k.manF||k.manC?' (elegido a mano)':''),enN(k.I,1)+' A',enN(k.L,1)+' m',k.nom,enN(k.dv,1)+' %',k.prot?k.prot+' A':'—']);
 function enRenderAll(){if(S.kind!=='energia')return;
   $('#vEnergia').hidden=enView!=='ed';$('#vEnergiaRes').hidden=enView!=='res';
   const a=document.activeElement,id=a&&a.id&&a.id.startsWith('en')?a.id:null;
@@ -231,8 +250,9 @@ function enRenderAll(){if(S.kind!=='energia')return;
 }
 /* al cambiar un campo: guarda el valor y redibuja después de que el foco pase al siguiente */
 function enChange(e){
-  const el=e.target,d=el.dataset;if(!d.c&&!d.l&&!d.m)return;
-  if(d.m)S.meta[d.m]=el.value.slice(0,140);
+  const el=e.target,d=el.dataset;if(!d.c&&!d.l&&!d.m&&!d.man)return;
+  if(d.man){const m=S.cfg.man[d.man]||(S.cfg.man[d.man]={});if(d.f==='f')m.f=Number(el.value)||0;else m.cal=el.value;}
+  else if(d.m)S.meta[d.m]=el.value.slice(0,140);
   else if(d.c){const k=d.c;let v=el.type==='checkbox'?el.checked:el.value;
     if(el.type==='number')v=el.value===''?(k==='lat'||k==='lon'?null:k==='hsp'?0:undefined):Number(el.value);
     if(['vbat','batV','vmax','vac'].includes(k))v=Number(v);

@@ -27,6 +27,7 @@ App publicada en Claude: https://claude.ai/artifact/Q9Xh5JsoqmdSqtPkRTcmXo
 4. **Alimentación / solar**: diseño de sistemas con paneles, baterías, inversor y red (cámaras en un punto remoto, iluminación, casa, respaldo de rack o lo que se agregue).
    - Modos: solo solar, solar + red (híbrido), respaldo sin paneles y solar conectado a la red sin baterías.
    - Calcula consumo diario, banco de baterías, paneles (serie/paralelo), controlador MPPT o inversor, cables DC/AC, fusibles y protecciones, salidas DC/PoE según distancia y tipo de gabinete.
+   - Cables y protecciones: recomendados según la carga y con opciones para escoger (cada una dice si sirve); avisos con solución y «Arreglar todo».
    - Bypass y transferencia (interna del inversor, conmutador manual 1-0-2 o ATS), cargas esenciales y no esenciales, y explicación de cómo opera.
    - Latitud y longitud opcionales (inclinación, orientación y enlace al mapa solar); horas de sol por zona de Colombia o dato propio.
    - Tres pestañas: vista del tablero (sencilla), diagrama de principio y plano de cableado (todos los conductores, numerados y con calibre, tabla de conexiones; tocar un cable o aparato lo resalta; acercar), diagrama de principio, lista de materiales y PDF/PNG.

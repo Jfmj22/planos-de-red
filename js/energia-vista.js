@@ -19,12 +19,12 @@ function enTablero(st,R){
   let sf,sec,dps,brc,fm,sb,barP,barN,dcf;
   if(R.pv){
     if(R.pv.np>2)sf=mod(330,{t:'Fusibles',l:[`${R.pv.np} × gPV`],i:'Un fusible por cada rama de paneles: protege si una rama falla.'},70);
-    sec=mod(330,{t:'Seccion.',l:['Solar DC',`${enUp(EN_FUS,R.pv.Isc*1.56)} A`],sw:1,i:'Interruptor para desconectar los paneles antes de trabajar.'});
+    sec=mod(330,{t:'Seccion.',l:['Solar DC',`${R.tramos.pv.f} A`],sw:1,i:'Interruptor para desconectar los paneles antes de trabajar.'});
     dps=mod(330,{t:'DPS DC',l:[`${Math.ceil(R.pv.Voc/100)*100} V`],col:'#f59e0b',i:'Protege de rayos y picos que entran por los paneles. Va a tierra.'});}
   x+=16;
   if(R.bat){
     if(sep){const f=R.cab.find(k=>k.n.startsWith('Controlador'));brc=mod(330,{t:'Breaker',l:['Control.',f?f.prot+' A':''],sw:1,i:'Protege el cable entre el controlador y la batería.'});}
-    fm=mod(330,{t:'Fusible',l:['Batería',`${enUp(EN_FUS,R.bat.Imax*1.25)} A`],col:'#dc2626',i:'El más importante: corta si hay un corto en la batería. Va pegado al borne positivo.'});
+    fm=mod(330,{t:'Fusible',l:['Batería',`${R.tramos.bat.f} A`],col:'#dc2626',i:'El más importante: corta si hay un corto en la batería. Va pegado al borne positivo.'});
     sb=mod(330,{t:'Seccion.',l:['Batería'],sw:1,i:'Corta la batería para hacer mantenimiento.'});
     barP=dev({k:'barra',x,y:332,w:130,h:34,col:EN_COLV.pos,t:'Barra +',i:'Punto común de los positivos.'});barN=dev({k:'barra',x,y:392,w:130,h:34,col:EN_COLV.neg,t:'Barra −',i:'Punto común de los negativos.'});x+=142;
     if(R.dc.length)dcf=mod(330,{t:'Fusibles',l:['Salidas DC',`${R.dc.length} grupo(s)`],i:'Un fusible por salida: si un cable se daña, no se apaga todo.'},Math.min(110,W-40-x));

@@ -27,11 +27,11 @@ function enFrente(st,R){
   let sf,sec,dps,brc,fm,sb,barP,barN,dcf;
   if(R.pv){
     if(R.pv.np>2)sf=dev(2,{t:'Fusibles',l:[`${R.pv.np} × gPV`],i:'Un fusible por rama de paneles.'});
-    sec=dev(2,{t:'Seccion.',l:['Solar DC',`${enUp(EN_FUS,R.pv.Isc*1.56)} A`],sw:1,i:'Desconecta los paneles antes de trabajar. Corta los dos polos.'});
+    sec=dev(2,{t:'Seccion.',l:['Solar DC',`${R.tramos.pv.f} A`],sw:1,i:'Desconecta los paneles antes de trabajar. Corta los dos polos.'});
     dps=dev(2,{t:'DPS DC',l:[`${Math.ceil(R.pv.Voc/100)*100} V`],col:'#f59e0b',i:'Protege de rayos y picos que entran por los paneles.'});}
   if(R.bat){
-    if(sep)brc=dev(2,{t:'Breaker',l:['Control.',(R.cab.find(k=>k.n.startsWith('Controlador'))||{}).prot+' A'],sw:1,i:'Protege el cable entre el controlador y la batería.'});
-    fm=dev(2,{t:'Fusible',l:['Batería',`${enUp(EN_FUS,R.bat.Imax*1.25)} A`],col:'#dc2626',i:'Corta si hay un corto en la batería. Va pegado al borne positivo.'});
+    if(sep)brc=dev(2,{t:'Breaker',l:['Control.',R.tramos.ctl?R.tramos.ctl.f+' A':''],sw:1,i:'Protege el cable entre el controlador y la batería.'});
+    fm=dev(2,{t:'Fusible',l:['Batería',`${R.tramos.bat.f} A`],col:'#dc2626',i:'Corta si hay un corto en la batería. Va pegado al borne positivo.'});
     sb=dev(2,{t:'Seccion.',l:['Batería'],sw:1,i:'Corta la batería para hacer mantenimiento.'});
     barP=dev(2,{k:'barra',w:120,h:96,col:EN_COL.pos,t:'Barra +',i:'Punto común de los positivos.'});barN=dev(2,{k:'barra',w:120,h:96,col:EN_COL.neg,t:'Barra −',i:'Punto común de los negativos.'});
     if(poe||cv)dcf=dev(2,{t:'Fusibles',l:['Salidas DC'],i:'Un fusible por salida: si un cable se daña, no se apaga todo.'});}
