@@ -79,3 +79,4 @@
 - Aviso de peine: por diferencial y por fase, si la corriente con demanda pasa de 63 A (peine estándar).
 - Celular: con la barra inferior, el panel de propiedades queda por encima de la barra (bottom = altura de la barra), el contenido tiene relleno inferior y los avisos salen arriba.
 - Panel: 'Protegido por: Automático' (tbCirRcd), ancho del aparato en módulos y mm; botones '⚡ Simulador' (editor) y 'Salir del simulador' (simulador); Resumen: vista previa del PDF con pestañas por hoja (tbPvDraw).
+- Advertencias con solución: cada aviso trae botón 🔧; al tocarlo abre un diálogo 'Solución sugerida' que calcula en un clon del proyecto (tbFxDiff) y lista qué cambiará; Aceptar aplica, Cancelar no toca nada. Ops nuevas: curva, riel, gab, spd, main, nev, ack (avisos aceptados en sup.ack).

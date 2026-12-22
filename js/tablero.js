@@ -82,7 +82,7 @@ function normTablero(d){
   const m=d.meta&&typeof d.meta==='object'?d.meta:{},o={kind:'tablero',v:1,meta:{}};
   for(const k in B.meta)o.meta[k]=str(m[k],B.meta[k],140);
   const s=d.sup&&typeof d.sup==='object'?d.sup:{};
-  o.sup={v:Math.min(480,Math.max(100,num(s.v,120))),temp:Math.min(60,Math.max(10,num(s.temp,30))),kd:Math.min(1,Math.max(.1,num(s.kd,.7))),mon:str(s.mon,'$',6),norma:s.norma==='co'?'co':'iec',sis:TB_SIS[s.sis]?s.sis:'otro',vll:num(s.vll,0)>=100&&num(s.vll,0)<=480?num(s.vll,0):0,gw:num(s.gw,0)>=150?Math.min(2000,num(s.gw,0)):0,gh:num(s.gh,0)>=150?Math.min(2000,num(s.gh,0)):0,area:Math.min(2000,Math.max(0,num(s.area,0))),isc:Math.min(200,Math.max(0,num(s.isc,0))),trkva:Math.min(5000,Math.max(0,num(s.trkva,0))),trz:Math.min(15,Math.max(0,num(s.trz,0))),lacom:Math.min(500,Math.max(0,num(s.lacom,0))),ubic:TB_UBIC[s.ubic]?s.ubic:'int',marca:TB_MARCAS.includes(s.marca)?s.marca:'Genérica',t75:s.t75===true};o.sup.legs=(TB_SIS[o.sup.sis]||TB_SIS.otro)[3];
+  o.sup={ack:s.ack&&typeof s.ack==='object'?Object.fromEntries(Object.entries(s.ack).filter(([k,v])=>/^[a-z0-9]{1,12}$/.test(k)&&v===true)):{},v:Math.min(480,Math.max(100,num(s.v,120))),temp:Math.min(60,Math.max(10,num(s.temp,30))),kd:Math.min(1,Math.max(.1,num(s.kd,.7))),mon:str(s.mon,'$',6),norma:s.norma==='co'?'co':'iec',sis:TB_SIS[s.sis]?s.sis:'otro',vll:num(s.vll,0)>=100&&num(s.vll,0)<=480?num(s.vll,0):0,gw:num(s.gw,0)>=150?Math.min(2000,num(s.gw,0)):0,gh:num(s.gh,0)>=150?Math.min(2000,num(s.gh,0)):0,area:Math.min(2000,Math.max(0,num(s.area,0))),isc:Math.min(200,Math.max(0,num(s.isc,0))),trkva:Math.min(5000,Math.max(0,num(s.trkva,0))),trz:Math.min(15,Math.max(0,num(s.trz,0))),lacom:Math.min(500,Math.max(0,num(s.lacom,0))),ubic:TB_UBIC[s.ubic]?s.ubic:'int',marca:TB_MARCAS.includes(s.marca)?s.marca:'Genérica',t75:s.t75===true};o.sup.legs=(TB_SIS[o.sup.sis]||TB_SIS.otro)[3];
   const ids=new Set();
   o.devs=(Array.isArray(d.devs)?d.devs:[]).filter(x=>x&&TB_COMP[x.k]&&!ids.has(String(x.id||''))).map(x=>{const id=String(x.id||uid());ids.add(id);
     const p=x.k==='mcb'?(num(x.p,1)===3?3:num(x.p,1)===2?2:1):2;
@@ -315,7 +315,14 @@ function tbCirRcd(d){const L=S.sup.legs||1,cnt=r=>S.devs.filter(x=>x.up===r.id).
 function tbFix(f){
   if(f.op==='bal'){tbAutoBalance(S);return 'Fases balanceadas.';}
   if(f.op==='orden'){return tbOrdenar(S)?'Orden ajustado.':'Ya estaba en orden.';}
+  if(f.op==='riel'){S.rows.push({id:uid(),mods:S.rows[S.rows.length-1].mods,ids:[]});return 'Riel agregado.';}
+  if(f.op==='gab'){S.sup.gw=0;S.sup.gh=0;return 'Gabinete con medidas automáticas.';}
+  if(f.op==='ack'){S.sup.ack=S.sup.ack||{};S.sup.ack[f.k]=true;return 'Aviso aceptado.';}
+  if(f.op==='spd'){const q=tbNewDev(S,'spd');S.devs.push(q);tbPlace(S,q);tbOrdenar(S);return 'Protector agregado.';}
+  if(f.op==='main'){const q=tbNewDev(S,'main');S.devs.push(q);tbPlace(S,q);tbOrdenar(S);return 'General agregado.';}
   const d=tbDev(S,f.id);if(!d)return '';
+  if(f.op==='curva'){d.c=f.v;return 'Curva cambiada.';}
+  if(f.op==='nev'){const l=d.loads.find(x=>x.n==='Nevera');if(!l)return '';d.loads=d.loads.filter(x=>x!==l);const q=tbNewDev(S,'mcb',TB_TIPOS.find(x=>x.id==='nev'));q.loads=[l];q.len=d.len;S.devs.push(q);tbPlace(S,q);return 'Nevera con su propio circuito.';}
   if(f.op==='mm'){d.mm=f.v;return 'Cable cambiado.';}
   if(f.op==='in'){d.in=f.v;const c=tbCalc(S).cir.find(x=>x.d===d);if(c){const cm=tbCableMin({...d},Math.max(c.I*(d.cont?1.25:1),0),d.in,c.V,S.sup.temp,S.sup.norma);if(cm&&cm>d.mm)d.mm=cm;}return 'Breaker cambiado.';}
   if(f.op==='ka'){d.ka=f.v;return 'Poder de corte cambiado.';}
@@ -324,8 +331,27 @@ function tbFix(f){
   if(f.op==='rcd'){const r=tbCirRcd(d);return 'Ahora va en el '+(r.name||'diferencial')+'.';}
   return '';}
 function tbFixAll(){let n=0;for(let i=0;i<14;i++){const a=tbCalc(S).alerts.find(x=>x.k==='bad'&&x.fx&&x.fx.op!=='all');if(!a)break;const before=JSON.stringify(S);tbFix(a.fx);n++;if(JSON.stringify(S)===before)break;}return n;}
+function tbFxDiff(f){
+  const keep=S,cl=JSON.parse(JSON.stringify(S)),L=[],co=S.sup.norma;
+  const nm=(st,id)=>{const o=tbOrden(st),d=st.devs.find(x=>x.id===id);if(!d)return '?';return d.k==='mcb'?'Q'+(o.filter(x=>x.k==='mcb').indexOf(d)+1)+' '+d.name:d.k==='rcd'?'ID'+(o.filter(x=>x.k==='rcd').indexOf(d)+1)+' '+d.name:d.name;};
+  S=cl;try{if(f.op==='all')tbFixAll();else tbFix(f);}catch(e){}finally{S=keep;}
+  const F=[['in','Corriente',v=>v+' A'],['mm','Cable',v=>tbLab(v,co)],['ka','Poder de corte',v=>String(v).replace('.',',')+' kA'],['ma','Sensibilidad',v=>v+' mA'],['c','Curva',v=>v],['fa','Fase',v=>'L'+(v+1)],['ll','Entre fases',v=>v?'sí':'no'],['tri','Trifásico 4P',v=>v?'sí':'no']];
+  cl.devs.forEach(n=>{const o=keep.devs.find(x=>x.id===n.id);if(!o){L.push('Agrega: '+nm(cl,n.id));return;}
+    F.forEach(([k,t,fm_])=>{if(o[k]!==n[k])L.push(`${nm(keep,o.id)}: ${t} ${fm_(o[k])} → ${fm_(n[k])}`);});
+    if((o.up||'')!==(n.up||''))L.push(`${nm(keep,o.id)}: ahora va en ${n.up?nm(cl,n.up):'el general solo'}`);
+    if(o.loads.length!==n.loads.length)L.push(`${nm(keep,o.id)}: ${o.loads.length} carga(s) → ${n.loads.length}`);});
+  if(cl.rows.length!==keep.rows.length)L.push(`Agrega un riel de ${cl.rows[cl.rows.length-1].mods} módulos`);
+  else if(JSON.stringify(cl.rows.map(r=>r.ids))!==JSON.stringify(keep.rows.map(r=>r.ids))&&!cl.devs.some(n=>!keep.devs.some(o=>o.id===n.id)))L.push('Reordena los aparatos: general, protector y cada diferencial con sus circuitos a la derecha');
+  if(cl.sup.gw!==keep.sup.gw||cl.sup.gh!==keep.sup.gh)L.push('Gabinete: medidas automáticas según el montaje');
+  if(JSON.stringify(cl.sup.ack||{})!==JSON.stringify(keep.sup.ack||{}))L.push('Se oculta este aviso (queda guardado en el proyecto)');
+  return L;}
+function tbAsk(f,why){const L=tbFxDiff(f),ov=document.createElement('div');ov.className='modal';ov.style.zIndex=90;
+  ov.innerHTML=`<div class="card" role="dialog" aria-modal="true" style="max-width:520px;width:100%;max-height:85vh;overflow:auto"><div class="ctitle">SOLUCIÓN SUGERIDA</div><h3 style="margin:0 0 6px">${esc(f.lab)}</h3>${why?`<p style="margin:0 0 10px;color:#475569;font-size:14px">${esc(why)}</p>`:''}<b style="font-size:13px">Esto es lo que va a cambiar:</b>${L.length?`<ul style="margin:6px 0 0;padding-left:20px;font-size:14px">${L.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'<p style="margin:6px 0 0;font-size:14px">Nada: ya está así.</p>'}<div class="row" style="gap:8px;margin-top:16px"><button class="btn pri" type="button" data-a="ok"${L.length?'':' disabled'}>Aceptar y aplicar</button><button class="btn" type="button" data-a="no">Cancelar</button></div></div>`;
+  const close=()=>{ov.remove();document.removeEventListener('keydown',kd);},kd=e=>{if(e.key==='Escape')close();};
+  ov.addEventListener('click',e=>{if(e.target===ov||e.target.dataset.a==='no')close();else if(e.target.dataset.a==='ok'){close();const m=f.op==='all'?(tbFixAll()+' problema(s) arreglado(s).'):tbFix(f);tbPanelFor=null;commit();if(m)toast(m);}});
+  document.addEventListener('keydown',kd);document.body.appendChild(ov);const ok=ov.querySelector('[data-a=ok]');(ok&&!ok.disabled?ok:ov.querySelector('[data-a=no]')).focus();}
 document.addEventListener('click',e=>{const b=e.target.closest('.tbfix');if(!b||S.kind!=='tablero')return;e.preventDefault();let f;try{f=JSON.parse(b.dataset.fx);}catch(_){return;}
-  const m=f.op==='all'?(tbFixAll()+' problema(s) arreglado(s). Revisa el resultado.'):tbFix(f);tbPanelFor=null;commit();if(m)toast(m);});
+  const box=b.closest('.pmsg,.tbal'),sp=box&&box.querySelector('span'),why=f.op==='all'?'Voy a aplicar la solución sugerida a cada problema en rojo, uno por uno.':sp?sp.textContent:box?box.childNodes[0].textContent:'';tbAsk(f,why);});
 function tbRenderLive(){tbRenderEd();const R=tbCalc(S);tbRenderAlerts(R);const c=$('#tbChk');if(!c||!tbSel||tbSel==='proj')return;const d=tbDev(S,tbSel);if(!d)return;
   const r=d.k==='mcb'?R.cir.find(x=>x.d===d):d.k==='rcd'?R.rcds.find(x=>x.d===d):d.k==='main'?R.gen:null;
   if(!r){c.innerHTML='';return;}
