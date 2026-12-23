@@ -1,0 +1,10 @@
+$('unidad').value=leer('unidad','auto');
+$('unidad').onchange=()=>{guardar('unidad',$('unidad').value);fotoTodo();lejosRes();reglaPinta();};
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(b)verPestana(b.dataset.t);};
+window.addEventListener('resize',()=>{reglaPinta();if(!$('v-foto').hidden)fotoDibuja();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){cerrarCamara();if(!$('v-lejos').hidden)Vistas.lejos();}});
+let instalar=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instalar=e;$('inst').hidden=false;});
+$('inst').onclick=()=>{if(!instalar)return;instalar.prompt();instalar=null;$('inst').hidden=true;};
+if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+verPestana(leer('tab','nivel'));

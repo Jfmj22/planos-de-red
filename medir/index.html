@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Medidor y nivel</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+<header>
+  <b>Medidor y nivel</b>
+  <select id="unidad" aria-label="Unidad"><option value="auto">Auto</option><option value="mm">mm</option><option value="cm">cm</option><option value="m">m</option><option value="in">pulgadas</option></select>
+  <button id="inst" type="button" hidden>Instalar</button>
+</header>
+<nav id="tabs">
+  <button type="button" data-t="nivel">Nivel</button>
+  <button type="button" data-t="foto">Foto</button>
+  <button type="button" data-t="ar">AR</button>
+  <button type="button" data-t="lejos">Lejos</button>
+  <button type="button" data-t="regla">Regla</button>
+</nav>
+<main>
+
+<section id="v-nivel">
+  <div class="fila seg" id="nModo"><button type="button" data-m="auto" class="on">Automático</button><button type="button" data-m="plano">Acostado</button><button type="button" data-m="canto">De canto</button></div>
+  <canvas id="nCv" class="nivel" aria-label="Nivel de burbuja"></canvas>
+  <div class="valor" id="nVal">--</div>
+  <p class="nota" id="nSub">Apoya el celular sobre la superficie.</p>
+  <div class="fila">
+    <button type="button" class="pri" id="nPerm" hidden>Activar sensores</button>
+    <button type="button" id="nHold">Congelar</button>
+    <button type="button" id="nCero">Poner en cero</button>
+    <button type="button" id="nReset">Quitar ajuste</button>
+    <label class="chk"><input type="checkbox" id="nSon"> Sonido</label>
+  </div>
+</section>
+
+<section id="v-foto" hidden>
+  <div class="fila">
+    <label class="btn pri">Tomar o abrir foto<input type="file" id="fFile" accept="image/*" hidden></label>
+    <label>Referencia <select id="fRef"><option value="tarjeta">Tarjeta (cédula, débito)</option><option value="carta">Hoja carta</option><option value="a4">Hoja A4</option><option value="rect">Rectángulo que yo mida</option><option value="linea">Una línea que yo mida</option></select></label>
+  </div>
+  <div class="fila" id="fCustom" hidden>
+    <label><span id="fWl">Ancho (cm)</span> <input type="number" id="fW" min="0.1" step="any" value="30"></label>
+    <label id="fHl">Alto (cm) <input type="number" id="fH" min="0.1" step="any" value="20"></label>
+  </div>
+  <p class="aviso" id="fPaso">Pon la referencia plana sobre la misma superficie que vas a medir y toma la foto.</p>
+  <div class="lienzo"><canvas id="fCv" hidden></canvas></div>
+  <div class="fila" id="fTools" hidden>
+    <div class="seg" id="fTipo"><button type="button" data-k="dist" class="on">Distancia</button><button type="button" data-k="area">Área</button><button type="button" data-k="ang">Ángulo</button></div>
+    <button type="button" id="fCerrar" hidden>Cerrar área</button>
+    <button type="button" id="fGirar">Girar referencia</button>
+    <button type="button" id="fUndo">Deshacer</button>
+    <button type="button" id="fClear">Borrar medidas</button>
+    <button type="button" id="fSave">Guardar imagen</button>
+  </div>
+  <ol class="lista" id="fList"></ol>
+</section>
+
+<section id="v-ar" hidden>
+  <p class="aviso" id="arEstado">Revisando si tu celular soporta realidad aumentada…</p>
+  <div class="fila"><button type="button" class="pri" id="arStart" disabled>Empezar a medir</button></div>
+  <ol class="lista" id="arList"></ol>
+  <p class="nota">Mueve el celular despacio hasta que aparezca el círculo sobre la superficie. Precisión aproximada: 1 a 3 %. Funciona mejor con buena luz y superficies con textura.</p>
+</section>
+
+<section id="v-lejos" hidden>
+  <div class="visor"><video id="lVid" playsinline muted autoplay></video><div class="mira"></div><div class="lectura" id="lLive">--</div></div>
+  <div class="fila">
+    <label>Altura de la cámara al piso (m) <input type="number" id="lH" min="0.2" max="50" step="0.01" value="1.4"></label>
+    <button type="button" id="lLuz" hidden>Linterna</button>
+  </div>
+  <div class="fila">
+    <button type="button" class="pri" id="lCam">Abrir cámara</button>
+    <button type="button" id="lBase">1. Marcar base</button>
+    <button type="button" id="lTop" disabled>2. Marcar parte alta</button>
+    <button type="button" id="lReset">Borrar</button>
+  </div>
+  <p class="valor chico" id="lRes">--</p>
+  <p class="nota">Apunta la cruz a donde el objeto toca el piso y marca la base; después apunta arriba. El piso debe ser parejo. Es un estimado (5 a 10 %).</p>
+</section>
+
+<section id="v-regla" hidden>
+  <p class="nota">Primero calibra: pon una tarjeta bancaria o la cédula sobre el recuadro y mueve la barra hasta que coincidan.</p>
+  <div class="tarjeta" id="rCard">tarjeta 8,56 cm</div>
+  <input type="range" id="rCal" min="3.5" max="9" step="0.01" aria-label="Calibrar regla">
+  <div class="valor chico" id="rVal">--</div>
+  <canvas id="rCv" class="regla" aria-label="Regla en pantalla"></canvas>
+</section>
+</main>
+
+<div id="arUI" hidden>
+  <canvas id="arCv"></canvas>
+  <div class="arTop"><span id="arMsg">Busca una superficie…</span></div>
+  <div class="arBot">
+    <button type="button" class="pri" id="arAdd">+ Punto</button>
+    <button type="button" id="arArea">Cerrar área</button>
+    <button type="button" id="arUndo">Deshacer</button>
+    <button type="button" id="arNew">Nueva medida</button>
+    <button type="button" id="arExit">Salir</button>
+  </div>
+</div>
+
+<script src="js/nucleo.js"></script>
+<script src="js/nivel.js"></script>
+<script src="js/foto.js"></script>
+<script src="js/ar.js"></script>
+<script src="js/lejos.js"></script>
+<script src="js/regla.js"></script>
+<script src="js/arranque.js"></script>
+</body>
+</html>

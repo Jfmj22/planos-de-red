@@ -34,6 +34,18 @@ App publicada en Claude: https://claude.ai/artifact/Q9Xh5JsoqmdSqtPkRTcmXo
    - Tres pestañas: vista del tablero (sencilla), diagrama de principio y plano de cableado (todos los conductores, numerados y con calibre, tabla de conexiones; tocar un cable o aparato lo resalta; acercar), diagrama de principio, lista de materiales y PDF/PNG.
    - Para quien no sabe: asistente con preguntas sencillas al crear, guía paso a paso, glosario, calculadora de vatios (V × A) y problemas con su solución; el botón 🔧 muestra qué cambia antes de aplicar.
 
+## Medidor y nivel
+
+App aparte en `medir/` (botón «Medidor y nivel» en el inicio), instalable en el celular, sin anuncios y sin enviar datos.
+
+- Nivel de burbuja (acostado y de canto) con grados y pendiente.
+- Medir sobre una foto con una referencia (tarjeta, hoja carta/A4 o medida propia): distancias, áreas y ángulos.
+- Medir con realidad aumentada (Android con Chrome compatible con ARCore; no en iPhone).
+- Distancias y alturas grandes por inclinación.
+- Regla en pantalla calibrable.
+
+Las medidas son aproximadas: para cortes o compras críticas, confirmar con metro.
+
 ## Cómo funciona
 
 - Sin compilación: `index.html` carga `estilos.css` y los archivos de `js/` en orden.

@@ -1,0 +1,39 @@
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0f172a;color:#e2e8f0;padding-bottom:env(safe-area-inset-bottom)}
+header{display:flex;gap:10px;align-items:center;padding:10px 14px}
+header b{flex:1;font-size:18px}
+nav{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:0 8px;position:sticky;top:0;background:#0f172a;z-index:2}
+nav button{padding:11px 2px}
+nav button.on,.seg button.on{background:#2563eb;border-color:#2563eb;color:#fff}
+main{max-width:720px;margin:0 auto;padding:12px}
+button,select,input[type=number],.btn{font:inherit;color:#e2e8f0;background:#1e293b;border:1px solid #334155;border-radius:10px;padding:9px 12px}
+button,.btn{cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+.pri{background:#16a34a;border-color:#16a34a;color:#fff;font-weight:600}
+input[type=number]{width:90px}
+.fila{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;margin:10px 0}
+.seg{display:flex;gap:4px}
+.chk{display:flex;gap:6px;align-items:center}
+.valor{font-size:56px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums;margin:6px 0}
+.valor.chico{font-size:24px;margin:8px 0}
+.valor.ok{color:#22c55e}
+.nota{color:#94a3b8;font-size:14px;text-align:center;margin:6px 0}
+.aviso{background:#1e293b;border-radius:10px;padding:10px;font-size:14px;text-align:center}
+.nivel{display:block;width:100%;max-width:420px;height:min(420px,52vh);margin:0 auto}
+.lienzo{position:relative;text-align:center}
+#fCv{max-width:100%;touch-action:none;border-radius:8px}
+.lista{font-size:17px;line-height:1.7}
+.visor{position:relative;background:#000;border-radius:12px;overflow:hidden;height:48vh}
+.visor video{width:100%;height:100%;object-fit:cover}
+.mira{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px 0 0 -32px;background:linear-gradient(#f43f5e,#f43f5e) center/2px 100% no-repeat,linear-gradient(#f43f5e,#f43f5e) center/100% 2px no-repeat}
+.lectura{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-weight:700;text-shadow:0 0 4px #000}
+.tarjeta{height:60px;background:#334155;border:2px solid #e2e8f0;border-radius:10px;margin:8px auto;display:flex;align-items:center;justify-content:center;max-width:100%}
+#rCal{width:100%}
+.regla{display:block;width:100%;height:60vh;touch-action:none;background:#f8fafc;border-radius:8px}
+body.enAR{background:transparent}
+body.enAR>header,body.enAR>nav,body.enAR>main{display:none}
+#arUI{position:fixed;inset:0}
+#arCv{position:absolute;inset:0;width:100%;height:100%}
+.arTop{position:absolute;top:max(14px,env(safe-area-inset-top));left:10px;right:10px;text-align:center;font-size:20px;font-weight:700;text-shadow:0 0 6px #000,0 0 3px #000}
+.arBot{position:absolute;bottom:max(16px,env(safe-area-inset-bottom));left:8px;right:8px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
