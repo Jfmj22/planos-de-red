@@ -118,7 +118,7 @@
 - `EN_BATS`, `enOpcBat` (calculo), `enBaterias` (`#enBat`). Escoger fija `cfg.batV`/`batAh`. Tamaños genéricos sin marcas ni precios.
 
 ## Medidor y nivel (app aparte en `medir/`, 23 dic 2026)
-- PWA independiente, sin anuncios, librerías ni envío de datos: manifest, iconos y service worker propios (`medidor-vN`, subirlo en cada cambio de `medir/`). Se entra por `medir/` o por el botón «Medidor y nivel» del inicio.
+- PWA independiente, sin anuncios, librerías ni envío de datos: manifest, iconos y service worker propios (`medidor-vN`, subirlo en cada cambio de `medir/`). Se entra por `medir/` o por el botón «Medidor y nivel» del inicio; «← Planos» regresa. El usuario decidió dejarlo en este repo (no crear otro).
 - Pestañas: Nivel (`nivel.js`: burbuja acostado/de canto, pendiente %, poner en cero, congelar, sonido/vibración), Foto (`foto.js`: homografía con tarjeta/carta/A4/rectángulo propio o línea; distancia, área, ángulo, lupa, deshacer, guardar imagen), AR (`ar.js`: WebXR hit-test, puntos, área), Lejos (`lejos.js`: distancia y altura por inclinación con altura de cámara conocida, linterna), Regla (`regla.js`, calibrable). Comunes en `nucleo.js` (`Sensor`, `fmtL`, cámara).
 - El `sw.js` de la raíz ahora solo borra cachés `planos-` (antes borraba todas, incluida la del medidor). planos-v26.
 - Probado con Playwright (Pixel 5 y escritorio) con sensores simulados e imagen dibujada.

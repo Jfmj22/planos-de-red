@@ -3,6 +3,7 @@
 body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0f172a;color:#e2e8f0;padding-bottom:env(safe-area-inset-bottom)}
 header{display:flex;gap:10px;align-items:center;padding:10px 14px}
 header b{flex:1;font-size:18px}
+.volver{color:#93c5fd;text-decoration:none;padding:9px 0}
 nav{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:0 8px;position:sticky;top:0;background:#0f172a;z-index:2}
 nav button{padding:11px 2px}
 nav button.on,.seg button.on{background:#2563eb;border-color:#2563eb;color:#fff}
