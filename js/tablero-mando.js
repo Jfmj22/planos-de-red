@@ -4,7 +4,7 @@ const MD_HP=[0.25,0.5,0.75,1,1.5,2,3,5,7.5,10,15,20,25];
 const MD_AC3=[9,12,18,25,32,40,50,65,80,95];
 const MD_TERM=[[0.63,1],[1,1.6],[1.6,2.5],[2.5,4],[4,6],[5.5,8],[7,10],[9,13],[12,18],[17,25],[23,32],[30,40],[37,50],[48,65],[55,70],[63,80]];
 const MD_RET=4000;   /* ms del temporizador estrella-triángulo en el simulador */
-let mdSel=null,mdS=null,mdTimers=[];
+let mdSel=null,mdS=null,mdTimers=[],mdDemo=null; /* mdDemo: práctica desde «Aprende», no se guarda */
 
 function mdNorm(a){return (Array.isArray(a)?a:[]).filter(x=>x&&MD_TIPOS[x.tipo]).slice(0,20).map(x=>{
   const f=x.tipo==='directo'||x.tipo==='bomba'?(num(x.f,3)===1?1:3):3;
@@ -146,7 +146,7 @@ function mdSvgFuerza(m,s){const tri=m.f===3,n=tri?3:2,X=tri?[50,90,130]:[60,120]
   return {w:230,h:310,svg:o};}
 
 /* ---------- vista y simulador ---------- */
-const mdSelM=()=>(S.mando||[]).find(x=>x.id===mdSel)||(S.mando||[])[0];
+const mdSelM=()=>mdDemo||(S.mando||[]).find(x=>x.id===mdSel)||(S.mando||[])[0];
 function mdLog(t,k){mdS.log.unshift({t,k:k||'ok'});mdS.log.length=Math.min(mdS.log.length,6);}
 function mdReinicia(){mdTimers.forEach(clearTimeout);mdTimers=[];mdS=mdEstadoIni();}
 /* aplica un cambio, resuelve el circuito y explica lo que pasó */
@@ -199,12 +199,16 @@ function mdRender(){if(S.kind!=='tablero')return;const L=S.mando||(S.mando=[]),m
   <div style="padding:0 10px 8px;font-weight:700" id="mdEst" role="status"></div>
   <div class="mdgrid"><div><div class="hint" style="color:#475569">Fuerza</div><div id="mdFuerza" class="mdsvg"></div></div><div><div class="hint" style="color:#475569">Mando (rojo = con tensión)</div><div id="mdMando" class="mdsvg"></div></div></div>
   <div id="mdLogL" style="padding:6px 10px 10px"></div></div>`;
+  if(mdDemo){box.querySelectorAll(':scope>.card').forEach((c,i,a)=>{if(i<a.length-1)c.remove();});
+    box.insertAdjacentHTML('afterbegin',`<div class="card" style="padding:10px;display:flex;gap:10px;flex-wrap:wrap;align-items:center"><b>Práctica: ${MD_TIPOS[m.tipo]}</b><span class="hint" style="color:#475569">No se guarda ni entra al presupuesto.</span><button type="button" class="btn" id="mdVolver">← Volver a la lección</button><button type="button" class="btn" id="mdSalir">Salir de la práctica</button></div>`);}
   if(foco){const el=box.querySelector(`[data-k="${foco}"]`);if(el)el.focus();}
   mdPintaSim();}
 
 /* eventos (una sola vez; el contenido se vuelve a dibujar) */
 (()=>{const box=$('#mdBody');
   box.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const m=mdSelM();
+    if(b.id==='mdVolver'){location.hash='#p-'+curId+'-a';return;}
+    if(b.id==='mdSalir'){mdDemo=null;mdSel=null;mdReinicia();mdRender();return;}
     if(b.dataset.nuevo){const n=mdNuevo(S,b.dataset.nuevo);S.mando.push(n);mdSel=n.id;mdReinicia();commit();return;}
     if(b.dataset.sel)return mdCambia(s=>{s.sel=b.dataset.sel;},'Selector en '+({M:'Manual','0':'0',A:'Auto'})[b.dataset.sel]+'.');
     if(b.id==='mdDel'){S.mando=S.mando.filter(x=>x!==m);mdSel=null;commit();toast('Arrancador eliminado (puedes deshacer). El breaker, si lo pusiste, sigue en el tablero.');}

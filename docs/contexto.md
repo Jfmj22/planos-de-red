@@ -131,3 +131,9 @@
 - Los diagramas son propios; no se copió material del curso de la carpeta de Drive (solo se leyó como referencia).
 - Probado con Playwright (escritorio y Pixel 5): lógica de los 4 arranques, sobrecarga, deshacer, recarga.
 - NO probado: celular físico, revisión por un electricista de diagramas y dimensionamiento, descarga del PDF. Corriente del motor y protecciones son estimadas; los diagramas de comandos no salen en el PDF. No hay arranque suave ni variador.
+
+### Tablero: pestaña «Aprende» (25 dic 2026, sw v29)
+- `js/tablero-aprende.js`, ruta `#p-id-a`: `AP_LEC` (12 lecciones; en cada pregunta la primera opción es la correcta y `apOrden` las rota), `apDibujo`, repaso de 10, notas en `localStorage['aprende']`. «Practicar» usa `mdDemo` (no se guarda ni entra al presupuesto).
+- Texto y dibujos propios sobre los temas del curso que compró el usuario (carpeta de Drive); no copiar texto ni imágenes: el repo es público.
+- No leído: «producto principal.pdf» (64 MB, sin texto extraíble, supera el límite de descarga) ni los `.xlsm`.
+- No hay en el simulador: guardamotor, fusibles, falla de fase, arranque secuencial ni motor monofásico con inversión. Contenido sin revisión de un electricista.

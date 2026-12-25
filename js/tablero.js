@@ -461,4 +461,5 @@ function tbRenderAll(){if(S.kind!=='tablero')return;
   if(tbView==='ed'&&tbSim){$('#vTab').classList.add('simon');tsRender();}
   else if(tbView==='ed'){$('#vTab').classList.remove('simon');tbRenderEd();const want=tbSel&&(tbSel==='proj'||tbDev(S,tbSel))?tbSel:'none';if(tbPanelFor!==want||!tbPanel.contains(document.activeElement))tbRenderPanel();else tbRenderLive();}
   else if(tbView==='mando')mdRender();
+  else if(tbView==='aprende')apRender();
   else tbResRender();}
