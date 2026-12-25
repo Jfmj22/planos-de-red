@@ -314,6 +314,10 @@ body:has(#edBar:not([hidden])) #tbPanel.open{bottom:calc(var(--nav) + 6px);max-h
 body:has(#edBar:not([hidden])) #vTab.sheet{padding-bottom:calc(var(--nav) + 52vh)}
 body:has(#edBar:not([hidden])) .toast{bottom:auto;top:12px;z-index:60}}
 .btn.org{background:#f97316;border-color:#ea580c;color:#fff}.btn.org:hover{background:#ea580c}.tbpvt{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px}.tbpvt .btn{white-space:nowrap;min-height:36px;padding:4px 12px;font-size:13px}.tbpv{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}.tbpv svg{display:block;width:100%;height:auto}
+.mdgrid{display:grid;grid-template-columns:minmax(230px,1fr) minmax(0,2.4fr);gap:10px;padding:0 10px}.mdgrid>div{min-width:0}.mdsvg{overflow:auto;background:#fff;border:1px solid var(--line);border-radius:10px;padding:6px}
+@media(max-width:700px){.mdgrid{grid-template-columns:minmax(0,1fr)}}
+.mdpb[data-pb]{min-height:44px}
+@keyframes mdgira{to{transform:rotate(360deg)}}.mdgira{animation:mdgira 1.2s linear infinite}.mdgira.rev{animation-direction:reverse}
 #vTab.simon .tbed{display:none!important}#vTab:not(.simon) .tbsm{display:none!important}
 
 /* alimentación / solar */

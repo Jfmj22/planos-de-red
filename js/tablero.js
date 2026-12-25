@@ -96,6 +96,7 @@ function normTablero(d){
   const main=o.devs.find(x=>x.k==='main');o.devs=o.devs.filter(x=>x.k!=='main'||x===main);o.devs.forEach(x=>{if(!seen.has(x.id)&&ids.has(x.id)){tbPlace(o,x);seen.add(x.id);}});
   o.prices={};if(d.prices&&typeof d.prices==='object')for(const k of Object.keys(d.prices).slice(0,200)){const v=num(d.prices[k],0);if(v>0)o.prices[k.slice(0,40)]=v;}
   if(o.sup.legs>1&&!(Array.isArray(d.devs)&&d.devs.some(x=>x&&x.fa!=null)))tbAutoBalance(o);
+  o.mando=mdNorm(d.mando);o.quote={mo:Math.max(0,num(d.quote&&d.quote.mo,0)),otros:Math.max(0,num(d.quote&&d.quote.otros,0)),iva:Math.min(100,Math.max(0,num(d.quote&&d.quote.iva,0)))};
   return o;}
 
 /* ---------- dibujo del frente (el mismo para el editor, el simulador, la miniatura y el PDF) ---------- */
@@ -459,4 +460,5 @@ function tbRenderAll(){if(S.kind!=='tablero')return;
   $('#edName').textContent=S.meta.proj||S.meta.title;{const t=tbStats(S);$('#edSt').innerHTML=`<span>${t.circ} circuitos</span><span>${t.kw} kW</span><span>General ${t.main}</span>${t.bad?`<span style="background:#fee2e2;border-color:#f87171;color:#991b1b">${t.bad} problema${t.bad>1?'s':''}</span>`:''}`;}
   if(tbView==='ed'&&tbSim){$('#vTab').classList.add('simon');tsRender();}
   else if(tbView==='ed'){$('#vTab').classList.remove('simon');tbRenderEd();const want=tbSel&&(tbSel==='proj'||tbDev(S,tbSel))?tbSel:'none';if(tbPanelFor!==want||!tbPanel.contains(document.activeElement))tbRenderPanel();else tbRenderLive();}
+  else if(tbView==='mando')mdRender();
   else tbResRender();}

@@ -138,9 +138,9 @@ $('#mForm').addEventListener('submit',async e=>{e.preventDefault();
 
 /* ---------- rutas ---------- */
 function show(home){$('#vHome').hidden=!home;$('#edBar').hidden=home;}
-function hideEditors(){['#v2d','#v3d','#vRack','#vRackU','#vTab','#vTabRes','#vEnergia','#vEnergiaRes'].forEach(q=>$(q).hidden=true);}
+function hideEditors(){['#v2d','#v3d','#vRack','#vRackU','#vTab','#vTabRes','#vMando','#vEnergia','#vEnergiaRes'].forEach(q=>$(q).hidden=true);}
 function route(fromIndex){
-  const h=location.hash.slice(1),m=h.match(/^p-([a-z0-9]+)(-3d|-u|-s|-r)?$/);
+  const h=location.hash.slice(1),m=h.match(/^p-([a-z0-9]+)(-3d|-u|-s|-r|-m)?$/);
   const key=h+'|'+store.ready;
   if(fromIndex===true&&key===lastKey){if(!m)renderHome();return;}
   lastKey=key;
@@ -148,14 +148,14 @@ function route(fromIndex){
   if(!store.ready){show(true);hideEditors();renderHome();return;}
   if(!openProject(m[1])){show(true);hideEditors();renderHome();status('No se encontró ese proyecto; puede que lo hayan eliminado.');return;}
   commit();show(false);
-  $('#tab4').hidden=S.kind!=='tablero';
+  $('#tab4').hidden=$('#tab5').hidden=S.kind!=='tablero';
   if(S.kind==='energia'){hideEditors();if(R3)R3.run=false;enView=m[2]==='-r'?'res':'ed';
     $('#tab2').textContent='Diseño';$('#tab2').href='#p-'+curId;$('#tab3').textContent='Resumen y PDF';$('#tab3').href='#p-'+curId+'-r';
     $('#tab2').setAttribute('aria-current',enView==='ed'?'page':'false');$('#tab3').setAttribute('aria-current',enView==='res'?'page':'false');
     enRenderAll();return;}
-  if(S.kind==='tablero'){hideEditors();if(R3)R3.run=false;tbView=m[2]==='-r'?'res':'ed';tbSim=m[2]==='-s';
-    [['#tab2','Tablero',''],['#tab3','Simulador','-s'],['#tab4','Resumen y PDF','-r']].forEach(([q,t,sf])=>{$(q).textContent=t;$(q).href='#p-'+curId+sf;$(q).setAttribute('aria-current',(tbView==='ed'&&!tbSim&&!sf||tbSim&&sf==='-s'||tbView==='res'&&sf==='-r')?'page':'false');});
-    $('#vTab').hidden=tbView!=='ed';$('#vTabRes').hidden=tbView!=='res';tbRenderAll();return;}
+  if(S.kind==='tablero'){hideEditors();if(R3)R3.run=false;tbView=m[2]==='-r'?'res':m[2]==='-m'?'mando':'ed';tbSim=m[2]==='-s';
+    [['#tab2','Tablero',''],['#tab3','Simulador','-s'],['#tab5','Comandos','-m'],['#tab4','Resumen y PDF','-r']].forEach(([q,t,sf])=>{$(q).textContent=t;$(q).href='#p-'+curId+sf;$(q).setAttribute('aria-current',(tbView==='ed'&&!tbSim&&!sf||tbSim&&sf==='-s'||tbView==='res'&&sf==='-r'||tbView==='mando'&&sf==='-m')?'page':'false');});
+    $('#vTab').hidden=tbView!=='ed';$('#vTabRes').hidden=tbView!=='res';$('#vMando').hidden=tbView!=='mando';if(tbView!=='mando'&&typeof mdReinicia==='function')mdReinicia();tbRenderAll();return;}
   if(S.kind==='rack'){hideEditors();if(R3)R3.run=false;const isU=m[2]==='-u';
     $('#tab2').textContent='Diagrama';$('#tab3').textContent='Vista del rack';$('#tab2').href='#p-'+curId;$('#tab3').href='#p-'+curId+'-u';
     $('#tab2').setAttribute('aria-current',isU?'false':'page');$('#tab3').setAttribute('aria-current',isU?'page':'false');

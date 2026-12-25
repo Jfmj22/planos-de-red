@@ -123,3 +123,11 @@
 - El `sw.js` de la raíz ahora solo borra cachés `planos-` (antes borraba todas, incluida la del medidor). planos-v26.
 - Probado con Playwright (Pixel 5 y escritorio) con sensores simulados e imagen dibujada.
 - NO probado: celular físico (sensores, cámara, linterna), sesión AR real (solo las fórmulas de proyección y área), iPhone, instalación como PWA, compartir/descargar la imagen, precisión con fotos reales.
+
+## Tablero: comandos de motores y presupuesto (25 dic 2026, sw v28)
+- `js/tablero-mando.js`, ruta `#p-id-m` (pestaña «Comandos», `#vMando`). Datos en `S.mando` (`mdNorm`); cálculo `mdCalc`, materiales de control `mdBom` (entran en `tbBom`), circuito `mdCircuito` (com + ramas), lógica `mdResolver`/`mdMotor`, dibujos `mdSvgFuerza`/`mdSvgMando`, `mdEnTablero` crea el breaker curva D.
+- Presupuesto: `tbPresu`, datos en `S.quote={mo,otros,iva}`; en Resumen, hoja de materiales del PDF (si no caben los ítems avisa que están en el CSV) y CSV. El IVA se aplica sobre todo (materiales + mano de obra + otros).
+- Se corrigió: al pasar de un precio a otro campo, el redibujo podía quitar el foco (`commit` diferido).
+- Los diagramas son propios; no se copió material del curso de la carpeta de Drive (solo se leyó como referencia).
+- Probado con Playwright (escritorio y Pixel 5): lógica de los 4 arranques, sobrecarga, deshacer, recarga.
+- NO probado: celular físico, revisión por un electricista de diagramas y dimensionamiento, descarga del PDF. Corriente del motor y protecciones son estimadas; los diagramas de comandos no salen en el PDF. No hay arranque suave ni variador.

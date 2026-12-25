@@ -124,9 +124,13 @@ function tbSheetPages(){
   /* 5. materiales */
   {const cols=[{h:'ÍTEM',w:60},{h:'DESCRIPCIÓN',w:760},{h:'CANT.',w:160,al:'end'},{h:'PRECIO UNIT.',w:200,al:'end'},{h:'TOTAL',w:220,al:'end'}];let tot=0;
    const rows=B.map((r,i)=>{const p=st.prices[r.k]||0;tot+=p*r.q;return [String(i+1),r.d,r.q+' '+r.u,p?st.sup.mon+' '+fm(p,2):'—',p?st.sup.mon+' '+fm(p*r.q,2):'—'];});
-   rows.push(['','Total general','','',st.sup.mon+' '+fm(tot,2)]);rows[rows.length-1].b=true;rows[rows.length-1].hl=true;
+   const P=tbPresu(st,B),din=v=>st.sup.mon+' '+fm(v,2),pie=[['','Materiales','','',din(tot)]];
+   if(P.mo)pie.push(['','Mano de obra','','',din(P.mo)]);if(P.otros)pie.push(['','Otros gastos','','',din(P.otros)]);if(P.iva)pie.push(['',`IVA ${P.ivaP} %`,'','',din(P.iva)]);
+   pie.push(['','TOTAL PRESUPUESTO','','',din(P.total)]);pie[pie.length-1].b=true;pie[pie.length-1].hl=true;
+   const max=29-pie.length;if(rows.length>max){const extra=rows.length-max+1;rows.splice(max-1,extra,['',`… y ${extra} ítems más (están en la descarga CSV)`,'','','']);}
+   rows.push(...pie);
    let b=`<text x="64" y="118" font-size="22" font-weight="700" fill="#0f172a">Lista de materiales</text><text x="64" y="142" font-size="12.5" fill="#475569">Cables por estimación del recorrido de cada circuito (fase + neutro + tierra). Los precios son los que escribiste en el proyecto.</text>`;
-   b+=tbTabla(64,164,cols,rows.slice(0,28),{rh:26}).s;pages.push(tbPageWrap(M,5,TOT,'Lista de materiales',b));}
+   b+=tbTabla(64,164,cols,rows,{rh:26}).s;pages.push(tbPageWrap(M,5,TOT,'Lista de materiales',b));}
   /* 6. directorio de circuitos y documentación */
   {let b=`<text x="64" y="118" font-size="22" font-weight="700" fill="#0f172a">Directorio de circuitos (para pegar en la puerta del tablero)</text>`;
    b+=tbTabla(64,140,[{h:'N.º',w:80},{h:'CIRCUITO',w:520},{h:'FASE',w:140},{h:'BREAKER',w:200},{h:'CABLE',w:200},{h:'DIFERENCIAL',w:300}],R.cir.slice(0,22).map(c=>[c.tag,c.d.name,L>1?tbFaseNom(L,c.d.fa,c.d.p):'—',c.d.p+'P '+c.d.c+c.d.in+' A',tbLab(c.d.mm,st.sup.norma),c.rc?R.rcds.find(r=>r.d===c.rc).tag:'—']),{rh:26}).s;

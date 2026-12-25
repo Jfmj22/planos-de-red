@@ -24,6 +24,9 @@ App publicada en Claude: https://claude.ai/artifact/Q9Xh5JsoqmdSqtPkRTcmXo
    - Importa un tablero existente desde PDF, foto o texto (con vista previa) y exporta DXF y CSV.
    - Resumen: cuadro de cargas, memoria de cálculo, demanda NTC 2050, lista de materiales con precios, vista previa del PDF por hojas y PDF de 7 hojas (más una opcional con las pruebas del simulador).
 
+   - **Comandos (arranque de motores)**: arranque directo, inversión de giro, estrella–triángulo y motobomba con flotador (Manual / 0 / Auto). Diagramas de fuerza y mando, simulador (pulsadores, breakers, sobrecarga, temporizador), cálculo de contactor, térmico, breaker y cable, y botón para poner el breaker en el tablero.
+   - Presupuesto: materiales con precios, mano de obra, otros gastos e IVA (pantalla, PDF y CSV).
+
 4. **Alimentación / solar**: diseño de sistemas con paneles, baterías, inversor y red (cámaras en un punto remoto, iluminación, casa, respaldo de rack o lo que se agregue).
    - Modos: solo solar, solar + red (híbrido), respaldo sin paneles y solar conectado a la red sin baterías.
    - Calcula consumo diario, banco de baterías, paneles (serie/paralelo), controlador MPPT o inversor, cables DC/AC, fusibles y protecciones, salidas DC/PoE según distancia y tipo de gabinete.
