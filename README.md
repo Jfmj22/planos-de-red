@@ -1,4 +1,4 @@
-# Planos de red
+# Amperia (antes «Planos de red»)
 
 App web (HTML, CSS y JavaScript sin compilación) para diseñar y documentar redes de datos de instituciones educativas.
 

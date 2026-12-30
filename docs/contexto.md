@@ -142,3 +142,7 @@
 - `curso/` (index.html, curso.js, manifest, sw.js, icons): PWA instalable que reutiliza `js/tablero-aprende.js`, `js/tablero-mando.js` y `js/tablero-calculo.js`; `curso.js` pone lo mínimo que esperan (`S`, `curId='curso'`, ayudas). No duplicar lecciones: se editan en `tablero-aprende.js` y al cambiarlas subir `planos-vN` y `curso-vN`.
 - 4 lecciones nuevas: placa del motor, pruebas con multímetro, cálculos y fallas (16 en total). Sigue en la pestaña «Aprende» del tablero; las notas se comparten (mismo sitio).
 - Sin probar en celular real (instalación, uso sin internet) ni revisado por un electricista.
+
+### Nombre y logo: «Amperia» (30 dic 2026, sw v31)
+- La app principal se llama Amperia (logo: «A» blanca con onda amarilla sobre degradado índigo-cian). No cambian la URL, el repo, las claves de `localStorage` ni el prefijo de caché `planos-`. El mini curso conserva su rayo naranja.
+- No se revisó si el nombre está registrado. Sin probar cómo actualiza el nombre/ícono una app ya instalada en el celular.

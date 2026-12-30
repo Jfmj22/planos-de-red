@@ -1,4 +1,4 @@
-# Planos de red — guía para sesiones de Claude
+# Amperia (antes «Planos de red») — guía para sesiones de Claude
 
 App web estática (HTML/CSS/JS sin compilar) con 3 tipos de proyecto: plano de red, conexionado de rack y **tablero eléctrico**. Lee `docs/contexto.md` (estado y decisiones) y `README.md` antes de cambiar nada.
 

@@ -309,5 +309,5 @@ function enSheetPages(){
 /* el plano usa una hoja tan alta como haga falta, para que los números y bornes se lean al imprimir o ampliar */
 function enHojaPlano(M,n,tot,title,g){const sc=Math.min(1.7,1552/g.w),h=Math.max(1060,Math.ceil(g.h*sc)+200);
   return {w:1680,h,s:`<svg xmlns="http://www.w3.org/2000/svg" width="1680" height="${h}" viewBox="0 0 1680 ${h}" font-family="${TBF}"><rect width="1680" height="${h}" fill="#fff"/><rect x="40" y="30" width="1600" height="${h-60}" fill="none" stroke="#0f172a" stroke-width="1.5"/>
-  <text x="64" y="68" font-size="12" font-weight="700" fill="#0f172a">${n}. ${esc(title)}</text><text x="1616" y="68" text-anchor="end" font-size="12" font-weight="700" fill="#2563eb">Planos de red · Alimentación</text><line x1="64" y1="78" x2="1616" y2="78" stroke="#0f172a"/>
+  <text x="64" y="68" font-size="12" font-weight="700" fill="#0f172a">${n}. ${esc(title)}</text><text x="1616" y="68" text-anchor="end" font-size="12" font-weight="700" fill="#2563eb">Amperia · Alimentación</text><line x1="64" y1="78" x2="1616" y2="78" stroke="#0f172a"/>
   <g transform="translate(${64+(1552-g.w*sc)/2} 90) scale(${sc})">${g.s}</g><g transform="translate(0 ${h-1060})">${tbRotulo(M,n,tot,title)}</g></svg>`};}
