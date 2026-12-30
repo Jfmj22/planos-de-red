@@ -144,5 +144,5 @@
 - Sin probar en celular real (instalación, uso sin internet) ni revisado por un electricista.
 
 ### Nombre y logo: «Amperia» (30 dic 2026, sw v31)
-- La app principal se llama Amperia (logo: «A» blanca con onda amarilla sobre degradado índigo-cian). No cambian la URL, el repo, las claves de `localStorage` ni el prefijo de caché `planos-`. El mini curso conserva su rayo naranja.
+- La app principal se llama Amperia (logo: «A» blanca con onda amarilla sobre degradado índigo-cian). No cambian la URL, el repo, las claves de `localStorage` ni el prefijo de caché `planos-`. El mini curso usa el logo «cuaderno y lápiz con rayo» sobre naranja (opción 6, elegida por el usuario).
 - No se revisó si el nombre está registrado. Sin probar cómo actualiza el nombre/ícono una app ya instalada en el celular.
