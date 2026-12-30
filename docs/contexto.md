@@ -137,3 +137,8 @@
 - Texto y dibujos propios sobre los temas del curso que compró el usuario (carpeta de Drive); no copiar texto ni imágenes: el repo es público.
 - No leído: «producto principal.pdf» (64 MB, sin texto extraíble, supera el límite de descarga) ni los `.xlsm`.
 - No hay en el simulador: guardamotor, fusibles, falla de fase, arranque secuencial ni motor monofásico con inversión. Contenido sin revisión de un electricista.
+
+### Mini curso como app aparte (30 dic 2026, sw v30, curso-v1)
+- `curso/` (index.html, curso.js, manifest, sw.js, icons): PWA instalable que reutiliza `js/tablero-aprende.js`, `js/tablero-mando.js` y `js/tablero-calculo.js`; `curso.js` pone lo mínimo que esperan (`S`, `curId='curso'`, ayudas). No duplicar lecciones: se editan en `tablero-aprende.js` y al cambiarlas subir `planos-vN` y `curso-vN`.
+- 4 lecciones nuevas: placa del motor, pruebas con multímetro, cálculos y fallas (16 en total). Sigue en la pestaña «Aprende» del tablero; las notas se comparten (mismo sitio).
+- Sin probar en celular real (instalación, uso sin internet) ni revisado por un electricista.

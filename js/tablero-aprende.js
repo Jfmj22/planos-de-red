@@ -46,6 +46,14 @@ const AP_LEC=[
  q:[['Una sirena debe sonar 10 s y después arrancar el motor. Se usa…',['Temporizador con retardo al energizar','Retardo al desenergizar','Relé térmico'],'Cuenta desde la orden y luego conmuta.'],
  ['El relé de falla de fase protege al motor cuando…',['Falta una fase','Hay mucha carga mecánica','Se abre la tapa'],'Trabajar en dos fases lo quema.'],
  ['En un temporizador, el borne común es…',['15','18','A2'],'15-16 NC y 15-18 NA.']]},
+{id:'pruebas',t:'Probar componentes con el multímetro',p:[
+ ['Antes de empezar','Corta, bloquea y verifica que no haya tensión. La continuidad y la resistencia se miden solo sin energía. Prueba las puntas entre sí: debe pitar.'],
+ ['Contactos y protecciones','Los NC pitan en reposo y los NA no; al accionarlos se invierte. En breakers y fusibles debe haber continuidad en cada polo (en ON) y nunca entre polos.'],
+ ['Bobinas y motores','Una bobina buena marca cierta resistencia: ni abierta ni cero. En un trifásico las tres mediciones de devanados deben ser muy parecidas. Entre devanado y carcasa no debe haber continuidad; para asegurar el aislamiento se usa un megóhmetro.'],
+ ['Condensadores','Descárgalos antes de tocarlos. Mide la capacidad y compárala con la etiqueta. Uno hinchado o con fuga se cambia.']],
+ q:[['Una bobina marca «circuito abierto». Está…',['Dañada','Buena','Sin ajustar'],'No hay camino para la corriente.'],
+ ['En un motor, devanado contra carcasa debe dar…',['Sin continuidad','Continuidad','Cero ohmios'],'Si conduce, hay una fuga peligrosa.'],
+ ['¿Cuándo se mide continuidad?',['Con el equipo sin energía','Con el equipo encendido','Solo en CC energizada'],'Con tensión se daña el instrumento y hay riesgo.']]},
 {id:'mono',t:'Motores monofásicos',p:[
  ['El problema del arranque','Con una sola fase el campo solo «pulsa»: no hay par para arrancar. Por eso tienen un <b>devanado auxiliar</b> desfasado del principal.'],
  ['Tipos','<b>Fase partida</b>: auxiliar de alambre delgado, poco par. <b>Condensador de arranque</b>: más par; un interruptor centrífugo lo desconecta cerca del 75-80 % de la velocidad. <b>Condensador permanente</b>: queda siempre conectado, sin centrífugo. <b>Doble condensador</b>: uno grande para arrancar y otro permanente. <b>Espira de sombra</b>: motores muy pequeños.'],
@@ -63,6 +71,13 @@ const AP_LEC=[
  q:[['Placa 220Δ/380Y en una red trifásica de 220 V:',['Triángulo','Estrella','Cualquiera'],'Cada devanado está hecho para 220 V.'],
  ['Para invertir el giro de un trifásico se…',['Cambian dos fases','Cambian las tres en rotación','Cambia el neutro'],'Rotar las tres deja la misma secuencia.'],
  ['En estrella, cada devanado recibe aproximadamente…',['58 % de la tensión de línea','100 %','173 %'],'V línea / √3.']]},
+{id:'placa',t:'Cómo leer la placa del motor',p:[
+ ['Potencia y corriente','La potencia (kW o HP; 1 HP = 746 W) es la que entrega el eje, no la que consume. La <b>corriente nominal</b> depende de la tensión y la conexión: usa la que corresponde a tu red.'],
+ ['Frecuencia y velocidad','En Colombia la red es de 60 Hz. La velocidad del campo es 120 × f / polos: con 4 polos, 1800 rpm; la placa muestra un poco menos (por ejemplo 1740).'],
+ ['Otros datos','<b>Factor de servicio</b>: margen de sobrecarga permitido. <b>Clase de aislamiento</b>: temperatura máxima (A 105, E 120, B 130, F 155, H 180 °C). <b>Ip/In</b>: cuántas veces la corriente nominal toma al arrancar. <b>IP</b>: protección contra polvo y agua.']],
+ q:[['Un motor de 4 polos a 60 Hz gira cerca de…',['1750 rpm','3500 rpm','900 rpm'],'120 × 60 / 4 = 1800, menos el deslizamiento.'],
+ ['Ip/In = 7 significa que al arrancar toma…',['7 veces la corriente nominal','7 A','7 % más'],'Es la relación de arranque.'],
+ ['La potencia de la placa es…',['La que entrega el eje','La que consume de la red','La del breaker'],'El consumo es mayor por las pérdidas.']]},
 {id:'directo',t:'Arranque directo y circuito de sello',d:'directo',s:'directo',p:[
  ['Dos circuitos','<b>Fuerza</b>: breaker → contactor → relé térmico → motor. <b>Mando</b>: protección → 95-96 → paro (NC) → marcha (NA) → bobina.'],
  ['El sello','El auxiliar 13-14 de K1 va en paralelo con el botón de marcha. Al entrar K1 se alimenta a sí mismo y puedes soltar el botón.'],
@@ -91,7 +106,23 @@ const AP_LEC=[
  ['Antes de trabajar','Corta, bloquea y marca; verifica con un multímetro que no haya tensión (prueba antes el instrumento en un punto conocido). Los condensadores guardan carga. En tableros energizados solo trabaja personal calificado.']],
  q:[['En la posición 0 del selector la bomba…',['No arranca','Arranca con el flotador','Arranca con el pulsador'],'0 es fuera de servicio.'],
  ['Para arrancar dos motores en secuencia se agrega…',['Un temporizador','Otro piloto','Un fusible gG'],'Retarda la segunda bobina.'],
- ['Antes de tocar un tablero hay que…',['Cortar, bloquear y verificar ausencia de tensión','Confiar en el piloto apagado','Solo apagar el pulsador'],'El pulsador de paro no desenergiza la fuerza.']]}];
+ ['Antes de tocar un tablero hay que…',['Cortar, bloquear y verificar ausencia de tensión','Confiar en el piloto apagado','Solo apagar el pulsador'],'El pulsador de paro no desenergiza la fuerza.']]},
+{id:'calculo',t:'Calcular corriente y equipos',p:[
+ ['Corriente del motor','Manda la placa. Si no la tienes, estima: trifásico I = P / (√3 × V × cos φ × η); monofásico I = P / (V × cos φ × η), con P en vatios.'],
+ ['Ejemplo','Motor de 5 HP (3730 W), trifásico, 220 V, cos φ 0,8 y rendimiento 0,85: I = 3730 / (1,73 × 220 × 0,8 × 0,85) ≈ 14,4 A.'],
+ ['Selección','Contactor con corriente AC-3 igual o mayor que la del motor. Relé térmico cuyo rango incluya la corriente nominal. Conductores para al menos el 125 % de ella (NTC 2050, sección 430). El breaker debe aguantar el arranque: confírmalo con la tabla del fabricante y la norma.']],
+ q:[['Motor de 14,4 A. ¿Qué contactor AC-3 sirve?',['18 A','12 A','9 A'],'El primero que iguala o supera la corriente.'],
+ ['Los conductores de un motor se calculan mínimo para…',['125 % de la corriente nominal','50 %','La corriente de placa sin margen'],'Regla de la sección 430.'],
+ ['Para ajustar el térmico usas…',['La corriente de placa','La corriente de arranque','La del breaker'],'Protege el motor en marcha.']]},
+{id:'fallas',t:'Buscar fallas',p:[
+ ['El contactor no entra','Revisa en orden: hay tensión de mando, breaker de control, térmico disparado (95-96), paro, marcha y por último la bobina.'],
+ ['Entra pero no se sostiene','Falta el sello: contacto 13-14 mal cableado o dañado.'],
+ ['Entra pero el motor no gira o zumba','Puede faltar una fase (fusible, polo del contactor, borne flojo). En monofásicos, condensador o centrífugo. Desconecta enseguida.'],
+ ['Dispara el térmico','Carga mecánica trabada o excesiva, fase faltante, tensión baja, mala ventilación o ajuste errado. Encuentra la causa antes de rearmar.'],
+ ['Método','Mira, huele y escucha; luego mide de la alimentación hacia la carga. Medir con tensión es solo para personal calificado, con equipo de protección.']],
+ q:[['K1 entra, pero cae al soltar marcha. Revisas…',['El contacto de sello','El motor','El piloto'],'Sin sello no se sostiene.'],
+ ['El térmico dispara una y otra vez. Lo correcto es…',['Buscar la causa','Subir el ajuste al máximo','Puentear 95-96'],'Anular la protección quema el motor.'],
+ ['Un trifásico zumba y se calienta. Sospecha de…',['Una fase faltante','Demasiada tensión de piloto','El color del botón'],'Trabaja en dos fases.']]}];
 
 let apSel=null,apResp={},apExam=null;
 const apNotas=()=>{try{return JSON.parse(localStorage.getItem('aprende'))||{};}catch(e){return {};}};
