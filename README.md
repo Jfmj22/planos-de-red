@@ -1,5 +1,7 @@
 # Amperia (antes «Planos de red»)
 
+El botón **Mini curso de electricidad** del inicio abre `curso/`: curso de comandos eléctricos con 55 módulos, preguntas, exámenes, simulador de arranques y modo «Armar mi circuito». Se instala aparte y funciona sin internet.
+
 App web (HTML, CSS y JavaScript sin compilación) para diseñar y documentar redes de datos de instituciones educativas.
 
 App publicada en Claude: https://claude.ai/artifact/Q9Xh5JsoqmdSqtPkRTcmXo
@@ -25,7 +27,7 @@ App publicada en Claude: https://claude.ai/artifact/Q9Xh5JsoqmdSqtPkRTcmXo
    - Resumen: cuadro de cargas, memoria de cálculo, demanda NTC 2050, lista de materiales con precios, vista previa del PDF por hojas y PDF de 7 hojas (más una opcional con las pruebas del simulador).
 
    - **Comandos (arranque de motores)**: arranque directo, inversión de giro, estrella–triángulo y motobomba con flotador (Manual / 0 / Auto). Diagramas de fuerza y mando, simulador (pulsadores, breakers, sobrecarga, temporizador), cálculo de contactor, térmico, breaker y cable, y botón para poner el breaker en el tablero.
-   - **Aprende** (también como app aparte, «Mini curso», en `curso/`): 16 lecciones de comandos eléctricos con diagramas, preguntas, repaso al azar y práctica en el simulador.
+   - **Aprende**: 16 lecciones de comandos eléctricos con diagramas, preguntas, repaso al azar y práctica en el simulador.
    - Presupuesto: materiales con precios, mano de obra, otros gastos e IVA (pantalla, PDF y CSV).
 
 4. **Alimentación / solar**: diseño de sistemas con paneles, baterías, inversor y red (cámaras en un punto remoto, iluminación, casa, respaldo de rack o lo que se agregue).

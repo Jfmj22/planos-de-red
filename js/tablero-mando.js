@@ -200,7 +200,7 @@ function mdRender(){if(S.kind!=='tablero')return;const L=S.mando||(S.mando=[]),m
   <div class="mdgrid"><div><div class="hint" style="color:#475569">Fuerza</div><div id="mdFuerza" class="mdsvg"></div></div><div><div class="hint" style="color:#475569">Mando (rojo = con tensión)</div><div id="mdMando" class="mdsvg"></div></div></div>
   <div id="mdLogL" style="padding:6px 10px 10px"></div></div>`;
   if(mdDemo){box.querySelectorAll(':scope>.card').forEach((c,i,a)=>{if(i<a.length-1)c.remove();});
-    box.insertAdjacentHTML('afterbegin',`<div class="card" style="padding:10px;display:flex;gap:10px;flex-wrap:wrap;align-items:center"><b>Práctica: ${MD_TIPOS[m.tipo]}</b>${curId==='curso'?'':'<span class="hint" style="color:#475569">No se guarda ni entra al presupuesto.</span>'}<button type="button" class="btn" id="mdVolver">← Volver a la lección</button><button type="button" class="btn" id="mdSalir">Salir de la práctica</button></div>`);}
+    box.insertAdjacentHTML('afterbegin',`<div class="card" style="padding:10px;display:flex;gap:10px;flex-wrap:wrap;align-items:center"><b>Práctica: ${MD_TIPOS[m.tipo]}</b><span class="hint" style="color:#475569">No se guarda ni entra al presupuesto.</span><button type="button" class="btn" id="mdVolver">← Volver a la lección</button><button type="button" class="btn" id="mdSalir">Salir de la práctica</button></div>`);}
   if(foco){const el=box.querySelector(`[data-k="${foco}"]`);if(el)el.focus();}
   mdPintaSim();}
 

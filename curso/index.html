@@ -1,27 +1,40 @@
 <!DOCTYPE html>
-<html lang="es" data-theme="light">
+<html lang="es">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mini curso de electricidad</title>
-<meta name="theme-color" content="#0f172a">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/icon-192.png">
+<title>Curso de comandos eléctricos</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;600&display=swap">
+<link rel="stylesheet" href="estilos.css">
+<link rel="stylesheet" href="elec.css">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../estilos.css">
+<meta name="theme-color" content="#0a6a72">
+<link rel="manifest" href="manifest.webmanifest">
 </head>
 <body>
-<main class="band"><div class="wrap" style="max-width:900px">
-<header class="appbar"><h1 style="font-size:20px;margin:6px 0">Mini curso de electricidad</h1><a class="btn" href="../index.html" style="text-decoration:none">← Amperia</a></header>
-<section id="vAprende"><div id="apBody"></div></section>
-<section id="vMando" hidden><div id="mdBody"></div></section>
-<p class="hint">Material de estudio. Trabajar en instalaciones reales exige personal calificado y cumplir RETIE y NTC 2050.</p>
-</div></main>
-<script src="curso.js"></script>
-<script src="../js/tablero-calculo.js"></script>
-<script src="../js/tablero-mando.js"></script>
-<script src="../js/tablero-aprende.js"></script>
-<script>cursoInicia();</script>
+<aside id="lateral">
+  <a class="volver" href="../index.html">← Amperia</a>
+  <span class="marca"><img src="icons/icon-192.png" alt="" width="34" height="34">Comandos eléctricos</span>
+  <button class="btn sec" id="tema" type="button">Modo oscuro</button>
+  <button class="btn sec" id="abrir" type="button">☰ Menú</button>
+  <nav id="menu" aria-label="Índice del curso"></nav>
+</aside>
+<main id="contenido">Cargando el curso… Si no aparece, comprueba que los archivos .js estén en la misma carpeta.</main>
+<script src="elec-motor.js"></script>
+<script src="elec-1.js"></script>
+<script src="elec-2.js"></script>
+<script src="elec-3.js"></script>
+<script src="elec-labs.js"></script>
+<script src="elec-arranques.js"></script>
+<script src="elec-aparatos.js"></script>
+<script src="elec-arranques2.js"></script>
+<script src="elec-extra.js"></script>
+<script src="elec-libre.js"></script>
+<script src="elec-curso.js"></script>
+<script src="siglas.js"></script>
+<script src="app.js"></script>
+<script src="tema.js"></script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 </body>
 </html>
