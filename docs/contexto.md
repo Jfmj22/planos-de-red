@@ -4,7 +4,7 @@
 - App publicada en Claude: https://claude.ai/artifact/Q9Xh5JsoqmdSqtPkRTcmXo
 - Copia de respaldo (versión del 29 nov 2026): https://claude.ai/artifact/GxnSyD3oWCXyb8khwTUWEz
 - **Desde el 30 nov 2026 el código está separado:** `index.html` (HTML), `estilos.css` y 11 archivos en `js/` (lista y orden en el README). Comparten variables globales: el orden de los `<script>` importa. Al publicar en Claude hay que subir también `estilos.css` y `js/*.js` con `files`. Publicada así el 30 nov 2026 (versión 30 del artifact).
-- Para probar en local: servidor `python -m http.server` (config "planos-de-red" en `GitHub/.claude/launch.json`, puerto 8765). Repositorio: https://github.com/Jfmj22/planos-de-red (privado). Se guarda en la base de datos del artifact: colección `proyectos/{id}`, con `json` (texto) o `state` (objeto).
+- Para probar en local: servidor `python -m http.server` (config "planos-de-red" en `GitHub/.claude/launch.json`, puerto 8765). Repositorio: https://github.com/Jfmj22/planos-de-red (público). Se guarda en la base de datos del artifact: colección `proyectos/{id}`, con `json` (texto) o `state` (objeto).
 - Escrita en español. Lienzos SVG; vista 3D con three.js r128; PDF con jsPDF.
 
 ## Tipos de proyecto (plano y rack; tablero y alimentación más abajo)
@@ -149,3 +149,12 @@
 
 ### Publicación trabada en GitHub Pages (30 dic 2026)
 - Desde las 17:38 UTC las ejecuciones «pages build and deployment» quedaron en cola sin trabajos asignados, aunque githubstatus.com marcaba todo operativo. Relanzar la misma ejecución no sirvió; se canceló y se subió esta nota para crear una publicación nueva. Para comprobar: `sw.js` publicado debe decir `planos-v31` y `curso/index.html` responder 200.
+
+## Curso de comandos eléctricos actualizado (`curso-comandos/`, 31 dic 2026)
+- Carpeta nueva y autónoma, en la rama `claude/curso-comandos-actualizado` (no está en `main`). No reemplaza `curso/` (mini curso, 16 lecciones) ni cambia Amperia.
+- Se abre en `curso-comandos/index.html`. Es la versión del curso hecha fuera de este repo (plataforma privada de cursos), copiada sin servidor, cuentas, panel de accesos ni datos de usuarios.
+- **Qué cambió frente a `curso/`:** 55 módulos con 277 preguntas de módulo (80 % para aprobar) y exámenes; siglas y términos tocables; simulador de arranques en vista plano y tablero; «Armar mi circuito» (modo libre y retos calificados); 20 arranques con simulador y cableado; laboratorios y retos de fallas que se desbloquean al aprobar su módulo; libreta, modo oscuro y constancia.
+- Archivos: `elec-1.js` a `elec-3.js`, `elec-aparatos.js` y `elec-extra.js` (lecciones y preguntas); `elec-motor.js`, `elec-labs.js`, `elec-arranques*.js` y `elec-libre.js` (simuladores); `app.js` (motor del curso); `elec-curso.js` (portada y exámenes). No usa `../js/`.
+- El avance queda solo en el navegador (`localStorage`, clave `nexo-electrico-v1`). No tiene service worker: no se instala ni funciona sin internet, y por eso no se cambió la versión de `sw.js`.
+- Lecciones y diagramas propios. No se subió material del curso comprado (PDF, imágenes, hojas de Excel).
+- Probado en navegador a 360 px: recorre las 66 páginas sin errores, abren las 55 pruebas y el candado y el modo libre del simulador funcionan. **NO probado:** celular físico, ni revisión de un electricista (RETIE / NTC 2050). Antes de vender algo basado en el curso comprado hay que revisar derechos.
