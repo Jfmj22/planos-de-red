@@ -159,3 +159,8 @@
 - El avance queda solo en el navegador (`localStorage`, clave `nexo-electrico-v1`). Se instala como app y funciona sin internet (las fuentes de Google caen a las del sistema).
 - Lecciones y diagramas propios. No se subió material del curso comprado (PDF, imágenes, hojas de Excel).
 - Probado en navegador a 360 px: recorre las 66 páginas sin errores, abren las 55 pruebas y el candado y el modo libre del simulador funcionan. **NO probado:** celular físico, ni revisión de un electricista (RETIE / NTC 2050). Antes de vender algo basado en el curso comprado hay que revisar derechos.
+
+## Cableado organizado del tablero (en prueba, sv v33, sin publicar)
+- `tbFront`/`tbDirH` en `js/tablero.js`: cables rectos por canaletas (nueva canaleta lateral e inferior), barras de neutro por diferencial y de tierra, y lista de circuitos abajo (reemplaza los nombres girados).
+- Falta aprobación del usuario. Solo se vio en el ejemplo de casa en escritorio: NO se probó celular, simulador, PDF, miniatura, trifásico, arrastrar ni «Deshacer».
+- Pendiente: los cables agrupados se ven apretados; la barra «Neutro general» puede quedar vacía. README se actualiza al aprobarse.
