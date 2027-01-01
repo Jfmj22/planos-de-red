@@ -23,6 +23,7 @@ App publicada en Claude: https://claude.ai/artifact/Q9Xh5JsoqmdSqtPkRTcmXo
    - Catálogo visual de aparatos (tocar para agregar; con mouse, arrastrar al riel), "Ajustar orden" y diferencial "Automático" por circuito.
    - Cada advertencia trae un botón 🔧 con la solución: muestra qué va a cambiar y pide confirmación antes de aplicar.
    - Sistemas de 1, 2 (120/240) y 3 fases con colores RETIE, circuitos de 1, 2 y 3 polos, protector de sobretensión por fase y balanceo de fases.
+   - Dibujo del tablero con el cableado por canaletas, barras de neutro y de tierra, borneras y lista de circuitos.
    - Importa un tablero existente desde PDF, foto o texto (con vista previa) y exporta DXF y CSV.
    - Resumen: cuadro de cargas, memoria de cálculo, demanda NTC 2050, lista de materiales con precios, vista previa del PDF por hojas y PDF de 7 hojas (más una opcional con las pruebas del simulador).
 

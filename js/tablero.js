@@ -100,10 +100,10 @@ function normTablero(d){
   return o;}
 
 /* ---------- dibujo del frente (el mismo para el editor, el simulador, la miniatura y el PDF) ---------- */
-let tbUid=0;const TBOX=26,TBOY=38,TBTERM=180,TBEXT=78;   /* margen para cotas y alto de la zona de borneras */
+let tbUid=0;const TBOX=26,TBOY=38,TBTERM=210,TBEXT=78;   /* margen para cotas y alto de la zona de borneras */
 function tbMMauto(st){const m=Math.max(...st.rows.map(r=>r.mods));return {w:m*18+94,h:st.rows.length*125+143};}
 function tbMM(st){const a=tbMMauto(st);return {w:st.sup.gw>0?st.sup.gw:a.w,h:st.sup.gh>0?st.sup.gh:a.h,auto:!(st.sup.gw>0||st.sup.gh>0)};}
-const TBSD=40;   /* canaleta lateral */
+const TBSD=64;   /* canaleta lateral */
 const tbDirH=st=>{const n=st.devs.filter(d=>d.k==='mcb').length;return n?Math.ceil(n/2)*17+34:0;};
 function tbDims(st){return {W:Math.max(...st.rows.map(r=>r.mods*TBM+TBP*2))+TBSD+TBOX*2+16,H:st.rows.length*TBR+TBTERM+TBOY+30+TBEXT+tbDirH(st)};}
 const TB_DEFS=`<defs>
@@ -161,9 +161,9 @@ function tbDevSVG(d,x,y,o){
     if(d.k==='mcb')s+=`<rect x="${x+w-11}" y="${y+TBD-45}" width="7" height="5" rx="1" fill="${pos==='trip'?'#ef4444':'#374151'}" stroke="#111827" stroke-width=".5"/>`;
     if(d.k==='rcd')s+=`<path d="M${cx-17} ${y+TBD-35}q2.2-5 4.4 0t4.4 0" fill="none" stroke="#1e3a8a" stroke-width="1.1"/><circle cx="${cx}" cy="${y+TBD-35}" r="5.6" fill="#f2b705" stroke="#8a6a00" stroke-width=".8"/><text x="${cx}" y="${y+TBD-32.5}" text-anchor="middle" font-size="7" font-weight="800" fill="#3a2a00">T</text>`;}
   if(o.led)s+=`<circle cx="${x+w-8}" cy="${y+31}" r="3" fill="${o.led}" stroke="#0b1220" stroke-opacity=".5" stroke-width=".6"/><circle cx="${x+w-8.8}" cy="${y+30.2}" r="1" fill="#fff" opacity=".6"/>`;
-  if(o.tag!==undefined){const bw=Math.max(w-4,26);s+=`<rect x="${cx-bw/2}" y="${y+TBD+36}" width="${bw}" height="16" rx="3" fill="#fff" stroke="#9aa3b0" stroke-width=".8"/><text x="${cx}" y="${y+TBD+48}" text-anchor="middle" font-size="10.5" font-weight="800" fill="#0f172a">${esc(o.tag)}</text>`;
+  if(o.tag!==undefined){const bw=Math.max(w-4,26);s+=`<rect x="${cx-bw/2}" y="${y+TBD+48}" width="${bw}" height="16" rx="3" fill="#fff" stroke="#9aa3b0" stroke-width=".8"/><text x="${cx}" y="${y+TBD+60}" text-anchor="middle" font-size="10.5" font-weight="800" fill="#0f172a">${esc(o.tag)}</text>`;
     }
-  if(o.sel)s+=`<rect x="${x-5}" y="${y-22}" width="${w+10}" height="${TBD+44+(o.tag!==undefined?20:0)}" rx="8" fill="#2563eb" fill-opacity=".07" stroke="#2563eb" stroke-width="2.4" stroke-dasharray="6 4"/>`;
+  if(o.sel)s+=`<rect x="${x-5}" y="${y-22}" width="${w+10}" height="${TBD+44+(o.tag!==undefined?32:0)}" rx="8" fill="#2563eb" fill-opacity=".07" stroke="#2563eb" stroke-width="2.4" stroke-dasharray="6 4"/>`;
   return s+'</g>';}
 /* o: {sel, tags:false, state:(d)=>{pos,led}, drag:{id,x,y,mark,ok}} */
 function tbFront(st,o){
@@ -181,9 +181,9 @@ function tbFront(st,o){
   s+=`<g transform="translate(8 0)">`;const curvAt=s.length,mpos={},rpos={};let curv='',ducts='';
   st.rows.forEach((r,ri)=>{const top=14+ri*TBR,rw=r.mods*TBM+TBP*2,dy=top+40,x0=0;
     /* canaletas arriba y abajo */
-    const duct=(yy)=>{let q=`<rect x="4" y="${yy}" width="${rowWmax-8}" height="26" rx="2" fill="url(#tgD)" stroke="#8f98a6" stroke-width=".9"/>`;for(let i=0;i<Math.floor((rowWmax-24)/9);i++)q+=`<rect x="${14+i*9}" y="${yy+4}" width="3" height="18" rx="1.2" fill="#8f98a6" opacity=".75"/>`;q+=`<text x="${rowWmax-12}" y="${yy+16}" text-anchor="end" font-size="6.5" font-weight="700" fill="#5b6471">40×40</text>`;return q;};
+    const duct=(yy,hh=26)=>{let q=`<rect x="4" y="${yy}" width="${rowWmax-8}" height="${hh}" rx="2" fill="url(#tgD)" stroke="#8f98a6" stroke-width=".9"/>`;for(let i=0;i<Math.floor((rowWmax-24)/9);i++)q+=`<rect x="${14+i*9}" y="${yy+4}" width="3" height="${hh-8}" rx="1.2" fill="#8f98a6" opacity=".75"/>`;q+=`<text x="${rowWmax-12}" y="${yy+16}" text-anchor="end" font-size="6.5" font-weight="700" fill="#5b6471">40×40</text>`;return q;};
     if(o.sel&&r.ids.includes(o.sel))s+=`<rect x="1" y="${top-3}" width="${rw-2}" height="${TBR-14}" rx="6" fill="none" stroke="#2563eb" stroke-width="1.4" stroke-dasharray="6 4"/><text x="${rw-6}" y="${top+7}" text-anchor="end" font-size="7.5" font-weight="800" fill="#2563eb">Riel ${ri+1}</text>`;
-    ducts+=duct(top)+duct(dy+TBD+8);
+    ducts+=duct(top)+duct(dy+TBD+8,36);
     s+=`<text transform="translate(11 ${dy+TBD/2}) rotate(-90)" text-anchor="middle" font-size="8" font-weight="700" fill="#7b7565">RIEL ${ri+1} · ${r.mods} MÓD.</text>`;
     /* riel DIN metálico */
     const ry=dy+TBD/2-8;s+=`<rect x="8" y="${ry}" width="${rw-16}" height="16" rx="2" fill="url(#tgR)" stroke="#6e7886" stroke-width=".9"/>`;
@@ -203,20 +203,24 @@ function tbFront(st,o){
     if(dr&&dr.mark&&dr.mark.ri===ri){const others=r.ids.filter(i=>i!==dr.id);let c2=0;for(let i=0;i<dr.mark.idx;i++)c2+=tbMods(tbDev(st,others[i]));
       s+=`<rect x="${TBP+c2*TBM-3}" y="${dy-12}" width="4" height="${TBD+24}" rx="2" fill="${dr.ok?'#2563eb':'#dc2626'}"/>`;}});
   /* borneras: colores según la norma elegida por circuito */
-  const nc=st.devs.filter(d=>d.k==='mcb').length,ty=14+st.rows.length*TBR+96,by=14+st.rows.length*TBR-12,rw0=rowWmax;
+  const nc=st.devs.filter(d=>d.k==='mcb').length,ty=14+st.rows.length*TBR+126,by=14+st.rows.length*TBR-12,rw0=rowWmax;
   s+=`<rect x="12" y="${ty+34}" width="${rw0-24}" height="14" rx="2" fill="url(#tgR)" stroke="#6e7886" stroke-width=".9"/>`;
   const ms=tbOrden(st).filter(d=>d.k==='mcb'),p3=(st.sup.legs||1)>2&&ms.some(m=>m.p===3),PL=tbPal(),outc=[PL.ph,TBN==='co'?'#e5e7eb':PL.ne,TBN==='co'?'#22a559':'#e6d11a'];
-  {const vd=(x,y,w,h)=>{let q=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="url(#tgD)" stroke="#8f98a6" stroke-width=".9"/>`;for(let yy=y+10;yy<y+h-6;yy+=9)q+=`<rect x="${x+4}" y="${yy}" width="${w-8}" height="3" rx="1.2" fill="#8f98a6" opacity=".5"/>`;return q;};
-    ducts+=vd(rowWmax,14,TBSD-4,ty-30)+`<rect x="4" y="${ty-58}" width="${rowWmax-4}" height="42" rx="2" fill="url(#tgD)" stroke="#8f98a6" stroke-width=".9"/>`;}
+  if(nc){const vd=(x,y,w,h)=>{let q=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="url(#tgD)" stroke="#8f98a6" stroke-width=".9"/>`;for(let yy=y+10;yy<y+h-6;yy+=9)q+=`<rect x="${x+4}" y="${yy}" width="${w-8}" height="3" rx="1.2" fill="#8f98a6" opacity=".5"/>`;return q;};
+    ducts+=vd(rowWmax,14,TBSD-4,ty-30)+`<rect x="4" y="${ty-90}" width="${rowWmax-4}" height="74" rx="2" fill="url(#tgD)" stroke="#8f98a6" stroke-width=".9"/>`;}
   const rcds=tbOrden(st).filter(d=>d.k==='rcd'&&!d.ll),barOf=m=>rcds.some(q=>q.id===m.up)?m.up:'g';
-  const bars=[...rcds.map(q=>({id:q.id,t:'Neutro '+tagOf[q.id]})),...(ms.some(m=>barOf(m)==='g')?[{id:'g',t:'Neutro general'}]:[]),{id:'t',t:'Tierra'}],bw=(rowWmax-24-(bars.length-1)*10)/bars.length;
-  bars.forEach((b,i)=>{b.x=14+i*(bw+10);const tierra=b.id==='t';curv+=`<!--bar-->`;s+=`<rect x="${b.x}" y="${by}" width="${bw}" height="18" rx="3" fill="${tierra?'#22a559':'#f1f5f9'}" stroke="#334155" stroke-width="1"/><text x="${b.x+bw/2}" y="${by+12.5}" text-anchor="middle" font-size="9" font-weight="800" fill="${tierra?'#fff':'#0f172a'}">${b.t}</text>`;});
-  const path=(pts,c,f)=>{const d='M'+pts.map(q=>q.join(' ')).join('L');let q=`<path d="${d}" fill="none" stroke="#1f2937" stroke-width="3" stroke-linejoin="round" opacity=".55"/><path d="${d}" fill="none" stroke="${c}" stroke-width="2.1" stroke-linejoin="round"/>`;if(f)q+=`<path d="${d}" fill="none" stroke="${f}" stroke-width="1.6" stroke-dasharray="3 5" class="flow" style="animation-duration:.8s"/>`;curv+=q;};
-  let nside=0;const side=()=>rowWmax+4+(nside++%16)*1.9,inRow={},lane=q=>{const k=inRow[q.ri]=(inRow[q.ri]||0)+1;return q.duct+((k-1)%11)*2;};
-  let nlow=0;const low=()=>ty-54+(nlow++%18)*2.1;
+  const bars=[...rcds.filter(q=>ms.some(m=>m.p<2&&m.up===q.id)).map(q=>({id:q.id,t:'Neutro '+tagOf[q.id]})),...(ms.some(m=>m.p<2&&barOf(m)==='g')?[{id:'g',t:'Neutro general'}]:[]),{id:'t',t:'Tierra'}],bw=(rowWmax-24-(bars.length-1)*10)/bars.length;
+  if(nc)bars.forEach((b,i)=>{b.x=14+i*(bw+10);const tierra=b.id==='t';s+=`<rect x="${b.x}" y="${by}" width="${bw}" height="18" rx="3" fill="${tierra?'#22a559':'#f1f5f9'}" stroke="#334155" stroke-width="1"/><text x="${b.x+bw/2}" y="${by+12.5}" text-anchor="middle" font-size="9" font-weight="800" fill="${tierra?'#fff':'#0f172a'}">${b.t}</text>`;});
+  const path=(pts,c,f)=>{const d='M'+pts.map(q=>q.join(' ')).join('L');let q=`<path d="${d}" fill="none" stroke="#1f2937" stroke-width="2.7" stroke-linejoin="round" opacity=".5"/><path d="${d}" fill="none" stroke="${c}" stroke-width="1.8" stroke-linejoin="round"/>`;if(f)q+=`<path d="${d}" fill="none" stroke="${f}" stroke-width="1.6" stroke-dasharray="3 5" class="flow" style="animation-duration:.8s"/>`;curv+=q;};
+  /* carriles: se reparten según cuántos cables pasan por cada canaleta */
+  const nside_=ms.reduce((a,m)=>a+(m.p||1),0)+rcds.length,nlow_=ms.length*3+3,porFila={};
+  ms.forEach(m=>{const q=mpos[m.id];if(q)porFila[q.ri]=(porFila[q.ri]||0)+(m.p||1);});rcds.forEach(m=>{const q=rpos[m.id];if(q)porFila[q.ri]=(porFila[q.ri]||0)+1;});
+  let nside=0,nlow=0;const inRow={},side=()=>rowWmax+5+(nside++)*Math.min(3.6,(TBSD-14)/Math.max(1,nside_)),
+    lane=q=>{const k=inRow[q.ri]=(inRow[q.ri]||0)+1;return q.duct+(k-1)*Math.min(3,29/Math.max(1,porFila[q.ri]));},
+    low=()=>ty-85+(nlow++)*Math.min(3.6,64/nlow_);
   const desdeAparato=(q,px,tx,c,f)=>{const a=lane(q),x=side(),z=low();path([[px,q.y],[px,a],[x,a],[x,z],[tx,z],[tx,ty-12]],c,f);};
-  rcds.forEach(q=>{const p=rpos[q.id],b=bars.find(b=>b.id===q.id);if(!p||p.xs.length<2)return;const a=lane(p),x=side();path([[p.xs[p.xs.length-1],p.y],[p.xs[p.xs.length-1],a],[x,a],[x,by-6],[b.x+bw/2,by-6],[b.x+bw/2,by]],outc[1]);});
-  const desdeBarra=(id,tx,c,f)=>{const b=bars.find(b=>b.id===id),k=nlow,z=low(),bx=b.x+8+(k*7)%(bw-16);path([[bx,by+18],[bx,z],[tx,z],[tx,ty-12]],c,f);};
+  if(nc)rcds.forEach(q=>{const p=rpos[q.id],b=bars.find(b=>b.id===q.id);if(!b||!p||p.xs.length<2)return;const a=lane(p),x=side();path([[p.xs[p.xs.length-1],p.y],[p.xs[p.xs.length-1],a],[x,a],[x,by-6],[b.x+bw/2,by-6],[b.x+bw/2,by]],outc[1]);});
+  const desdeBarra=(id,tx,c,f)=>{const b=bars.find(b=>b.id===id);if(!b)return;const k=nlow,z=low(),bx=b.x+8+(k*7)%(bw-16);path([[bx,by+18],[bx,z],[tx,z],[tx,ty-12]],c,f);};
   if(nc){const tw=Math.max(7,Math.min(15,(rw0-90)/(nc*(p3?4:3)+2))),cols=TBN==='co'?[['#2b2f36','#111827'],['#f1f5f9','#cbd5e1'],['#22a559','#166534']]:[['#7a4a25','#5a3417'],['#2f6fd0','#1e4a94'],['#e6d11a','#2f9e44']];let tx=24;
     (p3?cols.concat([cols[0]]):cols).forEach((c,gi)=>{for(let i=0;i<nc;i++){if(gi===3&&ms[i].p!==3)continue;s+=`<rect x="${tx}" y="${ty}" width="${tw-1.5}" height="62" rx="2" fill="${c[0]}" stroke="#1f2937" stroke-width=".6"/>`;
       if(gi===2&&TBN!=='co')s+=`<rect x="${tx}" y="${ty}" width="${(tw-1.5)/2}" height="62" rx="2" fill="#2f9e44"/>`;
@@ -224,7 +228,7 @@ function tbFront(st,o){
       const f=o.state&&mc?o.state(mc).fl:'',fc=f==='bad'?'#ef4444':f==='hot'?'#f59e0b':f==='spark'?'#fde047':'#38bdf8',xc=tx+(tw-1.5)/2;
       if(mc&&mpos[mc.id]){const q=mpos[mc.id],fl=f?fc:'';
         if(gi===0||gi===3)desdeAparato(q,q.xs[gi===3?2:0]??q.xs[0],xc,oc,fl);
-        else if(gi===1){if(mc.p>=2&&oc!==outc[1])desdeAparato(q,q.xs[1]??q.xs[0],xc,oc,fl);else desdeBarra(barOf(mc),xc,oc,fl);}
+        else if(gi===1){if(mc.p>=2)desdeAparato(q,q.xs[1]??q.xs[0],xc,oc,fl);else desdeBarra(barOf(mc),xc,oc,fl);}
         else desdeBarra('t',xc,oc,'');}
       s+=`<rect x="${xc-2.2}" y="${ty-13}" width="4.4" height="14" rx="1.4" fill="${oc}" stroke="#1f2937" stroke-width=".4"/><rect x="${xc-2.2}" y="${ty+61}" width="4.4" height="${ph-ty-61+TBEXT-18}" rx="1.4" fill="${oc}" stroke="#1f2937" stroke-width=".4"/>`;
       if(f&&gi<2)s+=`<line x1="${xc}" y1="${ty-12}" x2="${xc}" y2="${ty}" stroke="${fc}" stroke-width="2.2" stroke-dasharray="3 4" class="flow" style="animation-duration:.8s"/><line x1="${xc}" y1="${ty+62}" x2="${xc}" y2="${ph+TBEXT-20}" stroke="${fc}" stroke-width="2.2" stroke-dasharray="3 4" class="flow" style="animation-duration:.8s"/>`;
