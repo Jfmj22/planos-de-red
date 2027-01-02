@@ -45,8 +45,8 @@ function tuCalc(st){
 function tuBom(st,add){
   const U=tuCalc(st),T=TU_TUBO[U.tipo].n,L=st.sup.legs||1,porMm={};
   for(const k in U.cables){const [mm,c]=k.split('|');(porMm[mm]=porMm[mm]||[]).push([c,Math.ceil(U.cables[k])]);}
-  Object.keys(porMm).map(Number).sort((a,b)=>a-b).forEach(mm=>{const v=porMm[mm],col={neutro:U.co?'neutro blanco':'neutro',tierra:U.co?'tierra verde':'tierra',fases:L>2?'fases (amarilla/azul/roja)':'fases (negra y roja)',viajero:'viajeros (conmutable)'};
-    add('cab'+mm,`Cable ${U.co?'THHN/THWN ':''}${tbLab(mm,st.sup.norma)}: ${v.map(x=>`${col[x[0]]||x[0]} ${x[1]} m`).join(', ')}`,v.reduce((a,x)=>a+x[1],0),'m');});
+  Object.keys(porMm).map(Number).sort((a,b)=>a-b).forEach(mm=>{const v=porMm[mm],col={'fase negra':'negro','fase roja':'rojo',neutro:U.co?'blanco':'neutro',tierra:U.co?'verde':'tierra',fases:L>2?'am/az/rojo':'negro+rojo',viajero:'viajeros'};
+    add('cab'+mm,`Cable ${U.co?'THHN/THWN ':''}${tbLab(mm,st.sup.norma)}: ${v.map(x=>`${col[x[0]]||x[0]} ${x[1]}`).join(' · ')}`,v.reduce((a,x)=>a+x[1],0),'m');});
   const ord=o=>Object.keys(o).map(Number).sort((a,b)=>a-b);
   ord(U.tubos).forEach(k=>add(`tubo-${U.tipo}-${k}`,`Tubo ${T} ${TU_DIAM[k]} (tramos de 3 m)`,Math.ceil(U.tubos[k]/3)));
   ord(U.curvas).forEach(k=>add(`curva-${U.tipo}-${k}`,`Curva 90° ${T} ${TU_DIAM[k]}`,U.curvas[k]));
