@@ -185,3 +185,9 @@ Fuente: https://www.minenergia.gov.co/documents/15921/Libro-3-Resolucion-40284-2
 - Hecho (sw v37, en la rama, sin publicar): casilla «toma GFCI» (`d.gfo`, vale en riel y enchufable; en el simulador corta la toma y el breaker sigue arriba; materiales la suman); sin diferencial en zona no exigida es solo recomendación (norma Colombia); ducha: circuito exclusivo, 30 A si no hay carga, `d.blind` para resistencia blindada; `sup.alto` (>1500 msnm) y mínimo 3 circuitos de 20 A (<50 m², ≤7 kVA, usa el área escrita en Datos).
 - Las zonas húmedas se detectan por el nombre del circuito o la casilla «Zona húmeda»; la lista de 210.8 no se verificó.
 - Probado PC y Pixel 5, sin errores. NO probado: celular real, impresión.
+
+## Tipo al crear, PDF y plano de la casa (sw v39, en la rama, sin publicar)
+- Nuevo proyecto → «Tipo de tablero» (riel o enchufable). Corregidos el índice de la portada y la tabla de la memoria del PDF.
+- Pestaña «Plano de la casa» (`js/tablero-plano.js`, ruta `-p`, datos en `S.casa`): cuartos, tomas, bombillos, interruptores, equipos, tablero; foto de fondo opcional. Recorrido en cadena por circuito (ángulo recto, bajadas, +10 %); botón para pasar la distancia a `d.len`; suma tomas/bombillos/interruptores a materiales y una hoja al PDF.
+- Límites: un solo piso; usa la distancia total de la cadena (conservador para la caída de tensión); no dibuja puertas ni muros sueltos.
+- NO probado: celular real, impresión.

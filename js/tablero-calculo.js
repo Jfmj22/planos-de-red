@@ -164,6 +164,7 @@ function tbBom(S){
   if(cs.length&&!en){const co=tbCo(S.sup.norma);add('bn','Barra / borne de neutro'+(co?' (blanco)':''),cs.length);add('bt','Barra / borne de tierra'+(co?' (verde)':' (verde-amarillo)'),cs.length);}
   const cab={};cs.forEach(d=>{cab[d.mm]=(cab[d.mm]||0)+(d.len||0)*3;});
   Object.keys(cab).map(Number).sort((a,b)=>a-b).forEach(mm=>add('cab'+mm,tbCo(S.sup.norma)?`Cable THHN/THWN ${tbLab(mm,'co')} (fase${L>2?' amarilla/azul/roja':' negra/roja'} + neutro blanco + tierra verde)`:`Cable ${tbLab(mm)} (fase + neutro + tierra)`,Math.ceil(cab[mm]),'m'));
+  if(typeof plBom==='function')plBom(S,add);
   if(typeof mdBom==='function')mdBom(S,add);
   return rows;}
 /* presupuesto: materiales + mano de obra + otros, con IVA opcional sobre todo */
