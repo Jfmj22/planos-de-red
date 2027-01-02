@@ -173,3 +173,4 @@
 - Por verificar: texto vigente del RETIE 2024 y disponibilidad/calibres reales de breakers GFCI enchufables (no se consultó).
 - sw v35: `sup.esp` (tamaño), `sup.disp` ('fila'|'col'|auto: fila hasta 8) y `sup.totf`. Son disposiciones genéricas: no se verificaron fichas por marca ni medidas.
 - En enchufable la fase de cada breaker la fija su espacio (`tbEnchSlots` ajusta `d.fa`); no hay selector de fase ni «Balancear»: se cambia el orden.
+- sw v36: breakers enchufables con el mismo relieve que los de riel (placa, maneta, tornillos, barras de cobre). Revisado solo en el navegador del entorno.
