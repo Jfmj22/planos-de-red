@@ -2,15 +2,21 @@
 const tbEnch=st=>!!(st&&st.sup&&st.sup.tipo==='ench');
 const TB_HUMEDO=/ba[ñn]o|ducha|cocina|lavader|lavadora|exterior|garaj|terraza|patio/i;
 /* "diferencial" propio de un breaker GFCI: mismos datos que revisa el cálculo, pero sin aparato aparte */
-const tbVrc=d=>({id:'gf'+d.id,v:true,name:'breaker GFCI',ma:30,ll:d.p===2,tri:d.p===3,fa:d.fa||0});
-const tbRcTag=(R,c)=>!c.rc?'':c.rc.v?'GFCI':R.rcds.find(r=>r.d===c.rc).tag;
-const tbEnchCambios=st=>({gfci:st.devs.filter(d=>d.k==='mcb'&&(d.hum||TB_HUMEDO.test(d.name))),rcd:st.devs.filter(d=>d.k==='rcd')});
-function tbAEnch(st){const c=tbEnchCambios(st);c.gfci.forEach(d=>{d.gf=true;});st.devs=st.devs.filter(d=>d.k!=='rcd');const ids=new Set(st.devs.map(d=>d.id));st.rows.forEach(r=>{r.ids=r.ids.filter(i=>ids.has(i));});st.devs.forEach(d=>{d.up='';});st.sup.tipo='ench';}
+const TB_DUCHA=/ducha|calentador de paso/i;
+const tbEsDucha=d=>TB_DUCHA.test(d.name)||(d.loads||[]).some(l=>TB_DUCHA.test(l.n));
+/* protección 30 mA propia del circuito: en el breaker o en la toma GFCI */
+const tbPropia=d=>d.gf?tbVrc(d):d.gfo?tbVrc(d,true):null;
+const tbVrc=(d,toma)=>({id:'gf'+d.id,v:true,toma:!!toma,name:toma?'toma GFCI':'breaker GFCI',ma:30,ll:d.p===2,tri:d.p===3,fa:d.fa||0});
+const tbRcTag=(R,c)=>!c.rc?'':c.rc.v?(c.rc.toma?'Toma GFCI':'GFCI'):R.rcds.find(r=>r.d===c.rc).tag;
+const tbEnchCambios=st=>({gfci:st.devs.filter(d=>d.k==='mcb'&&(d.hum||TB_HUMEDO.test(d.name))&&!(tbEsDucha(d)&&d.blind)),rcd:st.devs.filter(d=>d.k==='rcd')});
+/* toma GFCI para tomas; la ducha va conectada fija, así que lleva breaker */
+function tbPonerGfci(d){if(tbEsDucha(d)){d.gf=true;d.gfo=false;}else{d.gfo=true;d.gf=false;}}
+function tbAEnch(st){const c=tbEnchCambios(st);c.gfci.forEach(tbPonerGfci);st.devs=st.devs.filter(d=>d.k!=='rcd');const ids=new Set(st.devs.map(d=>d.id));st.rows.forEach(r=>{r.ids=r.ids.filter(i=>ids.has(i));});st.devs.forEach(d=>{d.up='';});st.sup.tipo='ench';}
 function tbPedirTipo(tipo){
   if(tipo===(S.sup.tipo||'riel'))return;
   const c=tbEnchCambios(S),L=tipo==='ench'?['El dibujo y la lista de materiales pasan a tablero con breakers enchufables (1 pulgada).',
     c.rcd.length?`Se quitan ${c.rcd.length} diferencial(es) de grupo: en este tablero no se pueden usar.`:'',
-    c.gfci.length?'Quedan con breaker GFCI (30 mA): '+c.gfci.map(d=>d.name).join(', ')+'.':'Ningún circuito parece de zona húmeda; márcalo en cada breaker si lo necesita.']
+    c.gfci.length?'Quedan con protección de 30 mA (toma GFCI; la ducha con breaker GFCI): '+c.gfci.map(d=>d.name).join(', ')+'. Se puede cambiar en cada circuito.':'Ningún circuito parece de zona húmeda; márcalo en cada breaker si lo necesita.']
     :['El dibujo y los materiales vuelven a riel DIN.','Los diferenciales de grupo no vuelven solos: agrégalos o usa los botones de arreglo.'];
   const ov=document.createElement('div');ov.className='modal';ov.style.zIndex=90;
   ov.innerHTML=`<div class="card" role="dialog" aria-modal="true" style="max-width:520px;width:100%;max-height:85vh;overflow:auto"><div class="ctitle">CAMBIAR TIPO DE TABLERO</div><ul>${L.filter(Boolean).map(t=>`<li>${esc(t)}</li>`).join('')}</ul><div class="row" style="gap:8px"><button class="btn pri" type="button" data-a="ok">Cambiar</button><button class="btn" type="button" data-a="no">Cancelar</button></div></div>`;

@@ -182,4 +182,6 @@ Fuente: https://www.minenergia.gov.co/documents/15921/Libro-3-Resolucion-40284-2
 - 3.17.15: ducha en circuito exclusivo (30 A si no se instala la ducha); falla a tierra para duchas sin resistencia blindada.
 - 3.28.1 l/m: vivienda <50 m² y ≤7 kVA, mínimo 3 circuitos de 20 A; sobre 1500 msnm, circuito exclusivo de ducha. Par. 2: AFCI no obligatorio en instalaciones básicas.
 - No leído: texto de NTC 2050 (es de ICONTEC).
-- Pendiente en la app (sin aprobar): opción «toma GFCI»; no exigir diferencial fuera de zonas que lo piden; reglas de ducha y circuitos mínimos.
+- Hecho (sw v37, en la rama, sin publicar): casilla «toma GFCI» (`d.gfo`, vale en riel y enchufable; en el simulador corta la toma y el breaker sigue arriba; materiales la suman); sin diferencial en zona no exigida es solo recomendación (norma Colombia); ducha: circuito exclusivo, 30 A si no hay carga, `d.blind` para resistencia blindada; `sup.alto` (>1500 msnm) y mínimo 3 circuitos de 20 A (<50 m², ≤7 kVA, usa el área escrita en Datos).
+- Las zonas húmedas se detectan por el nombre del circuito o la casilla «Zona húmeda»; la lista de 210.8 no se verificó.
+- Probado PC y Pixel 5, sin errores. NO probado: celular real, impresión.

@@ -1,5 +1,5 @@
 /* ---------- tablero eléctrico: simulador y resumen ---------- */
-function tbReset(){tbS={acom:true,open:{},tr:{},leak:{},ld:{},extra:{},log:[],ev:{}};tbSel=null;tbPanelFor=null;tbDrag=null;}
+function tbReset(){tbS={acom:true,open:{},tr:{},leak:{},ld:{},extra:{},log:[],ev:{},toma:{}};tbSel=null;tbPanelFor=null;tbDrag=null;}
 tbReset();
 /* pruebas que mostraron un problema: se juntan las repeticiones; el Resumen puede incluirlas en el PDF */
 let tbSimPdf=false;
@@ -19,13 +19,13 @@ function tsEval(){
   for(let it=0;it<10;it++){
     R.mainOn=!!(sim.acom&&main&&!sim.open[main.id]&&!sim.tr[main.id]);
     R.rcds.forEach(r=>{r.alive=R.mainOn&&!sim.open[r.d.id]&&!sim.tr[r.d.id];});
-    R.cir.forEach(c=>{const r=c.rc&&rs.get(c.rc.id);c.fed=R.mainOn&&(!r||r.alive);c.closed=!sim.open[c.d.id]&&!sim.tr[c.d.id];c.live=c.fed&&c.closed;c.Ie=c.live?c.I:0;});
+    R.cir.forEach(c=>{const r=c.rc&&rs.get(c.rc.id);c.fed=R.mainOn&&(!r||r.alive);c.closed=!sim.open[c.d.id]&&!sim.tr[c.d.id];c.live=c.fed&&c.closed&&!sim.toma[c.d.id];c.Ie=c.live?c.I:0;});
     let ch=false;
     for(const c of R.cir)if(c.live&&c.I>c.d.in*1.13){sim.tr[c.d.id]='over';ch=true;
       tsEv('t'+c.d.id,{tipo:'trip',id:c.d.id,tag:c.tag,name:c.d.name,I:c.I,In:c.d.in,Iz:c.Iz,lab:tbLab(c.d.mm,S.sup.norma)});
       tsLog(`${c.tag} · ${c.d.name} disparó: pasaban ${r1(c.I)} A por un breaker de ${c.d.in} A (${tbTrip(c.ratio,c.d.c).txt}).${c.I>c.Iz?` El cable ${tbLab(c.d.mm,S.sup.norma)} solo soporta ${r1(c.Iz)} A y estuvo sobrecargado hasta ese momento.`:''}`);}
     if(ch)continue;
-    for(const c of R.cir)if(c.live&&sim.leak[c.d.id]&&c.rc){if(c.rc.v){sim.tr[c.d.id]='fuga';ch=true;tsEv('f'+c.d.id,{tipo:'fuga',id:c.d.id,tag:c.tag,name:c.d.name,rcd:'GFCI'});tsLog(`${c.tag} · ${c.d.name}: su breaker GFCI disparó por la fuga a tierra. Los demás circuitos siguen con luz.`);break;}const r=rs.get(c.rc.id);if(r&&r.alive){sim.tr[r.d.id]='fuga';ch=true;tsEv('f'+r.d.id+c.d.id,{tipo:'fuga',id:c.d.id,tag:c.tag,name:c.d.name,rcd:r.tag});tsLog(`${r.tag} · ${r.d.name} disparó por la fuga a tierra en ${c.tag} (${c.d.name}). Cortó todos sus circuitos en milisegundos.`);break;}}
+    for(const c of R.cir)if(c.live&&sim.leak[c.d.id]&&c.rc){if(c.rc.toma){sim.toma[c.d.id]=true;ch=true;tsEv('f'+c.d.id,{tipo:'fuga',id:c.d.id,tag:c.tag,name:c.d.name,rcd:'de la toma GFCI'});tsLog(`${c.tag} · ${c.d.name}: la toma GFCI cortó por la fuga a tierra. El breaker sigue arriba; apágalo y préndelo para rearmar.`);break;}if(c.rc.v){sim.tr[c.d.id]='fuga';ch=true;tsEv('f'+c.d.id,{tipo:'fuga',id:c.d.id,tag:c.tag,name:c.d.name,rcd:'GFCI'});tsLog(`${c.tag} · ${c.d.name}: su breaker GFCI disparó por la fuga a tierra. Los demás circuitos siguen con luz.`);break;}const r=rs.get(c.rc.id);if(r&&r.alive){sim.tr[r.d.id]='fuga';ch=true;tsEv('f'+r.d.id+c.d.id,{tipo:'fuga',id:c.d.id,tag:c.tag,name:c.d.name,rcd:r.tag});tsLog(`${r.tag} · ${r.d.name} disparó por la fuga a tierra en ${c.tag} (${c.d.name}). Cortó todos sus circuitos en milisegundos.`);break;}}
     if(ch)continue;
     const tot=tbItot(R.cir,S,'Ie');
     if(R.mainOn&&tot>main.in*1.13){sim.tr[main.id]='over';ch=true;tsEv('m',{tipo:'main',id:main.id,I:tot,In:main.in});tsLog(`QG · ${main.name} disparó: sumando todo pasaban ${r1(tot)} A y el general es de ${main.in} A (${tbTrip(tot/main.in,'C').txt}). Se quedó todo el tablero sin luz.`);}
@@ -36,7 +36,7 @@ function tsEval(){
   if(R.mainOn&&main&&R.total>main.in)tsPk('om',{tipo:'over',id:main.id,tag:'',name:'Interruptor general',I:R.total,In:main.in});
   return R;}
 function tsCls(c){const sim=tbS,d=c.d;
-  if(sim.tr[d.id])return {k:'trip',t:'DISPARÓ'};if(sim.open[d.id])return {k:'off',t:'Apagado'};if(!c.fed)return {k:'dead',t:'Sin tensión'};
+  if(sim.tr[d.id])return {k:'trip',t:'DISPARÓ'};if(sim.toma[d.id]&&!sim.open[d.id])return {k:'trip',t:'CORTÓ LA TOMA GFCI'};if(sim.open[d.id])return {k:'off',t:'Apagado'};if(!c.fed)return {k:'dead',t:'Sin tensión'};
   if(sim.leak[d.id]&&!c.rc)return {k:'bad',t:'¡FUGA SIN DIFERENCIAL!'};
   if(c.Iz&&c.I>c.Iz)return {k:'bad',t:'¡CABLE SOBRECALENTADO!'};
   if(c.I>d.in)return {k:'warn',t:'Sobre el límite'};if(c.I>=d.in*.8)return {k:'warn',t:'Carga alta'};
@@ -89,7 +89,7 @@ function tsRender(){
     ${ex.length?'<button class="btn" type="button" data-act="keep">Dejar en el proyecto</button>':''}</div></article>`;}
   $('#tsCards').innerHTML=c||'<p class="empty">Agrega circuitos en la pestaña Tablero para simularlos.</p>';}
 tsFront.addEventListener('click',e=>{if(!tbSim)return;const g=e.target.closest('[data-d]');if(!g)return;const d=tbDev(S,g.dataset.d);if(!d||d.k==='spd')return;tsToggle(d.id);});
-function tsToggle(id){const sim=tbS;if(sim.tr[id]){delete sim.tr[id];tsLog(`Rearmaste ${tbDev(S,id).name}.`,'ok');}else sim.open[id]=!sim.open[id];if(!sim.open[id])delete sim.open[id];tsRender();}
+function tsToggle(id){const sim=tbS;if(sim.tr[id]){delete sim.tr[id];tsLog(`Rearmaste ${tbDev(S,id).name}.`,'ok');}else{sim.open[id]=!sim.open[id];delete sim.toma[id];}if(!sim.open[id])delete sim.open[id];tsRender();}
 $('#tsCards').addEventListener('click',e=>{const art=e.target.closest('[data-c]');if(!art)return;const id=art.dataset.c,d=tbDev(S,id),sim=tbS;
   const del=e.target.closest('[data-xdel]');if(del){for(const k in sim.extra)sim.extra[k]=sim.extra[k].filter(l=>l.id!==del.dataset.xdel);tsRender();return;}
   const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;

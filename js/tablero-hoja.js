@@ -63,7 +63,7 @@ function tbUnifilar(st,R){
     if(g.r){s+=tbSymBreaker(mid,Y.rcd,2,false)+tbSymToroid(mid,Y.rcd+82);
       s+=`<text x="${mid+22}" y="${Y.rcd+24}" font-size="12" font-weight="800" fill="#1d4ed8">${g.r.tag}</text><text x="${mid+22}" y="${Y.rcd+38}" font-size="10" font-weight="700" fill="#0f172a">${g.r.d.in} A · ${g.r.d.ma} mA · ${g.r.d.ty}</text><text x="${mid+22}" y="${Y.rcd+51}" font-size="9.5" fill="#475569">Diferencial 2P</text>`;
       s+=`<line x1="${mid}" y1="${Y.rcd+92}" x2="${mid}" y2="${Y.gbus}" stroke="#0f172a" stroke-width="1.8"/>`;}
-    else s+=`<text x="${mid+8}" y="${Y.gbus-26}" font-size="9.5" font-weight="700" fill="${tbEnch(st)?'#1d4ed8':'#b91c1c'}">${tbEnch(st)?'PROTECCIÓN 30 mA POR CIRCUITO (GFCI)':'SIN DIFERENCIAL'}</text>`;
+    else s+=`<text x="${mid+8}" y="${Y.gbus-26}" font-size="9.5" font-weight="700" fill="${tbEnch(st)?'#1d4ed8':'#b91c1c'}">${tbEnch(st)?'30 mA: GFCI DONDE SE INDICA':'SIN DIFERENCIAL'}</text>`;
     s+=`<line x1="${c0}" y1="${Y.gbus}" x2="${Math.max(c1,mid)}" y2="${Y.gbus}" stroke="#0f172a" stroke-width="3.5" stroke-linecap="round"/>`;
     g.cs.forEach((c,i)=>{const cx=x0+cw/2+i*cw,bad=c.st==='bad',col=bad?'#b91c1c':'#0f172a',d=c.d;
       s+=`<line x1="${cx}" y1="${Y.gbus}" x2="${cx}" y2="${Y.cb}" stroke="#0f172a" stroke-width="1.6"/>`+tbSymBreaker(cx,Y.cb,d.p,bad);
