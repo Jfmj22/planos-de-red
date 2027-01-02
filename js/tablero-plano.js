@@ -20,8 +20,10 @@ const plDist=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
 function plRutas(st){const C=st.casa;if(!C)return [];
   const piso=(a,b)=>Math.abs((a.f||0)-(b.f||0))*(C.alt+.2);
   const lejos=(a,b)=>plDist(a,b)+piso(a,b);
-  const tramo=(a,b,w,bajo)=>{bajo=!!bajo&&(a.f||0)===(b.f||0);const z=bajo?0:C.alt,va=Math.abs(plZ(C,a)-z),vb=Math.abs(plZ(C,b)-z),h=plDist(a,b),v=va+vb+piso(a,b);
-    return {a,b,w,bajo,h,v,m:h+v,curvas:(Math.abs(a.x-b.x)>.05&&Math.abs(a.y-b.y)>.05?1:0)+(va?1:0)+(vb?1:0)+(piso(a,b)?2:0)};};
+  /* z: altura (desde el piso 1) a la que corre el cable. Entre pisos va por la placa (tomas) o por el techo del piso de arriba */
+  const base=f=>(f||0)*(C.alt+.2);
+  const tramo=(a,b,w,bajo)=>{bajo=!!bajo;const z=base(Math.max(a.f||0,b.f||0))+(bajo?0:C.alt),va=Math.abs(base(a.f)+plZ(C,a)-z),vb=Math.abs(base(b.f)+plZ(C,b)-z),h=plDist(a,b),v=va+vb;
+    return {a,b,w,bajo,z,h,v,m:h+v,curvas:(Math.abs(a.x-b.x)>.05&&Math.abs(a.y-b.y)>.05?1:0)+(va>.05?1:0)+(vb>.05?1:0)};};
   const cerca=(de,l)=>l.reduce((m,p)=>lejos(de,p)<lejos(de,m)?p:m);
   return plCircs(st).map((d,i)=>{const mios=C.pts.filter(p=>p.c===d.id),mando=p=>p.t==='int'||p.t==='conm',left=mios.filter(p=>!mando(p)),tramos=[];let cur=C.tb,L=0,ramal=0,suelto=0;
     const bajo=C.tomas!=='techo'&&mios.length>0&&mios.every(p=>p.t==='toma');

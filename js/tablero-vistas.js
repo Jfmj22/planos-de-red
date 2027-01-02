@@ -30,7 +30,7 @@ function plIso(st,o){const C=st.casa,R=plRutas(st),S3=100,cx=Math.cos(Math.PI/6)
     if(C.pisos>1){const m=P(0,C.h,z0);s+=`<text x="${m[0]-20}" y="${m[1]}" text-anchor="end" font-size="34" font-weight="700" fill="#0f172a">Piso ${f+1}</text>`;}
     for(const r of R){if(!r.n)continue;const op=o.solo&&o.solo!==r.d.id?.12:1;
       for(const t of r.tramos){const a=t.a,b=t.b;if(Math.max(a.f||0,b.f||0)!==f)continue;
-        const za=base(a.f)+(t.bajo?0:C.alt),zb=base(b.f)+(t.bajo?0:C.alt);
+        const za=t.z,zb=t.z;
         s+=`<path d="M${pt(a.x,a.y,base(a.f)+plZ(C,a))}L${pt(a.x,a.y,za)}L${pt(b.x,a.y,za)}L${pt(b.x,b.y,za)}L${pt(b.x,b.y,zb)}L${pt(b.x,b.y,base(b.f)+plZ(C,b))}" fill="none" stroke="${r.col}" stroke-width="5" stroke-linejoin="round" opacity="${op}"/>`;}}
     for(const p of C.pts.filter(p=>(p.f||0)===f).sort((a,b)=>a.x+a.y-b.x-b.y)){const r=col[p.c],c=r?r.col:'#94a3b8',[x,y]=P(p.x,p.y,z0+plZ(C,p)),op=o.solo&&o.solo!==p.c?.15:1;
       s+=`<g opacity="${op}">${plIcono(p.t,x.toFixed(1),y.toFixed(1),c,'iso')}<text x="${x}" y="${y+48}" text-anchor="middle" font-size="22" font-weight="700" fill="${c}" stroke="#fff" stroke-width="6" paint-order="stroke">${r?r.tag:'?'}</text></g>`;}
