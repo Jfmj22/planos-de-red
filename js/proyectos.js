@@ -107,10 +107,11 @@ $('#pgrid').addEventListener('click',async e=>{
 function fillTpl(){const k=$('#nfKind').value,same=[...store.items.entries()].filter(([,it])=>{const s=itemState(it);return s&&kindP(s)===k;});
   $('#nfTpl').innerHTML=(k==='energia'?'<option value="__en_asis">Asistente: me preguntan y la app lo arma (recomendado)</option>'+Object.entries(EN_PLANTILLAS).map(([v,t])=>`<option value="${v?'__en_'+v:''}">${t}</option>`).join(''):k==='tablero'?'<option value="__asis">Asistente: lo armo con mis salidas (recomendado)</option><option value="__csv">Tablero existente: pego o subo mi lista de circuitos</option><option value="__ej">Ejemplo: departamento con 9 circuitos</option><option value="">Tablero en blanco (general y diferencial)</option>':k==='rack'?'<option value="__ej">Ejemplo: MikroTik + switches + patch panel</option><option value="">Rack en blanco (solo el router)</option>':'<option value="__ej">Ejemplo: colegio con 2 pisos, racks y access points</option><option value="">Plano en blanco</option>')+same.map(([id,it])=>`<option value="${esc(id)}">Copia de: ${esc(it.name||'Proyecto')}</option>`).join('');}
 function openNew(){
-  $('#nfName').value='';$('#nfInst').value='';$('#nfMsg').textContent='';fillTpl();asShow();
+  $('#nfName').value='';$('#nfInst').value='';$('#nfCaja').value='riel';$('#nfMsg').textContent='';fillTpl();asShow();
   $('#modal').hidden=false;$('#nfName').focus();
 }
-function asShow(){const a=$('#nfAsis'),on=$('#nfKind').value==='tablero'&&$('#nfTpl').value==='__asis',c=$('#nfCsv'),oc=$('#nfKind').value==='tablero'&&$('#nfTpl').value==='__csv';a.hidden=!on;a.style.display=on?'flex':'none';
+function asShow(){$('#nfCajaL').hidden=$('#nfKind').value!=='tablero';
+  const a=$('#nfAsis'),on=$('#nfKind').value==='tablero'&&$('#nfTpl').value==='__asis',c=$('#nfCsv'),oc=$('#nfKind').value==='tablero'&&$('#nfTpl').value==='__csv';a.hidden=!on;a.style.display=on?'flex':'none';
   {const e=$('#nfEn'),oe=$('#nfKind').value==='energia'&&$('#nfTpl').value==='__en_asis';e.hidden=!oe;e.style.display=oe?'flex':'none';if(oe)enAsVer();}c.hidden=!oc;c.style.display=oc?'flex':'none';}
 $('#csFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{$('#csTxt').value=String(r.result).slice(0,60000);};r.readAsText(f);};
 $('#nfKind').addEventListener('change',()=>{fillTpl();asShow();});$('#nfTpl').addEventListener('change',asShow);
@@ -132,6 +133,7 @@ $('#mForm').addEventListener('submit',async e=>{e.preventDefault();
   else if(tpl==='__ej'){st=rackExample();st.meta.proj=name;st.meta.inst=inst;const now=new Date(),MM=['Ene.','Feb.','Mar.','Abr.','May.','Jun.','Jul.','Ago.','Sep.','Oct.','Nov.','Dic.'];st.meta.fecha=MM[now.getMonth()]+' '+now.getFullYear();}
   else if(tpl){const it=store.items.get(tpl);st=it&&itemState(it);if(!st){$('#nfMsg').textContent='No se pudo copiar ese proyecto.';return;}st.meta.proj=name;if(inst)st.meta.inst=inst;}
   else st=kind==='tablero'?blankTablero(name,inst):kind==='rack'?blankRack(name,inst):blankState(name,inst);
+  if(kind==='tablero'&&$('#nfCaja').value==='ench')tbAEnch(st);
   const id=uid();$('#nfMsg').textContent='Creando…';
   try{await storeSave(id,JSON.stringify(st),st);$('#modal').hidden=true;location.hash='#p-'+id;}catch(er){$('#nfMsg').textContent='No se pudo crear el proyecto. Revisa tu permiso de edición.';}
 });
