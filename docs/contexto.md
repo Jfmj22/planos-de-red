@@ -209,3 +209,7 @@ Fuente: https://www.minenergia.gov.co/documents/15921/Libro-3-Resolucion-40284-2
 - `casa.tomas`: 'piso' (por defecto: baja del tablero y corre por el piso en circuitos solo de tomas) o 'techo'. Alturas fijas: tablero 1,5 m, toma 0,4, interruptor 1,2, equipo 2, luz en el techo. La tabla muestra ↔ y ↕.
 - `js/tablero-vistas.js`: vistas Colores, Símbolos, Equipos y 3D isométrica (solo lectura); «Resaltar» un circuito. El PDF usa la vista Colores.
 - Símbolos propios, no verificados contra la simbología normalizada (NTC/IEC 60617). Alturas no editables.
+
+## 3D multipiso y general > 63 A en enchufable (sw v47, en la rama, sin publicar)
+- La vista 3D muestra todos los pisos apilados, con las subidas entre pisos.
+- En enchufable ya no sale el aviso de «peine de conexión»; queda una nota sobre la capacidad del barraje.
