@@ -89,7 +89,7 @@ function tbUnifilar(st,R){
   s+=`<g font-size="9" fill="#475569"><text x="14" y="${Y.tab+rows.length*rh+22}" font-weight="700">Simbología:</text><text x="78" y="${Y.tab+rows.length*rh+22}">× interruptor termomagnético · círculo con IΔ = diferencial · kWh = medidor · // = conductores (fase+neutro) · ${tbCo(st.sup.norma)?'verde = tierra · Cu = cobre THHN':'verde/amarillo = tierra · Cu = cobre PVC'}</text></g>`;
   return {s,w:W,h:Y.tab+rows.length*rh+34};}
 function tbSheetPages(){
-  const st=S,M=st.meta,R=tbCalc(st),G=R.gen,mem=tbMemoria(R),B=tbBom(st),SF=typeof tbSimPdf!=='undefined'&&tbSimPdf?tbSimFilas():[],PL=st.casa&&st.casa.pts.length?st.casa:null,TOT=7+(SF.length?1:0)+(PL?1:0),pages=[],L=st.sup.legs||1;
+  const st=S,M=st.meta,R=tbCalc(st),G=R.gen,mem=tbMemoria(R),B=tbBom(st),SF=typeof tbSimPdf!=='undefined'&&tbSimPdf?tbSimFilas():[],PL=st.casa&&st.casa.pts.length?st.casa:null,TOT=7+(SF.length?1:0)+(PL?PL.pisos||1:0),pages=[],L=st.sup.legs||1;
   /* 1. portada y frente */
   {const {W,H}=tbDims(st),pw=780,ph=800,k=Math.min(pw/W,ph/H,1.1);
    let b=`<text x="64" y="150" font-size="12" font-weight="700" fill="#2563eb" letter-spacing="1.2">PROYECTO DE TABLERO ELÉCTRICO</text><text x="64" y="196" font-size="40" font-weight="700" fill="#0f172a">${esc(tbCut(M.proj||M.title,34))}</text><text x="64" y="226" font-size="17" fill="#475569">${esc(M.sub)}</text>`;
@@ -149,12 +149,13 @@ function tbSheetPages(){
   if(SF.length){let b=`<text x="64" y="118" font-size="22" font-weight="700" fill="#0f172a">Pruebas del simulador</text><text x="64" y="142" font-size="12.5" fill="#475569">Pruebas de estrés hechas en el simulador el ${new Date().toLocaleDateString('es-CO')}. Son solo pruebas: no cambian el diseño ni la memoria de cálculo.</text>`;
    b+=tbTabla(64,164,[{h:'PRUEBA',w:380},{h:'QUÉ PASÓ',w:620},{h:'QUÉ SIGNIFICA',w:600}],SF.slice(0,16).map(r=>[tbCut(r[0],40),tbCut(r[1],70),tbCut(r[2],68)]),{rh:30}).s;
    pages.push(tbPageWrap(M,8,TOT,'Pruebas del simulador',b));}
-  /* plano de la casa, si hay puntos ubicados */
-  if(PL){const R2=plRutas(st),pw=1060,ph=850,k=Math.min(pw/(PL.w*100),ph/(PL.h*100));
-    let b=`<g transform="translate(${64+(pw-PL.w*100*k)/2} ${100+(ph-PL.h*100*k)/2}) scale(${k})">${plSvg(st,{img:PL.bg?bgSrc(PL.bg):''})}</g>`;
-    const t=tbTabla(1150,100,[{h:'CIRCUITO',w:250},{h:'PUNTOS',w:66},{h:'RECORRIDO',w:90},{h:'TUBO',w:60}],R2.filter(r=>r.n).slice(0,28).map(r=>[r.tag+' '+r.d.name,String(r.n),r.len+' m',TU_DIAM[(tuCalc(st).cir.find(c=>c.d===r.d)||{k:0}).k]]),{rh:26});
-    b+=t.s+`<text x="1150" y="${128+t.h}" font-size="11" fill="#64748b">Longitud estimada por circuito; verificar en obra.</text>`;
-    pages.push(tbPageWrap(st.meta,TOT,TOT,'Plano de la casa',b,'Plano de la casa'));}
+  /* plano de la casa, si hay puntos ubicados: una hoja por piso */
+  if(PL){const R2=plRutas(st),U=tuCalc(st),pw=1060,ph=850,k=Math.min(pw/(PL.w*100),ph/(PL.h*100));
+    for(let f=0;f<PL.pisos;f++){const ref=plBg(PL,f),n=7+(SF.length?1:0)+f+1,nom='Plano de la casa'+(PL.pisos>1?' · piso '+(f+1):'');
+      let b=`<g transform="translate(${64+(pw-PL.w*100*k)/2} ${100+(ph-PL.h*100*k)/2}) scale(${k})">${plSvg(st,{img:ref?bgSrc(ref):'',f})}</g>`;
+      const t=tbTabla(1150,100,[{h:'CIRCUITO',w:250},{h:'PUNTOS',w:66},{h:'RECORRIDO',w:90},{h:'TUBO',w:60}],R2.filter(r=>r.n).slice(0,28).map(r=>[r.tag+' '+r.d.name,String(r.n),r.len+' m',TU_DIAM[(U.cir.find(c=>c.d===r.d)||{k:0}).k]]),{rh:26});
+      b+=t.s+`<text x="1150" y="${128+t.h}" font-size="11" fill="#64748b">Longitud y diámetro estimados; verificar en obra.</text>`;
+      pages.push(tbPageWrap(st.meta,n,TOT,nom,b,nom));}}
   return pages;}
 
 /* botones de descarga del resumen: usan los mismos del plano */

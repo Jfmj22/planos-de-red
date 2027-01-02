@@ -197,3 +197,10 @@ Fuente: https://www.minenergia.gov.co/documents/15921/Libro-3-Resolucion-40284-2
 - `plRutas` ahora devuelve `tramos`; el interruptor es un ramal desde el bombillo más cercano.
 - POR VERIFICAR: áreas de conductores y tubos (NEC 2017 cap. 9, de memoria/fuentes secundarias, no NTC 2050); no cuenta abrazaderas ni tubería compartida, ni interruptores conmutables.
 - RETIE 40284/2026 Libro 3 verificado: 3.17.5 (cajas), 3.17.6.1 (canalizaciones).
+
+## Plano de la casa: conmutables, pisos y tubería compartida (sw v41, en la rama, sin publicar)
+- Punto `conm` (de a dos; avisa si falta pareja): fase al primero, retorno desde el segundo, 2 viajeros.
+- Hasta 4 pisos (`casa.pisos`, `f` en cada elemento, foto por piso en `casa.bgs`); hoja de PDF por piso. Puertas y ventanas (`casa.vanos`, solo dibujo, se giran).
+- `casa.comp`: junta en un tubo hasta 3 circuitos donde coinciden (`tuCompartir`); «Usar estas distancias» pone `d.g` para que se revise la corriente; al desmarcar vuelve `d.g=1`.
+- `casa.vista`: abrazaderas y marcación naranja; además conectores de resorte y cinta (estimados).
+- POR VERIFICAR: separación de abrazaderas (NEC 352.30/358.30), diámetros. Aproximaciones: el tramo entre pisos se dibuja en planta; las bajadas no se comparten.
