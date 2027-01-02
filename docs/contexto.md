@@ -171,3 +171,5 @@
 - En este modo: sin rieles ni arrastrar (se ordena con ◀▶▲▼), sin DXF y sin diferenciales.
 - Probado PC y Pixel 5 (cambiar, Deshacer/Rehacer, simulador, sin errores), trifásico, monofásico, vacío y hojas del PDF. NO probado: celular real, impresión, tableros importados, más de 42 circuitos.
 - Por verificar: texto vigente del RETIE 2024 y disponibilidad/calibres reales de breakers GFCI enchufables (no se consultó).
+- sw v35: `sup.esp` (tamaño), `sup.disp` ('fila'|'col'|auto: fila hasta 8) y `sup.totf`. Son disposiciones genéricas: no se verificaron fichas por marca ni medidas.
+- En enchufable la fase de cada breaker la fija su espacio (`tbEnchSlots` ajusta `d.fa`); no hay selector de fase ni «Balancear»: se cambia el orden.

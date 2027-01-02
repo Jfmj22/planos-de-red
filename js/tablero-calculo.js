@@ -88,7 +88,7 @@ function tbConvNorma(st){const L=tbAreas(st.sup.norma),co=tbCo(st.sup.norma);st.
 
 /* cálculo de diseño: todo lo instalado (sin simulación). Devuelve circuitos, diferenciales, general y alertas */
 function tbCalc(S,ex){
-  ex=ex||{};TB_T75=!!S.sup.t75&&S.sup.norma==='co';const V=S.sup.v,temp=S.sup.temp,kd=S.sup.kd;
+  ex=ex||{};if(tbEnch(S))tbEnchSlots(S);TB_T75=!!S.sup.t75&&S.sup.norma==='co';const V=S.sup.v,temp=S.sup.temp,kd=S.sup.kd;
   const all=tbOrden(S),main=all.find(d=>d.k==='main')||null,rcds=all.filter(d=>d.k==='rcd'),mcbs=all.filter(d=>d.k==='mcb');
   const num=new Map();mcbs.forEach((d,i)=>num.set(d.id,i+1));
   const cir=mcbs.map(d=>{
@@ -128,11 +128,13 @@ function tbCalc(S,ex){
   else mm.push({k:'warn',t:'Falta el interruptor general.',fx:{op:'main',id:'',lab:'Agregar el interruptor general'}});
   {const mx=Math.max(...S.rows.map(r=>r.mods)),aw=mx*18+94,ah=S.rows.length*125+143,gw=S.sup.gw||0,gh=S.sup.gh||0;
    if(!tbEnch(S)&&((gw&&gw<aw)||(gh&&gh<ah)))mm.push({k:'warn',t:`El gabinete de ${gw||aw}×${gh||ah} mm es más chico de lo que pide el montaje (≈ ${aw}×${ah} mm para ${S.rows.length} riel${S.rows.length>1?'es':''} y ${mx} módulos). Verifica que los aparatos y la canaleta quepan.`,fx:{op:'gab',id:'',lab:'Usar las medidas automáticas del gabinete'}});}
+  if(tbEnch(S)){const q=tbEnchSlots(S);if(q.falta)mm.push({k:'warn',t:`El tablero de ${S.sup.esp} circuitos no alcanza: se necesitan ${q.need} espacios. Usa uno de ${q.esp}.`});}
   if(!all.some(d=>d.k==='spd'))mm.push({k:'info',t:'Recomendación: agrega un protector de sobretensión (rayos y picos de la red).',fx:{op:'spd',id:'',lab:'Agregar el protector de sobretensión'}});
   const fas=tbGenExtra(S,cir,rr,main,all,mm),dem=tbDemanda(S,cir,main);
   const gen={d:main,tag:'QG',I:It,Id,P:Pt,Pd,msgs:mm,st:mm.some(m=>m.k==='bad')?'bad':mm.some(m=>m.k==='warn')?'warn':'ok'};
   const alerts=[];cir.forEach(c=>c.msgs.filter(m=>m.k==='bad'||m.k==='warn').forEach(m=>alerts.push({k:m.k,w:c.tag+' · '+c.d.name,t:m.t,fx:m.fx})));
   rr.forEach(r=>r.msgs.forEach(m=>alerts.push({k:m.k,w:r.tag+' · diferencial',t:m.t,fx:m.fx})));mm.filter(m=>m.k!=='info'||true).forEach(m=>alerts.push({k:m.k,w:'Tablero general',t:m.t,fx:m.fx}));
+  if(tbEnch(S))alerts.forEach(a=>{if(a.fx&&a.fx.op==='bal'){a.fx=null;a.t=a.t.replace(/ Reparte los circuitos.*$/,'')+' En este tablero la fase depende del espacio: cambia el orden de los circuitos.';}});
   alerts.sort((a,b)=>({bad:0,warn:1,info:2}[a.k]-{bad:0,warn:1,info:2}[b.k]));
   return {V,cir,rcds:rr,gen,fas,dem,acom:tbAcom(S,dem,main),alerts,ord:all,bad:alerts.filter(a=>a.k==='bad').length,warn:alerts.filter(a=>a.k==='warn').length};}
 const tbInMax=(Iz,nor)=>[...tbInList(nor)].reverse().find(x=>x<=Iz)||tbInList(nor)[0];
