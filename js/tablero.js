@@ -12,6 +12,7 @@ function tbNewDev(st,k,tipo){
   else{d.name='Circuito '+n;const Lg=st.sup.legs||1,p2=!!(tipo&&tipo.p===2),p3=!!(tipo&&tipo.p===3),rc=st.devs.filter(x=>x.k==='rcd'&&(p3?!!x.tri:(!x.tri&&(Lg<2||p2===!!x.ll))));d.fa=st.devs.filter(x=>x.k==='mcb'&&x.p===1).length%Lg;
     if(rc.length){const cnt=r=>st.devs.filter(x=>x.up===r.id).length,r0=rc.reduce((a,b)=>cnt(b)<cnt(a)?b:a);d.up=r0.id;if(Lg>1&&(!r0.ll||Lg>2))d.fa=r0.fa;}
     if(tipo){d.name=tipo.n;d.p=tipo.p;d.in=tipo.in;d.c=tipo.c;d.mm=tipo.mm;d.len=tipo.len;d.hum=!!tipo.hum;if(tipo.ll)d.v=tbVll(st.sup.v,st.sup);d.loads=tipo.loads.map(([nm,q])=>tbNewLoad(nm,q));}}
+  if(st.sup&&st.sup.tipo==='ench')tbAjustaEnch(st,d);
   return d;}
 /* acomoda el aparato en el primer riel con espacio; si no cabe, crea otro riel */
 function tbPlace(st,d){const w=tbMods(d),used=r=>r.ids.reduce((a,id)=>a+tbMods(tbDev(st,id)||{k:'mcb'}),0);
@@ -46,7 +47,7 @@ function tbExample(){
   c(0,r1_,'Iluminación sala y dormitorios',1,10,1.5,20,[lo('Bombillo LED 9 W',10)]);
   c(0,r1_,'Tomas sala y dormitorios',1,20,2.5,16,[lo('Toma de uso general (180 VA)',6),lo('Televisor',1),lo('Computador',1)]);
   c(0,r1_,'Nevera (toma dedicada)',1,10,2.5,8,[lo('Nevera',1)]);
-  c(0,r1_,'Lavadora',1,16,2.5,10,[lo('Lavadora',1)]);
+  c(0,r1_,'Lavadora',1,20,4,10,[lo('Lavadora',1)]);
   c(1,r2_,'Iluminación cocina y baño',1,10,1.5,14,[lo('Bombillo LED 9 W',6)]);
   c(1,r2_,'Tomas cocina',1,20,2.5,12,[lo('Microondas',1),lo('Licuadora',1)]);
   const ac=c(1,r2_,'Aire acondicionado',1,20,2.5,12,[lo('Aire acondicionado 12000 BTU',1)],'C');ac.cont=true;
@@ -73,6 +74,7 @@ function tbAsistente(name,inst,o){
       const I=tbCorriente(d.loads,v,null,true).I,Ie=d.cont?I*1.25:I,In=tbInMin(d.cont?Ie:I*1.26,st.sup.norma);
       if(In){d.in=In;d.mm=tbCableMin(d,Ie,In,v,st.sup.temp,st.sup.norma)||tbAreas(st.sup.norma).slice(-1)[0];}
       else d.mm=tbAreas(st.sup.norma).slice(-1)[0];
+      if(co&&id==='lav'&&d.in<20){d.in=20;d.mm=tbCableMin(d,Ie,20,v,st.sup.temp,st.sup.norma)||d.mm;}
       sumI+=I;cn[g]++;}});
   const Id=sumI*st.sup.kd,lst=co?TB_INCO:TB_IN.concat([125]);main.in=lst.find(x=>x>=Math.max(Id,32))||125;
   rcds.forEach(r=>{r.in=[25,40,63,80,100,125].find(x=>x>=main.in)||125;});
@@ -149,7 +151,7 @@ function tbDevSVG(d,x,y,o){
   s+=`<rect x="${x}" y="${y}" width="${w}" height="${TBD}" rx="4.5" fill="url(#tgH)" pointer-events="none"/>`;
   const acc=d.k==='main'?'#c1272d':d.k==='rcd'?'#1d4ed8':d.k==='spd'?'#b8860b':'#4b5563';
   s+=`<rect x="${x+4}" y="${y+23}" width="${w-8}" height="${d.k==='rcd'?30:22}" rx="2" fill="#fff" stroke="#c4cad3" stroke-width=".7"/><rect x="${x+4}" y="${y+23}" width="${w-8}" height="3" rx="1.5" fill="${acc}"/>`;
-  const lab=d.k==='mcb'?d.c+d.in:d.k==='main'?d.in+' A':d.k==='rcd'?d.in+' A':'SPD';
+  const lab=d.k==='mcb'?tbBr(st,d):d.k==='main'?d.in+' A':d.k==='rcd'?d.in+' A':'SPD';
   s+=`<text x="${cx}" y="${y+40}" text-anchor="middle" font-size="${two?12.5:11}" font-weight="800" fill="#0f172a">${esc(lab)}</text>`;
   if(d.k==='rcd')s+=`<text x="${cx}" y="${y+50}" text-anchor="middle" font-size="8.5" font-weight="700" fill="#1e3a8a">${d.ma} mA · tipo ${d.ty}</text>`;
   if(d.k==='mcb')s+=`<text x="${cx}" y="${y+TBD-26}" text-anchor="middle" font-size="7" fill="#4b5563">${np>1?np+'P · ':''}${String(d.ka).replace('.',',')}kA</text><text x="${cx}" y="${y+TBD-33}" text-anchor="middle" font-size="4.8" fill="#6b7280">${tbCo(TBSUP.norma)?'UL 489':'IEC 60898'}</text>`;
@@ -167,7 +169,7 @@ function tbDevSVG(d,x,y,o){
   if(o.sel)s+=`<rect x="${x-5}" y="${y-22}" width="${w+10}" height="${TBD+44+(o.tag!==undefined?32:0)}" rx="8" fill="#2563eb" fill-opacity=".07" stroke="#2563eb" stroke-width="2.4" stroke-dasharray="6 4"/>`;
   return s+'</g>';}
 function tbDirSVG(st,pw,y0,tagOf){const ms=tbOrden(st).filter(d=>d.k==='mcb');if(!ms.length)return '';const cw=pw/2,nr=Math.ceil(ms.length/2);let s=`<rect x="0" y="${y0}" width="${pw}" height="${nr*17+24}" rx="6" fill="#fff" stroke="#9aa3b0"/><text x="10" y="${y0+15}" font-size="10" font-weight="800" fill="#0f172a">CIRCUITOS</text>`;
-  ms.forEach((m,i)=>{const x=10+Math.floor(i/nr)*cw,y=y0+32+(i%nr)*17,n=m.name.length>30?m.name.slice(0,29)+'…':m.name,up=!tbEnch(st)&&st.devs.find(q=>q.id===m.up&&q.k==='rcd'),pr=(up?' · '+tagOf[up.id]:tbEnch(st)&&m.gf?' · GFCI':'')+(m.gfo&&!(tbEnch(st)&&m.gf)?' · toma GFCI':'');s+=`<text x="${x}" y="${y}" font-size="10" fill="#0f172a"><tspan font-weight="800">${tagOf[m.id]}</tspan>  ${esc(n)}  <tspan fill="#64748b">${m.c}${m.in}${pr}</tspan></text>`;});return s;}
+  ms.forEach((m,i)=>{const x=10+Math.floor(i/nr)*cw,y=y0+32+(i%nr)*17,n=m.name.length>30?m.name.slice(0,29)+'…':m.name,up=!tbEnch(st)&&st.devs.find(q=>q.id===m.up&&q.k==='rcd'),pr=(up?' · '+tagOf[up.id]:tbEnch(st)&&m.gf?' · GFCI':'')+(m.gfo&&!(tbEnch(st)&&m.gf)?' · toma GFCI':'');s+=`<text x="${x}" y="${y}" font-size="10" fill="#0f172a"><tspan font-weight="800">${tagOf[m.id]}</tspan>  ${esc(n)}  <tspan fill="#64748b">${tbBr(st,m)}${pr}</tspan></text>`;});return s;}
 /* o: {sel, tags:false, state:(d)=>{pos,led}, drag:{id,x,y,mark,ok}} */
 function tbFront(st,o){
   o=o||{};TBN=st.sup.norma==='co'?'co':'iec';TBSUP=st.sup;if(tbEnch(st))return tbFrontEnch(st,o);const D=tbDims(st),mm=tbMM(st),rowWmax=Math.max(...st.rows.map(r=>r.mods*TBM+TBP*2)),pw=rowWmax+16+TBSD,ph=D.H-TBOY-22-TBEXT-tbDirH(st);

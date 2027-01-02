@@ -67,7 +67,7 @@ function tbUnifilar(st,R){
     s+=`<line x1="${c0}" y1="${Y.gbus}" x2="${Math.max(c1,mid)}" y2="${Y.gbus}" stroke="#0f172a" stroke-width="3.5" stroke-linecap="round"/>`;
     g.cs.forEach((c,i)=>{const cx=x0+cw/2+i*cw,bad=c.st==='bad',col=bad?'#b91c1c':'#0f172a',d=c.d;
       s+=`<line x1="${cx}" y1="${Y.gbus}" x2="${cx}" y2="${Y.cb}" stroke="#0f172a" stroke-width="1.6"/>`+tbSymBreaker(cx,Y.cb,d.p,bad);
-      s+=`<text x="${cx+16}" y="${Y.cb+30}" font-size="11.5" font-weight="800" fill="${col}">${c.tag}</text><text x="${cx+16}" y="${Y.cb+43}" font-size="9.5" fill="#0f172a">${d.c}${d.in} · ${d.p}P</text>`;
+      s+=`<text x="${cx+16}" y="${Y.cb+30}" font-size="11.5" font-weight="800" fill="${col}">${c.tag}</text><text x="${cx+16}" y="${Y.cb+43}" font-size="9.5" fill="#0f172a">${tbBr(st,d)} · ${d.p}P</text>`;
       s+=`<line x1="${cx}" y1="${Y.cb+62}" x2="${cx}" y2="${Y.load}" stroke="${col}" stroke-width="1.6"/>`;
       const ym=(Y.cb+62+Y.load)/2;s+=`<path d="M${cx-5} ${ym-3}l10 -7M${cx-5} ${ym+5}l10 -7" stroke="${col}" stroke-width="1.4" fill="none"/>`;
       s+=`<text transform="translate(${cx+7} ${Y.cab+10}) rotate(90)" font-size="9.5" fill="${col}">2×${tbN(tbLab(d.mm,st.sup.norma))} + T ${tbTierra(d,st.sup.norma)} · Cu</text>`;
@@ -80,7 +80,7 @@ function tbUnifilar(st,R){
   s+=`<line x1="${px0}" y1="${Y.pe}" x2="${px1}" y2="${Y.pe}" stroke="#16a34a" stroke-width="5" stroke-linecap="round"/>${tbCo(st.sup.norma)?'':`<line x1="${px0}" y1="${Y.pe}" x2="${px1}" y2="${Y.pe}" stroke="#facc15" stroke-width="3" stroke-dasharray="9 7"/>`}`;
   s+=`<text x="${px0}" y="${Y.pe-9}" font-size="9.5" font-weight="700" fill="#166534">BARRA DE TIERRA (PE)</text><path d="M${px0+2} ${Y.pe}v14M${px0-8} ${Y.pe+14}h20M${px0-5} ${Y.pe+19}h14M${px0-2} ${Y.pe+24}h8" stroke="#166534" stroke-width="1.6"/><text x="12" y="${Y.pe+4}" font-size="9.5" fill="#166534">Puesta a tierra</text>`;
   /* cuadro alineado */
-  const rows=[['Circuito',c=>c.tag],['Descripción',c=>tbCut(c.d.name,15)],['Protección',c=>`${c.d.p}P ${c.d.c}${c.d.in} A`],['Diferencial',c=>tbRcTag(R,c)||'—'],['Cable',c=>tbN(tbLab(c.d.mm,st.sup.norma))],['Largo',c=>`${c.d.len} m`],['Tensión',c=>`${c.V} V`],['Potencia',c=>fm(c.P)+' W'],['Corriente',c=>tbN(r1(c.I))+' A'],['Caída ΔV',c=>fx(c.dv.p,1)+' %'],['Estado',c=>tbSt[c.st][0]]];
+  const rows=[['Circuito',c=>c.tag],['Descripción',c=>tbCut(c.d.name,15)],['Protección',c=>`${c.d.p}P ${st.sup.tipo==='ench'?'':c.d.c}${c.d.in} A`],['Diferencial',c=>tbRcTag(R,c)||'—'],['Cable',c=>tbN(tbLab(c.d.mm,st.sup.norma))],['Largo',c=>`${c.d.len} m`],['Tensión',c=>`${c.V} V`],['Potencia',c=>fm(c.P)+' W'],['Corriente',c=>tbN(r1(c.I))+' A'],['Caída ΔV',c=>fx(c.dv.p,1)+' %'],['Estado',c=>tbSt[c.st][0]]];
   const rh=21,tx0=14,tx1=Math.max(...gx.map(g=>g.x0+g.w))+6;
   rows.forEach(([h,f],i)=>{const yy=Y.tab+i*rh;s+=`<rect x="${tx0}" y="${yy}" width="${LW+12}" height="${rh}" fill="#0f172a" stroke="#fff" stroke-width=".5"/><text x="${tx0+8}" y="${yy+14.5}" font-size="10.5" font-weight="700" fill="#fff">${h}</text>`;
     s+=`<rect x="${X0-34}" y="${yy}" width="${tx1-X0+34}" height="${rh}" fill="${i%2?'#f1f5f9':'#fff'}" stroke="#cbd5e1" stroke-width=".6"/>`;
@@ -133,7 +133,7 @@ function tbSheetPages(){
    b+=tbTabla(64,164,cols,rows,{rh:Math.min(26,Math.floor(790/(rows.length+1)))}).s;pages.push(tbPageWrap(M,5,TOT,'Lista de materiales',b));}
   /* 6. directorio de circuitos y documentación */
   {let b=`<text x="64" y="118" font-size="22" font-weight="700" fill="#0f172a">Directorio de circuitos (para pegar en la puerta del tablero)</text>`;
-   b+=tbTabla(64,140,[{h:'N.º',w:80},{h:'CIRCUITO',w:520},{h:'FASE',w:140},{h:'BREAKER',w:200},{h:'CABLE',w:200},{h:'DIFERENCIAL',w:300}],R.cir.slice(0,22).map(c=>[c.tag,c.d.name,L>1?tbFaseNom(L,c.d.fa,c.d.p):'—',c.d.p+'P '+c.d.c+c.d.in+' A',tbLab(c.d.mm,st.sup.norma),tbRcTag(R,c)||'—']),{rh:26}).s;
+   b+=tbTabla(64,140,[{h:'N.º',w:80},{h:'CIRCUITO',w:520},{h:'FASE',w:140},{h:'BREAKER',w:200},{h:'CABLE',w:200},{h:'DIFERENCIAL',w:300}],R.cir.slice(0,22).map(c=>[c.tag,c.d.name,L>1?tbFaseNom(L,c.d.fa,c.d.p):'—',c.d.p+'P '+(st.sup.tipo==='ench'?c.d.in:c.d.c+c.d.in)+' A',tbLab(c.d.mm,st.sup.norma),tbRcTag(R,c)||'—']),{rh:26}).s;
    const y=140+26*(Math.min(R.cir.length,22)+1)+44;
    b+=`<text x="64" y="${y}" font-size="16" font-weight="700" fill="#0f172a">Documentación para la entrega (verifica lo que exige el RETIE vigente)</text>`;
    ['Declaración de cumplimiento del RETIE firmada por el instalador','Dictamen de inspección (cuando aplique) por organismo acreditado','Matrícula profesional del responsable (técnico/ingeniero electricista) y copia','Memoria de cálculo y planos (este documento) firmados','Certificados de conformidad de los productos (breakers, diferenciales, cables)','Medición de la resistencia de puesta a tierra y de aislamiento (acta página 7)','Rotulado de circuitos y señalización de riesgo eléctrico en el gabinete'].forEach((t,i)=>{b+=`<text x="80" y="${y+30+i*26}" font-size="13" fill="#0f172a">☐  ${t}</text>`;});

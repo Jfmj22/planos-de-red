@@ -213,3 +213,10 @@ Fuente: https://www.minenergia.gov.co/documents/15921/Libro-3-Resolucion-40284-2
 ## 3D multipiso y general > 63 A en enchufable (sw v47, en la rama, sin publicar)
 - La vista 3D muestra todos los pisos apilados, con las subidas entre pisos.
 - En enchufable ya no sale el aviso de «peine de conexión»; queda una nota sobre la capacidad del barraje.
+
+## Revisión de norma en casas (sw v49, en la rama, sin publicar)
+- Enchufable usa `TB_INEN` (15/20/30/40/50/60…); al convertir o agregar, `tbAjustaEnch` sube breaker y cable; se rotula en amperios, sin curva.
+- Lavadora/plancha: 20 A (catálogo, asistente y aviso).
+- Avisos: general > 15 kVA (RETIE 3.3.1 q, se puede marcar «entendido»); tablero junto a escalera (3.17.8 v, usa cuartos llamados «Escalera»); paredes a más de 1,8 m de una toma en alcobas, sala, comedor, estudio (`plHuecos`, puntos rojos en el plano; NTC 2050 210.52 sin verificar en el texto).
+- Pendiente: reglas de acometida y medidor de la empresa de energía (no consultadas; falta saber la ciudad); espaciado de tomas del mesón de cocina.
+- La caída de tensión supone toda la carga al final de la cadena: en circuitos de tomas largos pide cable grueso; conviene dividir el circuito.

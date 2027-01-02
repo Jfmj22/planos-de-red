@@ -11,7 +11,7 @@ const tbRcTag=(R,c)=>!c.rc?'':c.rc.v?(c.rc.toma?'Toma GFCI':'GFCI'):R.rcds.find(
 const tbEnchCambios=st=>({gfci:st.devs.filter(d=>d.k==='mcb'&&(d.hum||TB_HUMEDO.test(d.name))&&!(tbEsDucha(d)&&d.blind)),rcd:st.devs.filter(d=>d.k==='rcd')});
 /* toma GFCI para tomas; la ducha va conectada fija, así que lleva breaker */
 function tbPonerGfci(d){if(tbEsDucha(d)){d.gf=true;d.gfo=false;}else{d.gfo=true;d.gf=false;}}
-function tbAEnch(st){const c=tbEnchCambios(st);c.gfci.forEach(tbPonerGfci);st.devs=st.devs.filter(d=>d.k!=='rcd');const ids=new Set(st.devs.map(d=>d.id));st.rows.forEach(r=>{r.ids=r.ids.filter(i=>ids.has(i));});st.devs.forEach(d=>{d.up='';});st.sup.tipo='ench';}
+function tbAEnch(st){const c=tbEnchCambios(st);c.gfci.forEach(tbPonerGfci);st.devs=st.devs.filter(d=>d.k!=='rcd');const ids=new Set(st.devs.map(d=>d.id));st.rows.forEach(r=>{r.ids=r.ids.filter(i=>ids.has(i));});st.devs.forEach(d=>{d.up='';});st.sup.tipo='ench';st.devs.forEach(d=>{if(d.k==='mcb'&&tbCo(st.sup.norma)&&tbEsLavado(d)&&d.in<20)d.in=20;tbAjustaEnch(st,d);});}
 function tbPedirTipo(tipo){
   if(tipo===(S.sup.tipo||'riel'))return;
   const c=tbEnchCambios(S),L=tipo==='ench'?['El dibujo y la lista de materiales pasan a tablero con breakers enchufables (1 pulgada).',
@@ -42,7 +42,7 @@ const tbEnchDims=st=>({W:tbEnchAncho(st)+TBOX*2,H:tbEnchAlto(st)+TBOY+90+tbDirH(
 const tbEScrew=(x,y)=>`<circle cx="${x}" cy="${y+.8}" r="4.8" fill="#000" opacity=".3"/><circle cx="${x}" cy="${y}" r="4.2" fill="url(#tgS)" stroke="#5b6471" stroke-width=".7"/><path d="M${x-2.8} ${y}H${x+2.8}M${x} ${y-2.8}V${y+2.8}" stroke="#2f3640" stroke-width="1.1"/>`;
 const tbEBody=(x,y,w,h)=>`<rect x="${x+1.5}" y="${y+2.5}" width="${w}" height="${h}" rx="5" fill="#000" opacity=".22"/><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4.5" fill="url(#tgK)" stroke="#05080f" stroke-width="1.1"/><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4.5" fill="url(#tgH)" opacity=".45"/><rect x="${x+2}" y="${y+1.5}" width="${w-4}" height="2" rx="1" fill="#fff" opacity=".22"/>`;
 /* placa blanca con la curva y los amperios, franja de color como en los de riel */
-const tbEPlaca=(x,y,w,d)=>`<rect x="${x}" y="${y}" width="${w}" height="24" rx="2" fill="#fff" stroke="#c4cad3" stroke-width=".7"/><rect x="${x}" y="${y}" width="${w}" height="3" rx="1.5" fill="#4b5563"/><text x="${x+w/2}" y="${y+19}" text-anchor="middle" font-size="13" font-weight="800" fill="#0f172a">${d.c}${d.in}</text>`;
+const tbEPlaca=(x,y,w,d)=>`<rect x="${x}" y="${y}" width="${w}" height="24" rx="2" fill="#fff" stroke="#c4cad3" stroke-width=".7"/><rect x="${x}" y="${y}" width="${w}" height="3" rx="1.5" fill="#4b5563"/><text x="${x+w/2}" y="${y+19}" text-anchor="middle" font-size="13" font-weight="800" fill="#0f172a">${d.in} A</text>`;
 /* maneta con relieve: vert = se mueve arriba/abajo; on = lado hacia donde queda encendida */
 function tbEManeta(x,y,w,h,vert,alInicio,pos){
   let s=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="#05080f" stroke="#4b5563" stroke-width=".8"/>`;

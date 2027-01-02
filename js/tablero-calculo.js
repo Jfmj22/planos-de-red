@@ -12,7 +12,16 @@ const TB_NEC=[15,20,25,30,35,40,45,50,60,70,80,90,100,110,125];          /* tama
 const tbCo=n=>n==='co';
 const tbAreas=n=>tbCo(n)?TB_AWG.map(a=>a[0]):TB_MM;
 const tbLab=(mm,n)=>{if(tbCo(n)){const a=TB_AWG.find(x=>Math.abs(x[0]-mm)<.01);return a?a[1]+' AWG':mm+' mm²';}return String(mm).replace('.',',')+' mm²';};
-const tbInList=n=>tbCo(n)?TB_INCO:TB_IN;
+/* los breakers enchufables vienen en otros tamaños que los de riel */
+const TB_INEN=[15,20,30,40,50,60,70,90,100,125];
+const tbEnchHoy=()=>typeof S!=='undefined'&&!!S&&S.kind==='tablero'&&!!S.sup&&S.sup.tipo==='ench';
+const tbInList=n=>tbEnchHoy()?TB_INEN:tbCo(n)?TB_INCO:TB_IN;
+const tbBr=(st,d)=>(st&&st.sup?st.sup.tipo==='ench':tbEnchHoy())?d.in+' A':d.c+d.in;
+const TB_LAV=/lavad|plancha|ropas/i;
+const tbEsLavado=d=>TB_LAV.test(d.name)||(d.loads||[]).some(l=>/lavadora|plancha/i.test(l.n));
+/* pasa un aparato a un tamaño que exista en enchufable, sin dejar el cable por debajo del breaker */
+function tbAjustaEnch(st,d){if(d.k!=='mcb'&&d.k!=='main')return;d.in=TB_INEN.find(x=>x>=d.in)||125;
+  if(d.k!=='mcb')return;const L=tbAreas(st.sup.norma);let i=Math.max(0,L.findIndex(a=>a>=d.mm-.001));while(i<L.length-1&&tbIz(L[i],d.m,st.sup.temp,d.g,st.sup.norma)<d.in)i++;d.mm=L[i];}
 /* tierra de equipos: IEC por sección de fase; NTC 2050 Tabla 250.122 por breaker */
 const tbTierra=(d,n)=>{if(tbCo(n)){const i=d.in;return (i<=15?'#14':i<=20?'#12':i<=60?'#10':i<=100?'#8':'#6')+' AWG';}const mm=d.mm;return String(mm<=16?mm:mm<=35?16:mm/2).replace('.',',')+' mm²';};
 /* protección máxima que permite el calibre en Colombia: #14→15, #12→20, #10→30 (240.4(D)); el resto, hasta el siguiente tamaño normalizado */
@@ -36,7 +45,7 @@ const TB_TIPOS=[
   {id:'tom',n:'Tomacorrientes generales',p:1,in:16,c:'C',mm:2.5,len:18,loads:[['Toma de uso general (180 VA)',8]]},
   {id:'coc',n:'Cocina (tomas)',p:1,in:20,c:'C',mm:4,len:12,loads:[['Microondas',1],['Licuadora',1]]},
   {id:'nev',n:'Nevera (toma dedicada)',p:1,in:10,c:'C',mm:2.5,len:10,loads:[['Nevera',1]]},
-  {id:'lav',n:'Lavadora',p:1,in:16,c:'C',mm:2.5,len:10,loads:[['Lavadora',1]]},
+  {id:'lav',n:'Lavadora',p:1,in:20,c:'C',mm:4,len:10,loads:[['Lavadora',1]]},
   {id:'hor',n:'Horno eléctrico',p:2,in:25,c:'C',mm:4,len:10,ll:1,loads:[['Horno eléctrico',1]]},
   {id:'duc',hum:1,n:'Ducha eléctrica',p:2,in:32,c:'C',mm:6,len:8,ll:1,loads:[['Ducha eléctrica',1]]},
   {id:'aac',n:'Aire acondicionado',p:1,in:16,c:'C',mm:2.5,len:12,loads:[['Aire acondicionado 12000 BTU',1]]},
@@ -109,6 +118,8 @@ function tbCalc(S,ex){
     if(dv.p>TB_DV)msgs.push({k:dv.p>5?'bad':'warn',t:`Caída de tensión de ${fx(dv.p,1)} % (${fx(dv.v,1)} V) con ${d.len} m de cable; lo ideal es ${TB_DV} % o menos. Sube la sección o acorta el recorrido.`,fx:cm&&cm>d.mm?{op:'mm',id:d.id,v:cm,lab:'Cable '+cmt}:null});
     {const nv=ls.find(l=>l.n==='Nevera'),otros=ls.filter(l=>l!==nv&&l.w*l.q>=1000);
      if(nv&&otros.length)msgs.push({k:'warn',t:`La nevera comparte circuito con ${otros.map(l=>l.n.toLowerCase()).join(' y ')}. Si el breaker dispara por esos aparatos, la nevera se queda sin energía y se daña la comida. Conviene una toma dedicada para la nevera.`,fx:{op:'nev',id:d.id,lab:'Darle a la nevera su propio circuito'}});}
+    if(tbEnch(S)&&!TB_INEN.includes(d.in))msgs.push({k:'warn',t:`${d.in} A no es un tamaño de breaker enchufable (vienen de 15, 20, 30, 40, 50 A…).`,fx:{op:'in',id:d.id,v:TB_INEN.find(x=>x>=d.in)||125,lab:'Breaker de '+(TB_INEN.find(x=>x>=d.in)||125)+' A'}});
+    if(co&&!ducha&&tbEsLavado(d)&&d.in<20)msgs.push({k:'warn',t:'El circuito de lavadora y plancha debe ser de 20 A o más (RETIE 3.28.1 l y NTC 2050 210.11, este último por verificar).',fx:{op:'in',id:d.id,v:20,lab:'Breaker de 20 A'}});
     if(co&&ducha){
       if(!blinda&&!d.hum&&(!rc||rc.ma>30))msgs.push({k:'bad',t:'La ducha o calentador necesita protección contra falla a tierra, salvo que su resistencia sea blindada (RETIE 3.17.15 c).',fx:{op:'rcd',id:d.id,lab:'Ponerle protección de 30 mA'}});
       const otros=ls.filter(l=>!TB_DUCHA.test(l.n));if(otros.length&&ls.length>otros.length)msgs.push({k:'bad',t:'La ducha o calentador va en un circuito exclusivo, sin otras cargas (RETIE 3.17.15 b y d).'});
@@ -134,6 +145,9 @@ function tbCalc(S,ex){
   {const mx=Math.max(...S.rows.map(r=>r.mods)),aw=mx*18+94,ah=S.rows.length*125+143,gw=S.sup.gw||0,gh=S.sup.gh||0;
    if(!tbEnch(S)&&((gw&&gw<aw)||(gh&&gh<ah)))mm.push({k:'warn',t:`El gabinete de ${gw||aw}×${gh||ah} mm es más chico de lo que pide el montaje (≈ ${aw}×${ah} mm para ${S.rows.length} riel${S.rows.length>1?'es':''} y ${mx} módulos). Verifica que los aparatos y la canaleta quepan.`,fx:{op:'gab',id:'',lab:'Usar las medidas automáticas del gabinete'}});}
   if(tbEnch(S)){const q=tbEnchSlots(S);if(q.falta)mm.push({k:'warn',t:`El tablero de ${S.sup.esp} circuitos no alcanza: se necesitan ${q.need} espacios. Usa uno de ${q.esp}.`});}
+  if(tbCo(S.sup.norma)){const L2=S.sup.legs||1,kva=main?main.in*S.sup.v*(L2>2?3:L2)/1000:0;
+   if(kva>15&&!(S.sup.ack&&S.sup.ack.kva))mm.push({k:'warn',t:`El general de ${main.in} A permite unos ${r1(kva)} kVA: sobre 15 kVA la instalación necesita diseño eléctrico hecho por un profesional con matrícula (RETIE 3.3.1 q).`,fx:{op:'ack',k:'kva',id:'',lab:'Entendido: habrá diseño de un profesional'}});}
+  if(typeof plAvisos==='function')mm.push(...plAvisos(S));
   if(tbCo(S.sup.norma)){const area=S.sup.area||0,kw=cir.reduce((a,c)=>a+c.Pi,0)/1000;
    if(area>0&&area<50&&kw<=7){const n=cir.filter(c=>c.d.in>=20&&!tbEsDucha(c.d)).length;if(n<3)mm.push({k:'warn',t:`Vivienda de menos de 50 m² y hasta 7 kVA: mínimo 3 circuitos de 20 A (cocina, lavado y plancha, iluminación y tomas); hay ${n} (RETIE 3.28.1 l).`});}
    if(S.sup.alto&&!cir.some(c=>tbEsDucha(c.d)))mm.push({k:'warn',t:'Vivienda a más de 1500 msnm: debe tener un circuito exclusivo para ducha, salvo que el baño tenga otra forma de calentar el agua (RETIE 3.28.1 m).'});}
@@ -158,7 +172,7 @@ function tbBom(S){
     if(d.k==='main')add('main'+d.in,`Interruptor general ${L>2?'4P (3F+N)':'2P'} ${d.in} A${mk}`,1);
     else if(d.k==='rcd'&&!en)add('rcd'+d.in+'-'+d.ma+d.ty+(d.tri?'t':''),`Interruptor diferencial ${d.tri?'4P':'2P'} ${d.in} A / ${d.ma} mA tipo ${d.ty}${mk}`,1);
     else if(d.k==='spd'){add('spd','Protector de sobretensión '+(L>2?'3F+N':L>1?'L1+L2+N':'1P+N')+', clase II'+mk,1);add('spdb','Interruptor de respaldo del protector de sobretensión '+(L>2?'3P':'2P')+' 40 A (si el fabricante lo pide)',1);}
-    else if(d.k==='mcb')add('mcb'+(en?(d.gf?'g':'e'):'')+d.p+d.c+d.in+'-'+d.ka,`Interruptor termomagnético ${en?(d.gf?'enchufable GFCI (30 mA) ':'enchufable '):''}${d.p}P ${d.c}${d.in} · ${String(d.ka).replace('.',',')} kA${mk}`,1);}
+    else if(d.k==='mcb')add('mcb'+(en?(d.gf?'g':'e'):'')+d.p+d.c+d.in+'-'+d.ka,`Interruptor termomagnético ${en?(d.gf?'enchufable GFCI (30 mA) ':'enchufable '):''}${d.p}P ${en?d.in+' A':d.c+d.in} · ${String(d.ka).replace('.',',')} kA${mk}`,1);}
   const cs=S.devs.filter(d=>d.k==='mcb');
   {const n=cs.filter(d=>d.gfo&&!(en&&d.gf)).length;if(n)add('tgfci','Tomacorriente GFCI 30 mA (primera salida del circuito)',n);}
   if(cs.length&&!en){const co=tbCo(S.sup.norma);add('bn','Barra / borne de neutro'+(co?' (blanco)':''),cs.length);add('bt','Barra / borne de tierra'+(co?' (verde)':' (verde-amarillo)'),cs.length);}
