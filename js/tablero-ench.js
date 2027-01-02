@@ -15,7 +15,7 @@ function tbAEnch(st){const c=tbEnchCambios(st);c.gfci.forEach(tbPonerGfci);st.de
 function tbPedirTipo(tipo){
   if(tipo===(S.sup.tipo||'riel'))return;
   const c=tbEnchCambios(S),L=tipo==='ench'?['El dibujo y la lista de materiales pasan a tablero con breakers enchufables (1 pulgada).',
-    c.rcd.length?`Se quitan ${c.rcd.length} diferencial(es) de grupo: en este tablero no se pueden usar.`:'',
+    c.rcd.length?`Se quitan ${c.rcd.length} diferencial(es) de grupo: la app no los dibuja en este tablero; la protección de 30 mA pasa a la toma o al breaker GFCI.`:'',
     c.gfci.length?'Quedan con protección de 30 mA (toma GFCI; la ducha con breaker GFCI): '+c.gfci.map(d=>d.name).join(', ')+'. Se puede cambiar en cada circuito.':'Ningún circuito parece de zona húmeda; márcalo en cada breaker si lo necesita.']
     :['El dibujo y los materiales vuelven a riel DIN.','Los diferenciales de grupo no vuelven solos: agrégalos o usa los botones de arreglo.'];
   const ov=document.createElement('div');ov.className='modal';ov.style.zIndex=90;
