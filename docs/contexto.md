@@ -220,3 +220,8 @@ Fuente: https://www.minenergia.gov.co/documents/15921/Libro-3-Resolucion-40284-2
 - Avisos: general > 15 kVA (RETIE 3.3.1 q, se puede marcar «entendido»); tablero junto a escalera (3.17.8 v, usa cuartos llamados «Escalera»); paredes a más de 1,8 m de una toma en alcobas, sala, comedor, estudio (`plHuecos`, puntos rojos en el plano; NTC 2050 210.52 sin verificar en el texto).
 - Pendiente: reglas de acometida y medidor de la empresa de energía (no consultadas; falta saber la ciudad); espaciado de tomas del mesón de cocina.
 - La caída de tensión supone toda la carga al final de la cadena: en circuitos de tomas largos pide cable grueso; conviene dividir el circuito.
+
+## Revisión completa antes de publicar (sw v50)
+- Corregido: resumen de tablero enchufable vacío (rectángulo de ancho negativo en el unifilar) y desborde en celular de la tabla «Pruebas del simulador».
+- Probado en escritorio y Pixel 5 emulado: 18 combinaciones de proyecto/plantilla, todas sus pestañas y recarga, 331 botones pulsados, rutas del mini curso; sin errores de consola. three.js se sirvió desde npm porque el CDN está bloqueado en pruebas.
+- No probado: celular real, impresión, cámara/micrófono (medidor y voz), lectura de PDF/OCR, importación CSV, app sin internet.

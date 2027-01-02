@@ -81,7 +81,7 @@ function tbUnifilar(st,R){
   s+=`<text x="${px0}" y="${Y.pe-9}" font-size="9.5" font-weight="700" fill="#166534">BARRA DE TIERRA (PE)</text><path d="M${px0+2} ${Y.pe}v14M${px0-8} ${Y.pe+14}h20M${px0-5} ${Y.pe+19}h14M${px0-2} ${Y.pe+24}h8" stroke="#166534" stroke-width="1.6"/><text x="12" y="${Y.pe+4}" font-size="9.5" fill="#166534">Puesta a tierra</text>`;
   /* cuadro alineado */
   const rows=[['Circuito',c=>c.tag],['Descripción',c=>tbCut(c.d.name,15)],['Protección',c=>`${c.d.p}P ${st.sup.tipo==='ench'?'':c.d.c}${c.d.in} A`],['Diferencial',c=>tbRcTag(R,c)||'—'],['Cable',c=>tbN(tbLab(c.d.mm,st.sup.norma))],['Largo',c=>`${c.d.len} m`],['Tensión',c=>`${c.V} V`],['Potencia',c=>fm(c.P)+' W'],['Corriente',c=>tbN(r1(c.I))+' A'],['Caída ΔV',c=>fx(c.dv.p,1)+' %'],['Estado',c=>tbSt[c.st][0]]];
-  const rh=21,tx0=14,tx1=Math.max(...gx.map(g=>g.x0+g.w))+6;
+  const rh=21,tx0=14,tx1=Math.max(X0,...gx.map(g=>g.x0+g.w))+6;
   rows.forEach(([h,f],i)=>{const yy=Y.tab+i*rh;s+=`<rect x="${tx0}" y="${yy}" width="${LW+12}" height="${rh}" fill="#0f172a" stroke="#fff" stroke-width=".5"/><text x="${tx0+8}" y="${yy+14.5}" font-size="10.5" font-weight="700" fill="#fff">${h}</text>`;
     s+=`<rect x="${X0-34}" y="${yy}" width="${tx1-X0+34}" height="${rh}" fill="${i%2?'#f1f5f9':'#fff'}" stroke="#cbd5e1" stroke-width=".6"/>`;
     gx.forEach(({g,x0})=>g.cs.forEach((c,k)=>{const cx=x0+cw/2+k*cw,t=f(c);const clr=h==='Estado'?(c.st==='bad'?'#b91c1c':c.st==='warn'?'#b45309':'#15803d'):'#0f172a';
