@@ -13,7 +13,7 @@ const tuColor=(d,co)=>!co?'fase':d.p===1?((d.fa||0)%2?'fase roja':'fase negra'):
 function tuCalc(st){
   const C=st.casa,co=tbCo(st.sup.norma),tipo=st.sup.tubo==='emt'?'emt':'pvc',R=plRutas(st),cir=[],tubos={},cables={},curvas={},term={},union={},cajas={};
   const suma=(o,k,v)=>{if(v)o[k]=(o[k]||0)+v;};
-  plCircs(st).forEach(d=>{const r=R.find(x=>x.d===d),cond=tuCond(d),n=cond.fase+cond.neutro+cond.tierra;
+  plCircs(st).forEach((d,i)=>{const r=R.find(x=>x.d===d),cond=tuCond(d),n=cond.fase+cond.neutro+cond.tierra;
     /* tramos: {m: metros, n: conductores, curvas, ret: es retorno de interruptor} */
     const tramos=r&&r.n?r.tramos:d.len&&(d.loads||[]).length?[{m:d.len,curvas:2}]:[];if(!tramos.length)return;
     let tm=0,mayor=0;
@@ -21,7 +21,7 @@ function tuCalc(st){
       mayor=Math.max(mayor,k);tm+=m;suma(tubos,k,m);suma(curvas,k,t.curvas);suma(term,k,2);suma(union,k,Math.max(0,Math.ceil(m/3)-1));
       for(const c in w)suma(cables,d.mm+'|'+(c==='fase'?tuColor(d,co):c),(m+.6)*w[c]);
       suma(cajas,'paso',Math.floor(t.m/15));}
-    cir.push({d,tag:r.tag,n,k:mayor,m:Math.ceil(tm),plano:!!r.n});});
+    cir.push({d,tag:'Q'+(i+1),n,k:mayor,m:Math.ceil(tm),plano:!!(r&&r.n)});});
   if(C)for(const p of C.pts)suma(cajas,p.t==='luz'?'oct':p.t==='equipo'?'cuad':'rect',1);
   return {tipo,co,cir,tubos,cables,curvas,term,union,cajas};}
 function tuBom(st,add){
