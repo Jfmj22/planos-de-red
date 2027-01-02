@@ -204,3 +204,8 @@ Fuente: https://www.minenergia.gov.co/documents/15921/Libro-3-Resolucion-40284-2
 - `casa.comp`: junta en un tubo hasta 3 circuitos donde coinciden (`tuCompartir`); «Usar estas distancias» pone `d.g` para que se revise la corriente; al desmarcar vuelve `d.g=1`.
 - `casa.vista`: abrazaderas y marcación naranja; además conectores de resorte y cinta (estimados).
 - POR VERIFICAR: separación de abrazaderas (NEC 352.30/358.30), diámetros. Aproximaciones: el tramo entre pisos se dibuja en planta; las bajadas no se comparten.
+
+## Recorrido de tomas y vistas del plano (sw v45, en la rama, sin publicar)
+- `casa.tomas`: 'piso' (por defecto: baja del tablero y corre por el piso en circuitos solo de tomas) o 'techo'. Alturas fijas: tablero 1,5 m, toma 0,4, interruptor 1,2, equipo 2, luz en el techo. La tabla muestra ↔ y ↕.
+- `js/tablero-vistas.js`: vistas Colores, Símbolos, Equipos y 3D isométrica (solo lectura); «Resaltar» un circuito. El PDF usa la vista Colores.
+- Símbolos propios, no verificados contra la simbología normalizada (NTC/IEC 60617). Alturas no editables.

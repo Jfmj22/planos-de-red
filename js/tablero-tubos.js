@@ -15,7 +15,7 @@ function tuCompartir(piezas,tipo,co){const lineas={},tubos={},curvas={},grupo={}
   const key=v=>Math.round(v*10)/10;
   for(const q of piezas){const {a,b}=q.t,f=a.f||0,fb=b.f||0;
     const pon=(k,u,v)=>{if(Math.abs(u-v)<.05)return;(lineas[k]=lineas[k]||[]).push({de:Math.min(u,v),a:Math.max(u,v),q});};
-    pon(`${f}|h|${key(a.y)}`,a.x,b.x);pon(`${fb}|v|${key(b.x)}`,a.y,b.y);}
+    pon(`${f}|${q.t.bajo?'p':'t'}|h|${key(a.y)}`,a.x,b.x);pon(`${fb}|${q.t.bajo?'p':'t'}|v|${key(b.x)}`,a.y,b.y);}
   let metros={};
   for(const segs of Object.values(lineas)){const cortes=[...new Set(segs.flatMap(s=>[key(s.de),key(s.a)]))].sort((x,y)=>x-y);
     for(let i=0;i<cortes.length-1;i++){const m=cortes[i+1]-cortes[i],med=cortes[i]+m/2,en=segs.filter(s=>s.de<med&&s.a>med);if(!en.length)continue;
