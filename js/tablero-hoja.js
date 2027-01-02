@@ -150,9 +150,9 @@ function tbSheetPages(){
    b+=tbTabla(64,164,[{h:'PRUEBA',w:380},{h:'QUÉ PASÓ',w:620},{h:'QUÉ SIGNIFICA',w:600}],SF.slice(0,16).map(r=>[tbCut(r[0],40),tbCut(r[1],70),tbCut(r[2],68)]),{rh:30}).s;
    pages.push(tbPageWrap(M,8,TOT,'Pruebas del simulador',b));}
   /* plano de la casa, si hay puntos ubicados: una hoja por piso */
-  if(PL){const R2=plRutas(st),U=tuCalc(st),pw=1060,ph=850,k=Math.min(pw/(PL.w*100),ph/(PL.h*100));
+  if(PL){const R2=plRutas(st),U=tuCalc(st),pw=1060,ph=850,k=Math.min(pw/(PL.w*100+40),ph/(PL.h*100+50));
     for(let f=0;f<PL.pisos;f++){const ref=plBg(PL,f),n=7+(SF.length?1:0)+f+1,nom='Plano de la casa'+(PL.pisos>1?' · piso '+(f+1):'');
-      let b=`<g transform="translate(${64+(pw-PL.w*100*k)/2} ${100+(ph-PL.h*100*k)/2}) scale(${k})">${plSvg(st,{img:ref?bgSrc(ref):'',f})}</g>`;
+      let b=`<g transform="translate(${64+(pw-PL.w*100*k)/2} ${92+15*k+(ph-(PL.h*100+50)*k)/2}) scale(${k})">${plSvg(st,{img:ref?bgSrc(ref):'',f})}</g>`;
       const t=tbTabla(1150,100,[{h:'CIRCUITO',w:250},{h:'PUNTOS',w:66},{h:'RECORRIDO',w:90},{h:'TUBO',w:60}],R2.filter(r=>r.n).slice(0,28).map(r=>[r.tag+' '+r.d.name,String(r.n),r.len+' m',TU_DIAM[(U.cir.find(c=>c.d===r.d)||{k:0}).k]]),{rh:26});
       b+=t.s+`<text x="1150" y="${128+t.h}" font-size="11" fill="#64748b">Longitud y diámetro estimados; verificar en obra.</text>`;
       pages.push(tbPageWrap(st.meta,n,TOT,nom,b,nom));}}
