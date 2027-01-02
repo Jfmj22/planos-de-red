@@ -191,3 +191,9 @@ Fuente: https://www.minenergia.gov.co/documents/15921/Libro-3-Resolucion-40284-2
 - Pestaña «Plano de la casa» (`js/tablero-plano.js`, ruta `-p`, datos en `S.casa`): cuartos, tomas, bombillos, interruptores, equipos, tablero; foto de fondo opcional. Recorrido en cadena por circuito (ángulo recto, bajadas, +10 %); botón para pasar la distancia a `d.len`; suma tomas/bombillos/interruptores a materiales y una hoja al PDF.
 - Límites: un solo piso; usa la distancia total de la cadena (conservador para la caída de tensión); no dibuja puertas ni muros sueltos.
 - NO probado: celular real, impresión.
+
+## Tubería, cajas y cable (sw v40, en la rama, sin publicar)
+- `js/tablero-tubos.js`: un tubo por circuito (PVC o EMT, `sup.tubo`); diámetro por llenado 53/31/40 %; tubos de 3 m, curvas, uniones, terminales, cajas (rectangular, octagonal, cuadrada, de paso >15 m) y cable por color con retorno de interruptores. Reemplaza el cálculo `len*3` de la lista de materiales. Sin puntos en el plano usa `d.len`; circuitos sin cargas no suman.
+- `plRutas` ahora devuelve `tramos`; el interruptor es un ramal desde el bombillo más cercano.
+- POR VERIFICAR: áreas de conductores y tubos (NEC 2017 cap. 9, de memoria/fuentes secundarias, no NTC 2050); no cuenta abrazaderas ni tubería compartida, ni interruptores conmutables.
+- RETIE 40284/2026 Libro 3 verificado: 3.17.5 (cajas), 3.17.6.1 (canalizaciones).

@@ -152,7 +152,7 @@ function tbSheetPages(){
   /* plano de la casa, si hay puntos ubicados */
   if(PL){const R2=plRutas(st),pw=1060,ph=850,k=Math.min(pw/(PL.w*100),ph/(PL.h*100));
     let b=`<g transform="translate(${64+(pw-PL.w*100*k)/2} ${100+(ph-PL.h*100*k)/2}) scale(${k})">${plSvg(st,{img:PL.bg?bgSrc(PL.bg):''})}</g>`;
-    const t=tbTabla(1150,100,[{h:'CIRCUITO',w:300},{h:'PUNTOS',w:70},{h:'CABLE',w:96}],R2.filter(r=>r.n).slice(0,28).map(r=>[r.tag+' '+r.d.name,String(r.n),r.len+' m']),{rh:26});
+    const t=tbTabla(1150,100,[{h:'CIRCUITO',w:250},{h:'PUNTOS',w:66},{h:'RECORRIDO',w:90},{h:'TUBO',w:60}],R2.filter(r=>r.n).slice(0,28).map(r=>[r.tag+' '+r.d.name,String(r.n),r.len+' m',TU_DIAM[(tuCalc(st).cir.find(c=>c.d===r.d)||{k:0}).k]]),{rh:26});
     b+=t.s+`<text x="1150" y="${128+t.h}" font-size="11" fill="#64748b">Longitud estimada por circuito; verificar en obra.</text>`;
     pages.push(tbPageWrap(st.meta,TOT,TOT,'Plano de la casa',b,'Plano de la casa'));}
   return pages;}

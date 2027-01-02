@@ -162,8 +162,7 @@ function tbBom(S){
   const cs=S.devs.filter(d=>d.k==='mcb');
   {const n=cs.filter(d=>d.gfo&&!(en&&d.gf)).length;if(n)add('tgfci','Tomacorriente GFCI 30 mA (primera salida del circuito)',n);}
   if(cs.length&&!en){const co=tbCo(S.sup.norma);add('bn','Barra / borne de neutro'+(co?' (blanco)':''),cs.length);add('bt','Barra / borne de tierra'+(co?' (verde)':' (verde-amarillo)'),cs.length);}
-  const cab={};cs.forEach(d=>{cab[d.mm]=(cab[d.mm]||0)+(d.len||0)*3;});
-  Object.keys(cab).map(Number).sort((a,b)=>a-b).forEach(mm=>add('cab'+mm,tbCo(S.sup.norma)?`Cable THHN/THWN ${tbLab(mm,'co')} (fase${L>2?' amarilla/azul/roja':' negra/roja'} + neutro blanco + tierra verde)`:`Cable ${tbLab(mm)} (fase + neutro + tierra)`,Math.ceil(cab[mm]),'m'));
+  tuBom(S,add);
   if(typeof plBom==='function')plBom(S,add);
   if(typeof mdBom==='function')mdBom(S,add);
   return rows;}
