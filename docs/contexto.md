@@ -174,3 +174,12 @@
 - sw v35: `sup.esp` (tamaño), `sup.disp` ('fila'|'col'|auto: fila hasta 8) y `sup.totf`. Son disposiciones genéricas: no se verificaron fichas por marca ni medidas.
 - En enchufable la fase de cada breaker la fija su espacio (`tbEnchSlots` ajusta `d.fa`); no hay selector de fase ni «Balancear»: se cambia el orden.
 - sw v36: breakers enchufables con el mismo relieve que los de riel (placa, maneta, tornillos, barras de cobre). Revisado solo en el navegador del entorno.
+
+## Norma verificada: RETIE, Resolución 40284 del 23-jun-2026, Libro 3
+Fuente: https://www.minenergia.gov.co/documents/15921/Libro-3-Resolucion-40284-23-06-2026.pdf (rige desde su publicación; reemplaza el texto 2024 en lo modificado).
+- 3.28.1 g/h: tomacorrientes en lugares de NTC 2050 210.8 (A), (B) y (D) con GFCI; se puede remplazar por interruptor con protección diferencial en el tablero.
+- 3.17.19 a y 3.27.3 e: la protección de fuga puede ir en el breaker o al lado, dentro del tablero. 3.27.2 e: GFCI o RCD en lugares húmedos y mojados.
+- 3.17.15: ducha en circuito exclusivo (30 A si no se instala la ducha); falla a tierra para duchas sin resistencia blindada.
+- 3.28.1 l/m: vivienda <50 m² y ≤7 kVA, mínimo 3 circuitos de 20 A; sobre 1500 msnm, circuito exclusivo de ducha. Par. 2: AFCI no obligatorio en instalaciones básicas.
+- No leído: texto de NTC 2050 (es de ICONTEC).
+- Pendiente en la app (sin aprobar): opción «toma GFCI»; no exigir diferencial fuera de zonas que lo piden; reglas de ducha y circuitos mínimos.
