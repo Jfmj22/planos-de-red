@@ -24,7 +24,7 @@ function tbCirExtra(S,cir,rcds){
       const R=2*(d.len||0)*TB_RHO/d.mm;c.imin=c.V/(c.V/Isc+R);c.ims=(MG[d.c]||10)*d.in;
       if(c.imin<c.ims)m.push({k:'warn',t:`Un cortocircuito al final del cable daría solo ${r1(c.imin)} A y el disparo instantáneo del breaker ${d.c}${d.in} puede pedir hasta ${c.ims} A: tardaría en disparar. Acorta el recorrido, sube la sección o usa curva B.`,fx:d.c!=='B'?{op:'curva',id:d.id,v:'B',lab:'Cambiar a curva B'}:null});}
     if(c.ist&&d.c!=='D'&&c.ist>(TB_CURVAS[d.c]||5)*d.in)m.push({k:'warn',t:`Arranque de motor: la corriente de arranque estimada (${r1(c.ist)} A) pasa de ${(TB_CURVAS[d.c]||5)*d.in} A, el mínimo del disparo instantáneo de la curva ${d.c}. Puede disparar al arrancar: usa curva ${d.c==='B'?'C':'D'}.`,fx:{op:'curva',id:d.id,v:d.c==='B'?'C':'D',lab:'Cambiar a curva '+(d.c==='B'?'C':'D')}});
-    if(c.rc){const ix=tbOrden(S).map(x=>x.id),a=ix.indexOf(d.id),b=ix.indexOf(c.rc.id);if(a<b)m.push({k:'warn',t:`El circuito está a la izquierda de su diferencial ${c.rc.name}: el diferencial alimenta hacia la derecha. Pasa el circuito a la derecha del diferencial (o usa "Ajustar orden").`,fx:{op:'orden',id:'',lab:'Ajustar orden'}});}
+    if(c.rc&&!c.rc.v){const ix=tbOrden(S).map(x=>x.id),a=ix.indexOf(d.id),b=ix.indexOf(c.rc.id);if(a<b)m.push({k:'warn',t:`El circuito está a la izquierda de su diferencial ${c.rc.name}: el diferencial alimenta hacia la derecha. Pasa el circuito a la derecha del diferencial (o usa "Ajustar orden").`,fx:{op:'orden',id:'',lab:'Ajustar orden'}});}
     if(L>1){const rc=c.rc;if(rc){
         if(d.p===3&&!rc.tri)m.push({k:'bad',t:`Circuito trifásico detrás del diferencial ${rc.name}, que no es trifásico: usa un diferencial de 4 polos (3F+N).`,fx:{op:'rcd',id:d.id,lab:'Pasarlo a un diferencial compatible'}});
         else if(d.p!==3&&rc.tri)m.push({k:'bad',t:`Circuito de 1 o 2 polos detrás del diferencial ${rc.name}, que es trifásico (4P): muévelo a un diferencial de 2 polos.`,fx:{op:'rcd',id:d.id,lab:'Pasarlo a un diferencial compatible'}});
@@ -50,7 +50,7 @@ function tbGenExtra(S,cir,rr,main,all,mm){
     if(alto.length&&cir.length>1)mm.push({k:'info',t:`Selectividad: ${alto.length} circuito(s) tienen un breaker (${Math.max(...vals)} A) con menos de 1,6 veces de diferencia con el general (${main.in} A). Ante una falla podría disparar el general en vez del breaker del circuito.`});
     if(main.in>63&&!(S.sup.ack&&S.sup.ack.peine)&&all.some(d=>d.k!=='main'))mm.push({k:'warn',t:`El general es de ${main.in} A: el peine de conexión estándar es de 63 A. Alimenta con barra o borneras de al menos ${main.in} A.`,fx:{op:'ack',k:'peine',id:'',lab:'Entendido: lo alimento con barra de '+main.in+' A'}});}
   if(all.some(d=>d.k==='spd'))mm.push({k:'info',t:'El protector de sobretensión necesita su propio breaker o fusible de respaldo (según el fabricante, típicamente 2P de 40 A curva C o menor) y conductores cortos y rectos.'});
-  {const tot=S.rows.reduce((a,r)=>a+r.mods,0),usado=all.reduce((a,d)=>a+tbMods(d),0),libre=tot-usado;
+  if(!tbEnch(S)){const tot=S.rows.reduce((a,r)=>a+r.mods,0),usado=all.reduce((a,d)=>a+tbMods(d),0),libre=tot-usado;
    if(tot&&libre/tot<.2)mm.push({k:'warn',t:`Solo queda ${Math.max(0,Math.round(libre/tot*100))} % del riel libre (${Math.max(0,libre)} de ${tot} módulos). La buena práctica es dejar 20 % o más para ampliaciones.`,fx:{op:'riel',id:'',lab:'Agregar un riel'}});}
   {const d=tbDemanda(S,cir,main);if(d&&main){if(d.I>main.in)mm.push({k:'bad',t:`La carga de diseño según la NTC 2050 Art. 220 (${r1(d.I)} A) es mayor que el general (${main.in} A). Sube el general a ${d.main} A o reduce cargas.`,fx:d.main?{op:'mainIn',id:main.id,v:d.main,lab:'General de '+d.main+' A'}:null});
      const ac=tbAcom(S,d,main);if(ac&&ac.dvf!==null&&ac.dvf+Math.max(0,...cir.map(c=>c.dv.p))>5&&!(S.sup.ack&&S.sup.ack.dvt))mm.push({k:'warn',t:`Caída de tensión total (alimentador ${fx(ac.dvf,1)} % + circuito más largo ${fx(Math.max(...cir.map(c=>c.dv.p)),1)} %) pasa del 5 % recomendado.`,fx:(()=>{const cx=cir.reduce((a,c)=>c.dv.p>a.dv.p?c:a,cir[0]),cm=tbCableMin({...cx.d},Math.max(cx.I,0),cx.d.in,cx.V,S.sup.temp,S.sup.norma);return cm&&cm>cx.d.mm?{op:'mm',id:cx.d.id,v:cm,lab:'Subir el cable de '+cx.tag+' a '+tbLab(cm,S.sup.norma)}:{op:'ack',k:'dvt',id:'',lab:'Entendido: subo el cable del alimentador'};})()});}}
@@ -85,7 +85,7 @@ function tbAutoBalance(S){
   const L=S.sup.legs||1;if(L<2)return false;const R=tbCalc(S),leg=Array(L).fill(0),units=[],pr=L===2?[[0,1]]:[[0,1],[1,2],[0,2]];
   R.cir.forEach(c=>{if(c.d.p===3&&L>2)for(let i=0;i<3;i++)leg[i]+=c.I;});
   R.rcds.forEach(r=>{const cs=R.cir.filter(c=>c.rc===r.d&&!(c.d.p===3&&L>2));if(!cs.length)return;units.push({rcd:r.d,two:!!r.d.ll,cs:cs.map(c=>c.d),I:cs.reduce((a,c)=>a+c.I,0)});});
-  R.cir.filter(c=>!c.rc&&!(c.d.p===3&&L>2)).forEach(c=>units.push({rcd:null,two:c.d.p===2,cs:[c.d],I:c.I}));
+  R.cir.filter(c=>(!c.rc||c.rc.v)&&!(c.d.p===3&&L>2)).forEach(c=>units.push({rcd:null,two:c.d.p===2,cs:[c.d],I:c.I}));
   units.sort((a,b)=>b.I-a.I).forEach(u=>{
     if(u.two){let b=0,bm=1e9;pr.forEach((q,k)=>{const t=leg.slice();t[q[0]]+=u.I;t[q[1]]+=u.I;const m=Math.max(...t)*1000+t.reduce((a,x)=>a+x,0)+k*.001;if(m<bm){bm=m;b=k;}});
       leg[pr[b][0]]+=u.I;leg[pr[b][1]]+=u.I;if(u.rcd)u.rcd.fa=b;u.cs.forEach(d=>{d.fa=b;});}

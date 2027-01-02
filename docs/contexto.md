@@ -165,3 +165,9 @@
 - Probado: PC y Pixel 5 (editor, arrastrar, Deshacer, simulador, sin errores); bifásico, trifásico, IEC 2P, 24 circuitos, sin diferencial y vacío; miniatura sin NaN; hojas del PDF.
 - NO probado: celular real, impresión del PDF. Con muchos circuitos las borneras y los cables quedan apretados.
 - Visto en el PDF (no se tocó `tablero-hoja.js`): el índice de la portada se ve montado/cortado y la tabla de la memoria se sale un poco a la derecha.
+
+## Tablero enchufable (sw v34, en la rama; sin publicar)
+- `sup.tipo` 'riel'|'ench' y `gf` por breaker. `js/tablero-ench.js`: cambio de tipo con confirmación (quita diferenciales de grupo y pone GFCI a zonas húmedas), acomodo por fase en espacios y dibujo `tbFrontEnch`. Cálculo usa un diferencial virtual (`tbVrc`); materiales, simulador (fuga dispara solo ese breaker) y unifilar adaptados.
+- En este modo: sin rieles ni arrastrar (se ordena con ◀▶▲▼), sin DXF y sin diferenciales.
+- Probado PC y Pixel 5 (cambiar, Deshacer/Rehacer, simulador, sin errores), trifásico, monofásico, vacío y hojas del PDF. NO probado: celular real, impresión, tableros importados, más de 42 circuitos.
+- Por verificar: texto vigente del RETIE 2024 y disponibilidad/calibres reales de breakers GFCI enchufables (no se consultó).
